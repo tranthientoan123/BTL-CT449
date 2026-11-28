@@ -45,7 +45,6 @@ const thongBaoSchema = new mongoose.Schema(
             ref: "ChiTietMuon",
             default: null
         },
-        // Hạn trả mà lời nhắc tham chiếu; sau khi gia hạn sẽ có lời nhắc mới.
         hanTra: {
             type: Date,
             default: null
@@ -62,7 +61,6 @@ const thongBaoSchema = new mongoose.Schema(
 );
 
 thongBaoSchema.index({ taiKhoanId: 1, createdAt: -1 });
-// Mỗi hạn trả của một phiếu chỉ nhận một lần nhắc "sắp đến hạn"/"quá hạn".
 thongBaoSchema.index(
     { taiKhoanId: 1, chiTietMuonId: 1, loai: 1, hanTra: 1 },
     {

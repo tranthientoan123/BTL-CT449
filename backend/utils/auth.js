@@ -39,7 +39,6 @@ async function requireAuth(req, res, next) {
             req.session.destroy(() => {});
             return res.status(401).json({ message: "Phiên đăng nhập không hợp lệ" });
         }
-        // Phiên mở trước lần đổi/đặt lại mật khẩu gần nhất không còn hiệu lực.
         if (
             account.matKhauDoiLuc &&
             !(req.session.loginAt >= account.matKhauDoiLuc.getTime())

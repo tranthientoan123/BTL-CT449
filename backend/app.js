@@ -18,11 +18,8 @@ const lienHeRoutes = require("./routes/lienHe.routes");
 const { stripMongoOperators } = require("./utils/sanitize");
 const { UPLOAD_ROOT } = require("./utils/upload");
 
-// Bản build frontend (tùy chọn). Mặc định ../frontend/dist khi đặt backend cạnh frontend.
 const FRONTEND_DIST = path.resolve(process.env.FRONTEND_DIST || path.join(__dirname, "../frontend/dist"));
 
-// Mọi phản hồi lỗi 5xx: ghi chi tiết vào log server; khi chạy production
-// thì bỏ trường "error" để không lộ thông tin nội bộ (tên collection, câu lệnh...) ra client.
 function hideServerErrorDetails(req, res, next) {
     const json = res.json.bind(res);
     res.json = body => {
@@ -59,7 +56,6 @@ function createApp({ mongoUrl, sessionSecret, sessionStore }) {
         store: sessionStore || MongoStore.create({
             mongoUrl,
             collectionName: "sessions",
-            // Phiên không chọn "ghi nhớ" (cookie hết khi đóng trình duyệt) bị xóa ở server sau 1 ngày.
             ttl: 24 * 60 * 60
         }),
         resave: false,
@@ -96,7 +92,6 @@ function createApp({ mongoUrl, sessionSecret, sessionStore }) {
     app.use("/api/yeu-cau-xoa-tai-khoan", yeuCauXoaTaiKhoanRoutes);
     app.use("/api/lien-he", lienHeRoutes);
 
-    // Ảnh do người dùng tải lên: chỉ phục vụ file tĩnh, cấm trình duyệt đoán kiểu nội dung.
     app.use("/uploads", express.static(UPLOAD_ROOT, {
         index: false,
         setHeaders: res => res.set("X-Content-Type-Options", "nosniff")
@@ -124,12 +119,10 @@ function createApp({ mongoUrl, sessionSecret, sessionStore }) {
         res.status(404).json({ message: "Không tìm thấy API hoặc tài nguyên" });
     });
 
-    // Express nhận diện middleware xử lý lỗi qua đủ 4 tham số, kể cả khi không dùng _next.
     app.use((error, req, res, _next) => {
         if (error.type === "entity.parse.failed") {
             return res.status(400).json({ message: "Dữ liệu JSON không hợp lệ" });
         }
-        // Lỗi phía client do Express/body-parser gắn sẵn mã 4xx (URL sai mã hóa, body quá lớn...).
         const status = error.status || error.statusCode;
         if (status >= 400 && status < 500) {
             return res.status(status).json({

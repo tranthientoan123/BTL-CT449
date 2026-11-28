@@ -1,8 +1,6 @@
 const { loadEnv, mongoUri } = require("../utils/env");
 loadEnv();
 
-// Đổi trường "maNXB" (dữ liệu mẫu cũ) thành "nhaXuatBanId" trong collection sách.
-// Mặc định chỉ chạy thử (dry-run); thêm --execute để ghi vào database.
 const mongoose = require("mongoose");
 const Sach = require("../models/Sach");
 const NhaXuatBan = require("../models/NhaXuatBan");

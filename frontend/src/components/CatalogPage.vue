@@ -11,21 +11,20 @@ import { notify } from "../stores/toast";
 import { normalizeText } from "../utils/format";
 import { auth } from "../stores/auth";
 
-// Màn hình danh mục dùng chung: bảng + tìm kiếm + thêm/sửa/xem/xóa.
 const props = defineProps({
   title: { type: String, required: true },
-  itemName: { type: String, required: true }, // "sách", "độc giả"...
+  itemName: { type: String, required: true },
   addLabel: { type: String, required: true },
   searchPlaceholder: { type: String, default: "Tìm kiếm…" },
-  load: { type: Function, required: true }, // async () => array
-  columns: { type: Array, required: true }, // [{ label, value: item => text, class, slot? }] — slot: tên slot tự vẽ ô
-  searchText: { type: Function, required: true }, // item => chuỗi để tìm
-  fields: { type: [Array, Function], required: true }, // mảng hoặc (isEdit) => mảng
+  load: { type: Function, required: true },
+  columns: { type: Array, required: true },
+  searchText: { type: Function, required: true },
+  fields: { type: [Array, Function], required: true },
   options: { type: Object, default: () => ({}) },
   toForm: { type: Function, default: item => ({ ...item }) },
-  save: { type: Function, required: true }, // async (values, item|null)
-  remove: { type: Function, default: null }, // async (item) — null thì dùng sự kiện request-delete
-  detailRows: { type: Function, default: null }, // item => [{ label, value }]
+  save: { type: Function, required: true },
+  remove: { type: Function, default: null },
+  detailRows: { type: Function, default: null },
   itemLabel: { type: Function, required: true }
 });
 const emit = defineEmits(["request-delete", "loaded"]);
@@ -58,8 +57,7 @@ const filtered = computed(() => {
   return items.value.filter(item => normalizeText(props.searchText(item)).includes(q));
 });
 
-// Thêm / sửa
-const editing = ref(null); // { item: null | object }
+const editing = ref(null);
 const formFields = computed(() => typeof props.fields === "function" ? props.fields(!!editing.value?.item) : props.fields);
 const formInitial = computed(() => (editing.value?.item ? props.toForm(editing.value.item) : {}));
 async function submitForm(values) {
@@ -75,10 +73,8 @@ function onSaved() {
   reload();
 }
 
-// Xem chi tiết
 const viewing = ref(null);
 
-// Xóa
 const deleting = ref(null);
 const deleteBusy = ref(false);
 const deleteError = ref("");
@@ -134,7 +130,6 @@ async function confirmDelete() {
                     :aria-label="`Sửa ${itemLabel(item)}`" title="Sửa" @click="editing = { item }">
                     <i class="bi bi-pencil" aria-hidden="true"></i>
                   </button>
-                  <!-- Chỉ admin được xóa; thủ thư chỉ xem / thêm / sửa -->
                   <button v-if="auth.isAdmin" type="button" class="btn btn-sm btn-outline-danger"
                     :aria-label="`Xóa ${itemLabel(item)}`" title="Xóa" @click="askDelete(item)">
                     <i class="bi bi-trash" aria-hidden="true"></i>
@@ -153,7 +148,6 @@ async function confirmDelete() {
 
     <BaseModal v-if="viewing" :title="`Chi tiết ${itemName}`" @close="viewing = null">
       <div class="row g-4">
-        <!-- Phần hình bên trái (ví dụ ảnh bìa sách), nếu trang có truyền slot detail-aside -->
         <div v-if="$slots['detail-aside']" class="col-sm-4 text-center">
           <slot name="detail-aside" :item="viewing" />
         </div>

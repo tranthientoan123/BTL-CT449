@@ -8,7 +8,6 @@ const columns = [
   { label: "Tên nhà xuất bản", value: n => n.tenNXB },
   { label: "Địa chỉ", value: n => n.diaChi || "—" }
 ];
-// Mã NXB do backend tự sinh, form chỉ gửi tenNXB và diaChi.
 const save = (v, item) => {
   const data = { tenNXB: v.tenNXB.trim(), diaChi: v.diaChi.trim() };
   return item ? nhaXuatBanService.update(item._id, data) : nhaXuatBanService.create(data);

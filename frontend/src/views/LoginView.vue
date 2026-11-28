@@ -48,7 +48,7 @@ async function onSubmit() {
     try {
       if (form.ghiNho) localStorage.setItem(REMEMBER_KEY, form.identifier.trim());
       else localStorage.removeItem(REMEMBER_KEY);
-    } catch { /* trình duyệt chặn lưu trữ: bỏ qua */ }
+    } catch { }
     const next = typeof route.query.next === "string" && route.query.next.startsWith("/") ? route.query.next : null;
     router.replace(next || homeRoute(account));
   } catch (e) {

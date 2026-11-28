@@ -1,4 +1,3 @@
-// Quy tắc kiểm tra phía giao diện, khớp với backend để báo lỗi ngay khi nhập.
 export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 128;
 
@@ -6,7 +5,6 @@ export function isEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim());
 }
 
-// Số điện thoại 8–15 chữ số, cho phép khoảng trắng, dấu chấm, gạch và tiền tố +.
 export function isPhone(value) {
   const digits = String(value || "").trim().replace(/[^\d+]/g, "");
   return /^\+?\d{8,15}$/.test(digits);
@@ -19,7 +17,6 @@ export function passwordError(value) {
   return "";
 }
 
-// Độ mạnh mật khẩu 0–4 để hiển thị thanh gợi ý (không chặn khi gửi).
 export function passwordStrength(value = "") {
   let score = 0;
   if (value.length >= PASSWORD_MIN) score++;

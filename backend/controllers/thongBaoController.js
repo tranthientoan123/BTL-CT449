@@ -2,7 +2,6 @@ const mongoose = require("mongoose");
 const ThongBao = require("../models/ThongBao");
 const { notifyGroup, GROUPS } = require("../utils/notifications");
 
-// Danh sách thông báo của tài khoản đang đăng nhập (mới nhất trước) kèm số chưa đọc.
 async function getMine(req, res) {
     try {
         const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 30));
@@ -48,7 +47,6 @@ async function markAllRead(req, res) {
     }
 }
 
-// Nhân viên/admin gửi thông báo chung đến một nhóm: docgia, nhanvien hoặc tatca.
 async function broadcast(req, res) {
     const body = req.body || {};
     const tieuDe = typeof body.tieuDe === "string" ? body.tieuDe.trim() : "";

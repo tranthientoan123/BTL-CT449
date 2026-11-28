@@ -1,7 +1,5 @@
 import { startOfDay } from "./format";
 
-// Backend trả sẵn trường trangThai cho mỗi phiếu: choDuyet, tuChoi, choNhanSach, dangMuon, quaHan, daTra.
-// Nếu thiếu trangThai thì suy ra theo đúng thứ tự: có ngayTra → Đã trả; có ngayNhan → Đang mượn; còn lại → Chờ nhận.
 export const STATUS = {
   choDuyet: { label: "Chờ duyệt", cls: "badge-purple", icon: "bi-hourglass" },
   choNhanSach: { label: "Chờ nhận", cls: "badge-lime", icon: "bi-clock" },
@@ -18,7 +16,6 @@ export function loanStatus(loan) {
   return "choNhanSach";
 }
 
-// Chưa đến ngày hẹn nhận (ngayMuon) thì chưa được giao sách.
 export function isBeforePickupDate(loan, today = new Date()) {
   if (!loan?.ngayMuon) return false;
   return startOfDay(today) < startOfDay(loan.ngayMuon);

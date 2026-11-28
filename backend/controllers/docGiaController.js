@@ -8,7 +8,6 @@ const generateBusinessCode = require("../utils/generateBusinessCode");
 const { validateReaderProfile, updateReaderProfile } = require("../utils/readerProfile");
 const { notifyReader } = require("../utils/notifications");
 
-// Tổng hợp cho từng độc giả: trạng thái tài khoản, số sách đang mượn, tiền phạt chưa thanh toán.
 async function readerSummaries(docGiaIds) {
     const [accounts, headers] = await Promise.all([
         TaiKhoan.find({ docGiaId: { $in: docGiaIds } }).select("docGiaId active").lean(),
@@ -136,7 +135,6 @@ async function update(req, res) {
     }
 }
 
-// Khóa hoặc mở khóa tài khoản đăng nhập của độc giả (body: { active: boolean }).
 async function setAccountStatus(req, res) {
     const active = req.body && req.body.active;
     if (typeof active !== "boolean") {

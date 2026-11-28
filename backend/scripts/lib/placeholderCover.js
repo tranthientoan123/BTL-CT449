@@ -1,5 +1,3 @@
-// Tạo ảnh bìa PNG đơn giản (nền chuyển màu, gáy sách, dải trang trí) cho dữ liệu mẫu.
-// Chỉ dùng zlib có sẵn của Node, không cần thư viện xử lý ảnh.
 const zlib = require("zlib");
 
 const WIDTH = 240;
@@ -32,15 +30,15 @@ function placeholderCover(index = 0) {
     const white = [255, 255, 255];
     const rows = [];
     for (let y = 0; y < HEIGHT; y++) {
-        const row = Buffer.alloc(1 + WIDTH * 3); // byte đầu: kiểu lọc 0 (none)
+        const row = Buffer.alloc(1 + WIDTH * 3);
         for (let x = 0; x < WIDTH; x++) {
             let color = mix(dark, light, (x / WIDTH + y / HEIGHT) / 2);
-            if (x < 16) color = mix(dark, [0, 0, 0], 0.25);                      // gáy sách
-            else if (x < 19) color = mix(light, white, 0.4);                     // viền gáy
-            if (y > 214 && y < 226 && x > 34 && x < 206) color = mix(light, white, 0.75); // dải trang trí
+            if (x < 16) color = mix(dark, [0, 0, 0], 0.25);
+            else if (x < 19) color = mix(light, white, 0.4);
+            if (y > 214 && y < 226 && x > 34 && x < 206) color = mix(light, white, 0.75);
             if (y > 236 && y < 242 && x > 34 && x < 150) color = mix(light, white, 0.55);
             if (y > 60 && y < 150 && x > 34 && x < 206 && (x - 34 < 3 || 206 - x < 4 || y - 60 < 3 || 150 - y < 4)) {
-                color = mix(light, white, 0.6);                                   // khung tên sách
+                color = mix(light, white, 0.6);
             }
             row.set(color, 1 + x * 3);
         }
@@ -49,8 +47,8 @@ function placeholderCover(index = 0) {
     const header = Buffer.alloc(13);
     header.writeUInt32BE(WIDTH, 0);
     header.writeUInt32BE(HEIGHT, 4);
-    header[8] = 8;  // 8 bit mỗi kênh
-    header[9] = 2;  // RGB
+    header[8] = 8;
+    header[9] = 2;
     return Buffer.concat([
         Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
         chunk("IHDR", header),

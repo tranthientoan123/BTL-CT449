@@ -6,11 +6,9 @@ import { nhaXuatBanService, sachService } from "../services/resources";
 import { sachFields } from "../config/fields";
 import { formatMoney } from "../utils/format";
 
-// Lựa chọn cho form: nhà xuất bản (giá trị là _id, gửi theo trường nhaXuatBanId) và danh sách thể loại.
 const options = ref({ nhaXuatBan: [], theLoai: [] });
 onMounted(async () => {
   const [publishers, categories] = await Promise.allSettled([nhaXuatBanService.list(), sachService.categories()]);
-  // Lỗi tải: form vẫn mở được, ô chọn trống và lỗi lưu sẽ hiện từ backend
   options.value = {
     nhaXuatBan: publishers.status === "fulfilled" ? publishers.value.map(n => ({ value: n._id, label: `${n.maNXB} – ${n.tenNXB}` })) : [],
     theLoai: categories.status === "fulfilled" ? categories.value.map(name => ({ value: name, label: name })) : []
@@ -26,7 +24,6 @@ const columns = [
   { label: "Đơn giá", value: s => formatMoney(s.donGia), class: "text-end text-nowrap" }
 ];
 
-// Khi sửa: chọn sẵn nhà xuất bản hiện tại bằng _id của object đã populate.
 const toForm = s => ({ ...s, nhaXuatBanId: s.nhaXuatBanId?._id || s.nhaXuatBanId || "" });
 
 const num = v => (v === "" || v === null || v === undefined ? "" : Number(v));
@@ -46,9 +43,7 @@ async function save(v, item) {
     viTri: v.viTri ?? "",
     moTa: v.moTa ?? ""
   };
-  // Thêm mới: gửi thông tin kèm ảnh bìa (bắt buộc) trong một request.
   if (!item) return sachService.create(data, v.anhBia);
-  // Sửa: cập nhật thông tin, rồi thay ảnh bìa nếu người dùng chọn ảnh mới.
   const updated = await sachService.update(item._id, data);
   if (v.anhBia instanceof File) await sachService.setCover(item._id, v.anhBia);
   return updated;

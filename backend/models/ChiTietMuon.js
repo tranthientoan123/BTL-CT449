@@ -100,8 +100,6 @@ const chiTietMuonSchema = new mongoose.Schema(
     }
 );
 
-// Index cho các truy vấn thường dùng: chi tiết theo phiếu, theo sách (tồn kho/đặt trước),
-// sách đang mượn theo hạn trả (nhắc hạn, thống kê) và phiếu mở theo nhân viên phụ trách.
 chiTietMuonSchema.index({ phieuMuonId: 1 });
 chiTietMuonSchema.index({ sachId: 1, ngayTra: 1, trangThaiDuyet: 1 });
 chiTietMuonSchema.index({ ngayTra: 1, ngayHenTra: 1 });

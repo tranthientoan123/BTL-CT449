@@ -3,7 +3,6 @@ import { authService } from "../services/resources";
 
 const STAFF_ROLES = ["admin", "nhanvien"];
 
-// Trạng thái đăng nhập dùng chung cho toàn ứng dụng (thủ thư, quản trị viên và độc giả).
 export const auth = reactive({
   account: null,
   checked: false,
@@ -18,7 +17,6 @@ export const auth = reactive({
   }
 });
 
-// Trang mặc định sau khi đăng nhập theo vai trò.
 export function homeRoute(account = auth.account) {
   return account?.vaiTro === "docgia" ? "/trang-chu" : "/";
 }

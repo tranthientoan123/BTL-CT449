@@ -15,7 +15,6 @@ const router = useRouter();
 const sidebarOpen = ref(false);
 const isPublic = computed(() => route.meta.public);
 
-// Menu theo vai trò. exact: chỉ sáng khi đúng đường dẫn (dùng cho trang chủ "/").
 const staffMenu = [
   { to: "/", label: "Tổng quan", icon: "bi-house-door", exact: true },
   { to: "/phieu-muon", label: "Phiếu mượn", icon: "bi-file-earmark-text" },

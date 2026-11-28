@@ -50,7 +50,6 @@ const counts = computed(() => ({
   locked: accounts.value.filter(a => !a.active).length
 }));
 
-// Khóa / mở khóa
 const toggling = ref(null);
 const toggleBusy = ref(false);
 const toggleError = ref("");
@@ -74,7 +73,6 @@ async function confirmToggle() {
   }
 }
 
-// Đặt lại mật khẩu
 const resetting = ref(null);
 const newPassword = ref("");
 const resetSubmitted = ref(false);
@@ -108,9 +106,8 @@ async function confirmReset() {
 }
 const displayName = a => a.hoTen || a.email || a.soDienThoai || "Tài khoản";
 
-// Xóa tài khoản (admin). Nhân viên còn phụ trách phiếu: backend yêu cầu chọn người nhận bàn giao.
 const removing = ref(null);
-const removeStep = ref("confirm"); // confirm | replace
+const removeStep = ref("confirm");
 const removeCount = ref(0);
 const removeReplacement = ref("");
 const removeStaff = ref([]);

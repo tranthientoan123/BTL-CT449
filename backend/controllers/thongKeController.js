@@ -53,7 +53,6 @@ async function recentLoans(field) {
     }));
 }
 
-// Số liệu tổng hợp cho dashboard quản trị.
 async function getOverview(req, res) {
     try {
         const today = startOfToday();

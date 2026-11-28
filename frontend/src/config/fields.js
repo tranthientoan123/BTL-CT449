@@ -1,22 +1,16 @@
-// Cấu hình trường cho các form thêm/sửa. EntityForm.vue đọc cấu hình này để sinh form.
-// type "select" lấy lựa chọn từ prop options (tải từ API thật) theo khóa optionsKey.
-
 export const nhaXuatBanFields = [
   { key: "tenNXB", label: "Tên nhà xuất bản", required: true },
   { key: "diaChi", label: "Địa chỉ" }
 ];
 
 export const sachFields = [
-  // Ảnh bìa bắt buộc: thêm sách phải chọn ảnh; khi sửa, chọn ảnh mới để thay.
   {
     key: "anhBia", label: "Ảnh bìa", type: "image", required: true, col: 12, previewTitleKey: "tenSach",
     hint: "JPEG, PNG, WebP hoặc GIF, tối đa 2 MB. Nên dùng ảnh dọc (tỉ lệ 2:3)."
   },
   { key: "tenSach", label: "Tên sách", required: true, col: 12 },
   { key: "nguonGocTacGia", label: "Tác giả / nguồn gốc" },
-  // Gửi _id của nhà xuất bản theo đúng tên trường backend: nhaXuatBanId
   { key: "nhaXuatBanId", label: "Nhà xuất bản", type: "select", optionsKey: "nhaXuatBan", required: true },
-  // Chọn từ danh sách thể loại của thư viện (GET /api/sach/the-loai)
   { key: "theLoai", label: "Thể loại", type: "select", optionsKey: "theLoai" },
   { key: "namXuatBan", label: "Năm xuất bản", type: "number", min: 0 },
   { key: "donGia", label: "Đơn giá (VND)", type: "number", min: 0, required: true },
@@ -45,7 +39,6 @@ export const docGiaFields = [
   { key: "diaChi", label: "Địa chỉ", col: 12 }
 ];
 
-// Không bao giờ điền sẵn mật khẩu khi sửa; để trống nghĩa là giữ mật khẩu cũ.
 export function nhanVienFields(isEdit) {
   return [
     { key: "hoTenNV", label: "Họ tên", required: true },

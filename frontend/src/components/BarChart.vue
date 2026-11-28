@@ -1,9 +1,8 @@
 <script setup>
 import { computed } from "vue";
 
-// Biểu đồ cột SVG đơn giản: trục tung tự chia 5 mức, nhãn giá trị trên đầu cột.
 const props = defineProps({
-  items: { type: Array, required: true }, // [{ label, value, title? }]
+  items: { type: Array, required: true },
   height: { type: Number, default: 260 },
   ariaLabel: { type: String, default: "Biểu đồ cột" }
 });
@@ -11,7 +10,6 @@ const props = defineProps({
 const WIDTH = 720;
 const PAD = { top: 28, right: 16, bottom: 36, left: 44 };
 
-// Chia trục tung thành 5 khoảng với bước "đẹp" (1, 2, 5, 10, 20, 50...).
 const tickStep = computed(() => {
   const max = Math.max(1, ...props.items.map(i => i.value));
   const raw = max / 5;

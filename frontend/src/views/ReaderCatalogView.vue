@@ -15,7 +15,6 @@ const route = useRoute();
 const books = ref([]);
 const loading = ref(true);
 const loadError = ref("");
-// Nhận từ khóa / thể loại từ đường dẫn (liên kết ở Trang chủ).
 const search = ref(typeof route.query.q === "string" ? route.query.q : "");
 const category = ref(typeof route.query.theLoai === "string" ? route.query.theLoai : "");
 const onlyAvailable = ref(false);
@@ -46,7 +45,6 @@ const filtered = computed(() => {
   );
 });
 
-// Giỏ mượn: gửi nhiều sách trong một phiếu.
 const cart = ref([]);
 const inCart = b => cart.value.some(x => x._id === b._id);
 function toggleCart(b) {
@@ -75,7 +73,6 @@ async function submitRequest() {
   }
 }
 
-// Chi tiết sách
 const viewing = ref(null);
 const activeImage = ref(null);
 function openBook(b) {

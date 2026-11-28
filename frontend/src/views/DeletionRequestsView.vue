@@ -42,7 +42,6 @@ const filtered = computed(() => items.value.filter(i => !statusFilter.value || i
 const timeLabel = value => (value ? new Date(value).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : "—");
 const blocked = i => i.vaiTro === "docgia" && (i.tinhTrang?.dangMuon > 0 || i.tinhTrang?.tienPhatNo > 0);
 
-// Duyệt
 const approving = ref(null);
 const staffOptions = ref([]);
 const replacementId = ref("");
@@ -80,7 +79,6 @@ async function confirmApprove() {
   }
 }
 
-// Từ chối
 const rejecting = ref(null);
 const rejectReason = ref("");
 const rejectBusy = ref(false);

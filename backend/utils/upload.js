@@ -5,13 +5,11 @@ const multer = require("multer");
 
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const UPLOAD_ROOT = path.resolve(process.env.UPLOAD_DIR || path.join(__dirname, "../uploads"));
-// Các thư mục ảnh do server quản lý: tên thư mục con trong uploads/ và đường dẫn công khai tương ứng.
 const IMAGE_FOLDERS = {
     books: { dir: path.join(UPLOAD_ROOT, "books"), url: "/uploads/books/" },
     avatars: { dir: path.join(UPLOAD_ROOT, "avatars"), url: "/uploads/avatars/" }
 };
 
-// Nhận ảnh trong bộ nhớ để kiểm tra nội dung thật trước khi ghi ra đĩa.
 const imageUpload = multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: MAX_IMAGE_BYTES, files: 5 },
@@ -25,7 +23,6 @@ const imageUpload = multer({
 
 class UploadError extends Error {}
 
-// Xác định định dạng ảnh theo chữ ký nhị phân, không tin tên tệp hay mimetype do client gửi.
 function detectImageExtension(buffer) {
     if (!buffer || buffer.length < 12) return null;
     if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return "jpg";
@@ -37,7 +34,6 @@ function detectImageExtension(buffer) {
     return null;
 }
 
-// Lưu ảnh đã kiểm tra nội dung vào thư mục folder ("books" | "avatars"); trả về đường dẫn công khai.
 async function saveImage(file, folder) {
     const target = IMAGE_FOLDERS[folder];
     const extension = detectImageExtension(file.buffer);
@@ -50,7 +46,6 @@ async function saveImage(file, folder) {
     return `${target.url}${fileName}`;
 }
 
-// Chỉ nhận đường dẫn nằm trong thư mục folder, tên tệp không chứa ký tự lạ hay "..".
 function isManagedImage(publicPath, folder) {
     const { url } = IMAGE_FOLDERS[folder];
     if (typeof publicPath !== "string" || !publicPath.startsWith(url)) return false;
@@ -76,7 +71,6 @@ const removeBookImages = publicPaths => removeImages(publicPaths, "books");
 const saveAvatar = file => saveImage(file, "avatars");
 const removeAvatar = publicPath => removeImages([publicPath], "avatars");
 
-// Bọc middleware multer để trả lỗi 400 dễ hiểu thay vì lỗi 500.
 function handleUpload(middleware) {
     return (req, res, next) => middleware(req, res, error => {
         if (!error) return next();

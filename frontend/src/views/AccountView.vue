@@ -16,7 +16,6 @@ const loadError = ref("");
 const hoSo = ref(null);
 const roleLabel = { admin: "Quản trị viên", nhanvien: "Thủ thư / nhân viên", docgia: "Độc giả" };
 
-// Form thông tin: độc giả và nhân viên có bộ trường khác nhau.
 const info = reactive({});
 const infoSubmitted = ref(false);
 const infoBusy = ref(false);
@@ -90,9 +89,8 @@ async function saveInfo() {
   }
 }
 
-// Xóa tài khoản: độc giả / nhân viên gửi yêu cầu để admin duyệt.
 const canRequestDeletion = computed(() => ["docgia", "nhanvien"].includes(auth.account?.vaiTro));
-const deletion = ref(null); // yêu cầu gần nhất
+const deletion = ref(null);
 const deletionLoading = ref(false);
 const del = reactive({ lyDo: "", matKhau: "", hieuRo: false });
 const delSubmitted = ref(false);
@@ -146,7 +144,6 @@ async function cancelDeletion() {
 }
 const timeLabel = value => (value ? new Date(value).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : "");
 
-// Ảnh đại diện
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const avatarBusy = ref(false);
@@ -191,7 +188,6 @@ async function removeAvatar() {
   }
 }
 
-// Đổi mật khẩu
 const pw = reactive({ current: "", next: "", confirm: "" });
 const pwSubmitted = ref(false);
 const pwBusy = ref(false);

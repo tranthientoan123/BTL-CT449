@@ -1,10 +1,6 @@
 const { loadEnv, mongoUri } = require("../utils/env");
 loadEnv();
 
-// Nạp dữ liệu mẫu từ thư mục seed-data vào database theo mô hình hiện tại.
-//   npm run seed              -> chỉ nạp khi database chưa có dữ liệu nghiệp vụ
-//   npm run seed -- --reset   -> xóa dữ liệu nghiệp vụ cũ (giữ tài khoản admin) rồi nạp lại
-// Biến SEED_DEMO_PASSWORD (tùy chọn): mật khẩu chung để tạo tài khoản demo cho độc giả/nhân viên mẫu.
 const fs = require("fs");
 const path = require("path");
 const mongoose = require("mongoose");
@@ -58,7 +54,6 @@ async function clearBusinessData() {
         NhaXuatBan.deleteMany({}),
         DocGia.deleteMany({}),
         NhanVien.deleteMany({}),
-        // Giữ lại tài khoản admin không gắn hồ sơ (tạo bằng bootstrap:admin).
         TaiKhoan.deleteMany({ $or: [{ docGiaId: { $ne: null } }, { nhanVienId: { $ne: null } }] })
     ]);
 }
@@ -121,8 +116,6 @@ async function seed() {
     const { headers, details } = buildLoans(readData("TheoDoiMuonSach.json"));
 
     await NhaXuatBan.insertMany(publishers);
-    // Sách bắt buộc có ảnh bìa: sách mẫu chưa có ảnh thì tạo một ảnh bìa màu.
-    // Nạp utils/upload sau khi đã đọc .env để dùng đúng UPLOAD_DIR.
     const { saveBookImage } = require("../utils/upload");
     for (const [index, book] of books.entries()) {
         if (!book.anhBia) book.anhBia = await saveBookImage({ buffer: placeholderCover(index) });
@@ -162,7 +155,6 @@ async function seed() {
     }
     await TaiKhoan.insertMany(accounts);
 
-    // Đặt bộ đếm mã nghiệp vụ để mã mới không trùng với dữ liệu mẫu.
     const counters = [
         ["docGia", "DG", readers.map(item => item.maDocGia)],
         ["nhanVien", "NV", employees.map(item => item.msnv)],

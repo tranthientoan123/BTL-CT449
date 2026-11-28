@@ -3,13 +3,12 @@ import { onBeforeUnmount, reactive, ref, watch } from "vue";
 import BaseModal from "./BaseModal.vue";
 import BookCover from "./BookCover.vue";
 
-// Form sinh từ cấu hình fields (src/config/fields.js).
 const props = defineProps({
   title: { type: String, required: true },
   fields: { type: Array, required: true },
   initial: { type: Object, default: () => ({}) },
-  options: { type: Object, default: () => ({}) }, // { nhaXuatBan: [{value,label}] }
-  submit: { type: Function, required: true }, // async (values) => void, ném lỗi nếu thất bại
+  options: { type: Object, default: () => ({}) },
+  submit: { type: Function, required: true },
   size: { type: String, default: "lg" }
 });
 const emit = defineEmits(["close", "saved"]);
@@ -22,7 +21,6 @@ watch(() => props.initial, init => {
   for (const f of props.fields) values[f.key] = init?.[f.key] ?? "";
 }, { immediate: true });
 
-// Trường ảnh (type: "image"): giá trị là đường dẫn ảnh hiện có (chuỗi) hoặc File mới chọn.
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const MAX_IMAGE_MB = 2;
 const imageErrors = reactive({});
@@ -68,7 +66,6 @@ async function onSubmit() {
     await props.submit({ ...values });
     emit("saved");
   } catch (e) {
-    // Giữ nguyên dữ liệu đã nhập, chỉ hiển thị lỗi
     error.value = e.message;
   } finally {
     saving.value = false;

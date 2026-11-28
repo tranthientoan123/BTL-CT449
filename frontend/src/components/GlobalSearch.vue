@@ -7,9 +7,6 @@ import BookCover from "./BookCover.vue";
 import { docGiaService, muonSachService, sachService } from "../services/resources";
 import { fullName, normalizeText } from "../utils/format";
 
-// Tìm nhanh: thủ thư/admin tìm sách, độc giả, phiếu mượn; độc giả tìm sách.
-// Dữ liệu tải khi bấm vào ô lần đầu và được giữ 60 giây.
-// Khi đang ở trang danh sách (PageHeader có search), ô này lọc trực tiếp dữ liệu của trang đó.
 const CACHE_MS = 60 * 1000;
 const MAX_PER_GROUP = 5;
 
@@ -39,7 +36,6 @@ async function ensureData() {
     data.value = { books, readers, loans };
     loadedAt = Date.now();
   } catch {
-    /* Lỗi mạng: giữ dữ liệu cũ, không chặn việc gõ */
   } finally {
     loading.value = false;
   }
@@ -109,7 +105,6 @@ function onInput() {
   activeIndex.value = -1;
   ensureData();
 }
-// Đóng danh sách sau khi rời ô (trễ một chút để kịp nhận cú bấm vào kết quả).
 function onBlur() {
   setTimeout(() => { open.value = false; }, 150);
 }

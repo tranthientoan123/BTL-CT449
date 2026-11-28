@@ -10,7 +10,7 @@ import { passwordError, passwordStrength } from "../utils/validators";
 const route = useRoute();
 const router = useRouter();
 const token = typeof route.query.token === "string" ? route.query.token : "";
-const status = ref("checking"); // checking | valid | invalid
+const status = ref("checking");
 const form = reactive({ password: "", confirm: "" });
 const submitted = ref(false);
 const busy = ref(false);

@@ -1,7 +1,5 @@
 const nodemailer = require("nodemailer");
 
-// Gửi email qua SMTP khi đã cấu hình SMTP_HOST. Chưa cấu hình thì in nội dung ra log server
-// (chỉ dùng khi phát triển/demo) để vẫn lấy được đường dẫn đặt lại mật khẩu.
 let transporter = null;
 
 function getTransporter() {
@@ -19,7 +17,6 @@ function getTransporter() {
     return transporter;
 }
 
-// Ghi lại thư gần nhất cho mỗi địa chỉ; dùng trong kiểm thử khi không có SMTP.
 const outbox = [];
 
 async function sendMail({ to, subject, text }) {

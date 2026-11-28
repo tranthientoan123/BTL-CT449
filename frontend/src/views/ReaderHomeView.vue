@@ -58,7 +58,6 @@ const cards = computed(() => [
   { label: "Tiền phạt chưa trả", value: formatMoney(unpaid.value), icon: "bi-cash-coin", tone: "tone-cyan", to: "/phieu-cua-toi" }
 ]);
 
-// Sách mới nhất theo thời điểm thêm vào thư viện.
 const newBooks = computed(() =>
   [...books.value].sort((a, b) => String(b.createdAt || b._id).localeCompare(String(a.createdAt || a._id))).slice(0, 6)
 );

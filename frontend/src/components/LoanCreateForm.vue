@@ -27,7 +27,6 @@ async function loadOptions() {
   loadError.value = "";
   try {
     const tasks = [docGiaService.list(), sachService.list()];
-    // Danh sách nhân viên chỉ admin được xem; nhân viên thường tự động là người lập phiếu.
     if (auth.isAdmin) tasks.push(nhanVienService.list());
     const [dg, s, nv] = await Promise.all(tasks);
     docGias.value = dg;

@@ -1,7 +1,5 @@
 const mongoose = require("mongoose");
 
-// Yêu cầu xóa tài khoản do độc giả hoặc nhân viên tự gửi; chỉ admin được duyệt.
-// Lưu sẵn thông tin người gửi để vẫn tra cứu được sau khi tài khoản đã bị xóa.
 const yeuCauXoaTaiKhoanSchema = new mongoose.Schema(
     {
         taiKhoanId: {
@@ -52,7 +50,6 @@ const yeuCauXoaTaiKhoanSchema = new mongoose.Schema(
 );
 
 yeuCauXoaTaiKhoanSchema.index({ trangThai: 1, createdAt: -1 });
-// Mỗi tài khoản chỉ có tối đa một yêu cầu đang chờ duyệt.
 yeuCauXoaTaiKhoanSchema.index(
     { taiKhoanId: 1 },
     { unique: true, partialFilterExpression: { trangThai: "choDuyet" } }

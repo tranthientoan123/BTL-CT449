@@ -204,8 +204,6 @@ async function remove(req, res) {
             });
         }
 
-        // Phiếu còn mở: chưa trả sách và không bị từ chối
-        // (chờ duyệt, chờ nhận sách hoặc đang mượn).
         const filterPhieuChuaTra = {
             nhanVienId: nhanVien._id,
             ngayTra: null,
@@ -289,7 +287,6 @@ async function remove(req, res) {
     }
 }
 
-// Khóa hoặc mở khóa tài khoản đăng nhập của nhân viên (body: { active: boolean }).
 async function setAccountStatus(req, res) {
     const active = req.body && req.body.active;
     if (typeof active !== "boolean") {

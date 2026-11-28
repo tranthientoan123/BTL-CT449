@@ -3,8 +3,6 @@ const TaiKhoan = require("../models/TaiKhoan");
 
 const STAFF_ROLES = ["admin", "nhanvien"];
 
-// Gửi thông báo không được làm hỏng thao tác nghiệp vụ chính:
-// lỗi chỉ được ghi log, không ném ra ngoài.
 async function notifyAccounts(accountIds, payload) {
     const ids = [...new Set(accountIds.map(String))];
     if (!ids.length) return 0;

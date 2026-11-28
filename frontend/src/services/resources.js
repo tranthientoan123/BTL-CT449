@@ -1,6 +1,5 @@
 import api from "./api";
 
-// Tạo bộ hàm CRUD cho một tài nguyên REST. Mọi URL dùng _id của bản ghi.
 function crud(path) {
   return {
     list: params => api.get(path, { params }).then(r => r.data),
@@ -14,14 +13,12 @@ function crud(path) {
 export const authService = {
   login: (identifier, password, ghiNho = false) =>
     api.post("/auth/login", { identifier, password, ghiNho }).then(r => r.data.account),
-  // { hoLot, ten, email?, soDienThoai?, password, ngaySinh?, phai?, diaChi? } — tạo tài khoản độc giả và đăng nhập luôn
   register: data => api.post("/auth/register", data).then(r => r.data.account),
   logout: () => api.post("/auth/logout").then(r => r.data),
   me: () => api.get("/auth/me").then(r => r.data.account),
   profile: () => api.get("/auth/ho-so").then(r => r.data),
   updateProfile: data => api.put("/auth/ho-so", data).then(r => r.data),
   changePassword: (matKhauCu, matKhauMoi) => api.put("/auth/doi-mat-khau", { matKhauCu, matKhauMoi }).then(r => r.data),
-  // Ảnh đại diện: gửi multipart (header riêng để axios không chuyển FormData thành JSON)
   setAvatar: file => {
     const form = new FormData();
     form.append("anh", file);
@@ -33,17 +30,14 @@ export const authService = {
   resetPassword: (token, matKhauMoi) => api.post("/auth/dat-lai-mat-khau", { token, matKhauMoi }).then(r => r.data)
 };
 
-// Quản lý tài khoản (chỉ admin)
 export const taiKhoanService = {
   list: params => api.get("/tai-khoan", { params }).then(r => r.data),
   setStatus: (id, active) => api.put(`/tai-khoan/${id}/trang-thai`, { active }).then(r => r.data),
   resetPassword: (id, matKhauMoi) => api.put(`/tai-khoan/${id}/mat-khau`, { matKhauMoi }).then(r => r.data),
-  // Nhân viên còn phụ trách phiếu: backend trả 409 REPLACEMENT_REQUIRED, gọi lại kèm replacementNhanVienId
   remove: (id, replacementNhanVienId) =>
     api.delete(`/tai-khoan/${id}`, replacementNhanVienId ? { data: { replacementNhanVienId } } : undefined).then(r => r.data)
 };
 
-// Yêu cầu xóa tài khoản: độc giả / nhân viên gửi, admin duyệt
 export const yeuCauXoaTaiKhoanService = {
   create: (matKhau, lyDo) => api.post("/yeu-cau-xoa-tai-khoan", { matKhau, lyDo }).then(r => r.data),
   mine: () => api.get("/yeu-cau-xoa-tai-khoan/cua-toi").then(r => r.data),
@@ -54,7 +48,6 @@ export const yeuCauXoaTaiKhoanService = {
   reject: (id, lyDo) => api.put(`/yeu-cau-xoa-tai-khoan/${id}/tu-choi`, { lyDo }).then(r => r.data)
 };
 
-// Liên hệ: độc giả gửi, thủ thư / admin phản hồi, admin xóa
 export const lienHeService = {
   create: data => api.post("/lien-he", data).then(r => r.data),
   mine: () => api.get("/lien-he/cua-toi").then(r => r.data),
@@ -69,7 +62,6 @@ export const thongBaoService = {
   markAllRead: () => api.put("/thong-bao/da-doc-tat-ca").then(r => r.data)
 };
 
-// Gửi multipart (header riêng để axios không chuyển FormData thành JSON).
 const multipart = { headers: { "Content-Type": "multipart/form-data" } };
 function bookForm(data, cover) {
   const form = new FormData();
@@ -82,7 +74,6 @@ function bookForm(data, cover) {
 
 export const sachService = {
   ...crud("/sach"),
-  // Thêm sách: thông tin + ảnh bìa bắt buộc trong cùng một request.
   create: (data, cover) => api.post("/sach", bookForm(data, cover), multipart).then(r => r.data),
   setCover: (id, cover) => api.put(`/sach/${id}/anh-bia`, bookForm({}, cover), multipart).then(r => r.data),
   categories: () => api.get("/sach/the-loai").then(r => r.data)
@@ -92,8 +83,6 @@ export const nhaXuatBanService = crud("/nha-xuat-ban");
 
 export const nhanVienService = {
   ...crud("/nhan-vien"),
-  // Lần 1: body rỗng. Lần 2 (khi backend trả 409 REPLACEMENT_REQUIRED): gửi nhân viên thay thế.
-  // Với axios.delete, body phải đặt trong thuộc tính data của config.
   remove: (id, replacementNhanVienId) =>
     api
       .delete(`/nhan-vien/${id}`, replacementNhanVienId ? { data: { replacementNhanVienId } } : undefined)
@@ -103,13 +92,10 @@ export const nhanVienService = {
 export const muonSachService = {
   list: () => api.get("/muon-sach").then(r => r.data),
   get: id => api.get(`/muon-sach/${id}`).then(r => r.data),
-  // { docGiaId, sachIds: [...], ngayMuon: "YYYY-MM-DD", nhanVienId? (chỉ admin) }
   create: data => api.post("/muon-sach", data).then(r => r.data),
   approve: id => api.put(`/muon-sach/${id}/duyet`).then(r => r.data),
   reject: (id, lyDoTuChoi) => api.put(`/muon-sach/${id}/tu-choi`, { lyDoTuChoi }).then(r => r.data),
-  // { ngayHenTra, nhanVienId? } — admin bắt buộc chỉ định nhanVienId
   confirmPickup: (id, data) => api.put(`/muon-sach/${id}/nhan`, data).then(r => r.data),
-  // { ngayTra, tinhTrangSach: "tot" | "huHaiNhe" | "rach" }
   returnBook: (id, data) => api.put(`/muon-sach/${id}/tra`, data).then(r => r.data),
   payFine: id => api.put(`/muon-sach/${id}/thanh-toan-phat`).then(r => r.data),
   renew: id => api.put(`/muon-sach/${id}/gia-han`).then(r => r.data),

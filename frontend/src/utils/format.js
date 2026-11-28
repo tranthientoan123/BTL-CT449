@@ -1,4 +1,3 @@
-// Ngày theo định dạng Việt Nam: dd/mm/yyyy
 export function formatDate(value) {
   if (!value) return "—";
   const d = new Date(value);
@@ -10,7 +9,6 @@ export function formatMoney(value) {
   return Number(value).toLocaleString("vi-VN", { style: "currency", currency: "VND" });
 }
 
-// Chuỗi "YYYY-MM-DD" theo giờ máy (dùng cho input type="date" và gửi lên backend).
 export function toDateInput(value = new Date()) {
   if (!value) return "";
   const d = new Date(value);
@@ -37,7 +35,6 @@ export function fullName(docGia) {
   return `${docGia.hoLot || ""} ${docGia.ten || ""}`.trim() || "—";
 }
 
-// Bỏ dấu để tìm kiếm tiếng Việt không phân biệt dấu/hoa thường.
 export function normalizeText(value) {
   return String(value ?? "")
     .normalize("NFD")

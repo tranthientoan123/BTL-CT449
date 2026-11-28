@@ -1,4 +1,3 @@
-// Tác vụ nền: nhắc độc giả khi sách sắp đến hạn trả hoặc đã quá hạn.
 const ChiTietMuon = require("../models/ChiTietMuon");
 const PhieuMuon = require("../models/PhieuMuon");
 const ThongBao = require("../models/ThongBao");
@@ -17,7 +16,6 @@ function formatDate(date) {
     return new Date(date).toLocaleDateString("vi-VN");
 }
 
-// Trả về "quaHan", "sapDenHan" hoặc null cho một hạn trả so với ngày hiện tại.
 function classifyDueDate(ngayHenTra, now = new Date(), daysBefore = REMIND_DAYS_BEFORE) {
     if (!ngayHenTra) return null;
     const today = startOfDay(now);

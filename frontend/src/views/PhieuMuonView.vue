@@ -23,7 +23,6 @@ const router = useRouter();
 const loans = ref([]);
 const loading = ref(true);
 const loadError = ref("");
-// Nhận từ khóa và bộ lọc từ đường dẫn (liên kết ở Tổng quan và ô tìm kiếm chung).
 const search = ref(typeof route.query.q === "string" ? route.query.q : "");
 const statusFilter = ref(typeof route.query.trangThai === "string" && STATUS[route.query.trangThai] ? route.query.trangThai : "");
 watch(() => route.query.q, q => { if (typeof q === "string") search.value = q; });
@@ -64,7 +63,6 @@ const filtered = computed(() => {
   });
 });
 
-// Cập nhật một phiếu trong danh sách sau khi API thành công (tải lại để có dữ liệu populate và trạng thái mới).
 async function refreshLoan(id) {
   try {
     const fresh = await muonSachService.get(id);
@@ -75,7 +73,6 @@ async function refreshLoan(id) {
   }
 }
 
-// Thao tác nhanh trên từng dòng: khóa nút khi đang gửi, lỗi hiển thị ngay dưới nút.
 const busy = reactive({});
 const rowError = reactive({});
 async function runRowAction(loan, fn, successMsg) {
@@ -95,7 +92,6 @@ async function runRowAction(loan, fn, successMsg) {
 const approve = loan => runRowAction(loan, () => muonSachService.approve(loan._id), "Đã duyệt yêu cầu mượn");
 const payFine = loan => runRowAction(loan, () => muonSachService.payFine(loan._id), "Đã ghi nhận thu tiền phạt");
 
-// Hộp thoại
 const showCreate = ref(false);
 const pickupLoan = ref(null);
 const returnLoan = ref(null);
@@ -119,7 +115,6 @@ async function onReturnDone(updated) {
   await refreshLoan(id);
 }
 
-// Từ chối
 const rejecting = ref(null);
 const rejectReason = ref("");
 const rejectBusy = ref(false);
@@ -146,8 +141,6 @@ async function confirmReject() {
   }
 }
 
-// Xóa: backend chỉ cho xóa phiếu chưa giao sách, hoặc đã trả xong và không còn nợ phạt.
-// Chỉ admin được xóa phiếu: phiếu chưa giao sách, hoặc đã trả xong và không còn nợ phạt.
 const canDelete = l => auth.isAdmin && (!l.ngayNhan || (l.ngayTra && l.trangThaiPhat !== "chuaThanhToan"));
 const deleting = ref(null);
 const deleteBusy = ref(false);

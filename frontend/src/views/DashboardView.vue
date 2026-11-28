@@ -51,7 +51,6 @@ const todos = computed(() => stats.value ? [
   { label: "Quá hạn", value: stats.value.muonTra.quaHan, icon: "bi-exclamation-triangle-fill", tone: "red", status: "quaHan" }
 ] : []);
 
-// Lượt mượn theo ngày giao sách (ngayNhan) trong 7 hoặc 30 ngày gần nhất.
 const range = ref(7);
 const chartItems = computed(() => {
   const counts = new Map();
@@ -77,7 +76,6 @@ const chartItems = computed(() => {
 });
 const chartTotal = computed(() => chartItems.value.reduce((sum, item) => sum + item.value, 0));
 
-// Phiếu gần đây (backend đã sắp mới nhất trước) và thao tác nhanh.
 const recent = computed(() => loans.value.slice(0, RECENT_COUNT));
 const busy = ref({});
 const rowError = ref({});

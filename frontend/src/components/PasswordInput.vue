@@ -1,7 +1,6 @@
 <script setup>
 import { ref } from "vue";
 
-// Ô mật khẩu có nút hiện/ẩn. Dùng v-model.
 defineProps({
   id: { type: String, required: true },
   modelValue: { type: String, default: "" },

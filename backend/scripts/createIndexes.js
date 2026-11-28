@@ -1,7 +1,6 @@
 const { loadEnv, mongoUri } = require("../utils/env");
 loadEnv();
 
-// Tạo các index khai báo trong model (an toàn khi chạy lại; không xóa index có sẵn).
 const mongoose = require("mongoose");
 const models = [
     require("../models/TaiKhoan"),

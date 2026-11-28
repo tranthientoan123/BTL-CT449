@@ -1,8 +1,6 @@
 const mongoose = require("mongoose");
 const ChiTietMuon = require("../models/ChiTietMuon");
 
-// soQuyen là số quyển đang nằm trong kho (giảm khi giao sách, tăng khi trả).
-// Phiếu đã duyệt nhưng chưa nhận sách là "đặt trước": giữ chỗ trên số quyển trong kho.
 const RESERVED_FILTER = { trangThaiDuyet: "daDuyet", ngayNhan: null, ngayTra: null };
 const ON_LOAN_FILTER = { ngayNhan: { $ne: null }, ngayTra: null };
 

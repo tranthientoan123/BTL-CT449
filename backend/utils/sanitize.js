@@ -1,5 +1,3 @@
-// Loại bỏ các khóa bắt đầu bằng "$" hoặc chứa "." trong body
-// để chặn NoSQL injection kiểu { "email": { "$gt": "" } }.
 function removeOperatorKeys(value) {
     if (Array.isArray(value)) {
         return value.map(removeOperatorKeys);

@@ -31,7 +31,6 @@ async function readerIdOf(detail) {
     return header ? header.docGiaId : null;
 }
 
-// Trạng thái tổng hợp của một chi tiết mượn để hiển thị và thống kê.
 function getLoanStatus(detail, today = startOfToday()) {
     const trangThaiDuyet = detail.trangThaiDuyet ||
         (detail.legacyMuonSachId ? "daDuyet" : "choDuyet");
@@ -506,7 +505,6 @@ async function approve(req, res) {
             });
         }
 
-        // Số quyển trong kho phải còn dư sau khi trừ các phiếu đã duyệt chưa nhận sách.
         const sach = await Sach.findById(pending.sachId).select("tenSach soQuyen").lean();
         if (!sach) {
             return res.status(409).json({ message: "Sách của yêu cầu không còn tồn tại" });
@@ -637,8 +635,6 @@ async function renew(req, res) {
             });
         }
 
-        // Không gia hạn khi sách đang được độc giả khác chờ (yêu cầu chờ duyệt
-        // hoặc đã duyệt chưa nhận) nhiều hơn số quyển còn trong kho.
         const sach = await Sach.findById(detail.sachId).select("tenSach soQuyen").lean();
         const dangCho = await ChiTietMuon.countDocuments({
             sachId: detail.sachId,
@@ -862,7 +858,6 @@ async function remove(req, res) {
     }
 }
 
-// Nhân viên ghi nhận độc giả đã nộp tiền phạt của một chi tiết mượn.
 async function payFine(req, res) {
     if (!mongoose.isValidObjectId(req.params.id)) {
         return res.status(404).json({ message: "Không tìm thấy phiếu mượn" });

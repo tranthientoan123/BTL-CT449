@@ -20,7 +20,6 @@ function isClientError(error) {
         error instanceof mongoose.Error.CastError;
 }
 
-// Bổ sung số quyển đang được mượn, đã được đặt trước và còn có thể đặt.
 async function withAvailability(books) {
     const ids = books.map(book => book._id);
     const [reservations, loans] = await Promise.all([
@@ -38,7 +37,6 @@ async function withAvailability(books) {
     });
 }
 
-// Các trường thông tin sách nhân viên được nhập qua form (ảnh đi qua API riêng).
 const EDITABLE_FIELDS = [
     "tenSach", "donGia", "soQuyen", "namXuatBan", "nhaXuatBanId", "nguonGocTacGia",
     "theLoai", "moTa", "isbn", "ngonNgu", "soTrang", "hinhThuc", "viTri"
@@ -48,7 +46,6 @@ const OPTIONAL_FIELDS = new Set([
     "ngonNgu", "soTrang", "hinhThuc", "viTri"
 ]);
 
-// Lấy các trường được phép từ body; chuỗi rỗng ở trường tùy chọn được hiểu là xóa giá trị.
 function pickBookFields(body, { onlyPresent = false } = {}) {
     const values = {};
     for (const field of EDITABLE_FIELDS) {
@@ -64,8 +61,6 @@ function pickBookFields(body, { onlyPresent = false } = {}) {
     return values;
 }
 
-// Tham số tùy chọn: q (tên/mã sách/tác giả/ISBN), theLoai, nhaXuatBanId, conSach=true, page, limit.
-// Không truyền page: trả về mảng như trước; có page: trả về { items, total, page, limit, totalPages }.
 function buildBookFilter(query) {
     const filter = {};
     const q = typeof query.q === "string" ? query.q.trim().slice(0, 100) : "";
@@ -157,8 +152,6 @@ async function getById(req, res) {
     }
 }
 
-// POST / (multipart): thông tin sách + ảnh bìa bắt buộc (trường "anh").
-// Kiểm tra dữ liệu trước rồi mới lưu ảnh và cấp mã, để dữ liệu sai không để lại file rác hay làm nhảy mã sách.
 async function create(req, res) {
     let savedPath = null;
     try {
@@ -203,7 +196,6 @@ async function update(req, res) {
             return res.status(404).json({ message: "Không tìm thấy sách" });
         }
 
-        // Chỉ cập nhật các trường có gửi lên; ảnh bìa/ảnh phụ đổi qua API ảnh riêng.
         const sach = await Sach.findByIdAndUpdate(
             req.params.id,
             { $set: pickBookFields(req.body, { onlyPresent: true }) },
@@ -266,8 +258,6 @@ async function remove(req, res) {
     }
 }
 
-// Danh sách thể loại của thư viện (dùng cho ô chọn khi thêm/sửa sách).
-// ?coSach=true: chỉ các thể loại đang có sách (dùng cho bộ lọc), giữ thứ tự của danh sách.
 async function getCategories(req, res) {
     try {
         if (req.query.coSach !== "true") return res.json(Sach.THE_LOAI);
@@ -288,7 +278,6 @@ async function findBookOr404(req, res) {
     return sach;
 }
 
-// PUT /:id/anh-bia (multipart, trường "anh"): đặt hoặc thay ảnh bìa, xóa file ảnh cũ.
 async function setCover(req, res) {
     let savedPath = null;
     try {
@@ -316,7 +305,6 @@ async function setCover(req, res) {
     }
 }
 
-// POST /:id/anh-phu (multipart, trường "anh", nhiều tệp): thêm ảnh phụ, tối đa MAX_ANH_PHU ảnh.
 async function addExtraImages(req, res) {
     const savedPaths = [];
     try {
@@ -329,7 +317,6 @@ async function addExtraImages(req, res) {
         }
 
         for (const file of files) savedPaths.push(await saveBookImage(file));
-        // Điều kiện số lượng được kiểm tra lại trong câu lệnh cập nhật để tránh hai lần tải cùng lúc vượt giới hạn.
         const updated = await Sach.findOneAndUpdate(
             {
                 _id: req.params.id,
@@ -355,7 +342,6 @@ async function addExtraImages(req, res) {
     }
 }
 
-// DELETE /:id/anh-phu/:tenTep: xóa một ảnh phụ theo tên tệp.
 async function removeExtraImage(req, res) {
     try {
         const publicPath = `/uploads/books/${req.params.tenTep}`;

@@ -1,5 +1,4 @@
 <script setup>
-// Phân biệt rõ 3 trạng thái: đang tải, lỗi tải dữ liệu, danh sách trống.
 defineProps({
   loading: Boolean,
   error: { type: String, default: "" },

@@ -14,7 +14,6 @@ router.put("/:id/gia-han", authorize("docgia"), muonSachController.renew);
 router.put("/:id/nhan", authorize("admin", "nhanvien"), muonSachController.confirmPickup);
 router.put("/:id/tra", authorize("admin", "nhanvien"), muonSachController.returnBook);
 router.put("/:id/thanh-toan-phat", authorize("admin", "nhanvien"), muonSachController.payFine);
-// Admin xóa phiếu; độc giả hủy yêu cầu chưa nhận sách của mình. Thủ thư không có quyền xóa.
 router.delete("/:id", authorize("admin", "docgia"), muonSachController.remove);
 
 module.exports = router;

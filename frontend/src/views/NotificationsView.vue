@@ -37,7 +37,7 @@ async function markRead(item) {
     await thongBaoService.markRead(item._id);
     item.daDoc = true;
     notificationState.unread = Math.max(0, notificationState.unread - 1);
-  } catch { /* bỏ qua */ }
+  } catch { }
 }
 async function markAll() {
   await thongBaoService.markAllRead();

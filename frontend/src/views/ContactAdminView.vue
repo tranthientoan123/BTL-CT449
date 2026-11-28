@@ -42,7 +42,6 @@ const filtered = computed(() => {
   );
 });
 
-// Phản hồi
 const replying = ref(null);
 const replyText = ref("");
 const replyBusy = ref(false);
@@ -69,7 +68,6 @@ async function sendReply() {
   }
 }
 
-// Xóa (chỉ admin)
 const deleting = ref(null);
 const deleteBusy = ref(false);
 const deleteError = ref("");
