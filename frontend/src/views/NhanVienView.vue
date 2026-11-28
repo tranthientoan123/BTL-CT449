@@ -15,10 +15,12 @@ const columns = [
   { label: "Chức vụ", value: n => n.chucVu || "—" },
   { label: "Điện thoại", value: n => n.soDienThoai || "—", class: "text-nowrap" }
 ];
+// Không điền sẵn mật khẩu; backend cũng không trả trường này.
 const toForm = n => ({
   hoTenNV: n.hoTenNV, chucVu: n.chucVu || "", soDienThoai: n.soDienThoai || "",
   email: n.email || "", diaChi: n.diaChi || "", password: ""
 });
+// Trang này chỉ quản lý chức vụ; không gửi vai trò nên tài khoản mới là thủ thư, tài khoản cũ giữ nguyên quyền.
 function save(v, item) {
   const data = {
     hoTenNV: v.hoTenNV, chucVu: v.chucVu, soDienThoai: v.soDienThoai, email: v.email, diaChi: v.diaChi
@@ -26,6 +28,7 @@ function save(v, item) {
   if (v.password) data.password = v.password;
   return item ? nhanVienService.update(item._id, data) : nhanVienService.create(data);
 }
+// Các dòng hiển thị trong hộp thoại chi tiết nhân viên.
 const detailRows = n => [
   { label: "Mã nhân viên", value: n.msnv },
   { label: "Họ tên", value: n.hoTenNV },
@@ -36,8 +39,9 @@ const detailRows = n => [
   { label: "Tài khoản", value: n.taiKhoanHoatDong ? "Đang hoạt động" : "Đã khóa" }
 ];
 
+// Luồng xóa: xác nhận → DELETE (body rỗng) → nếu 409 REPLACEMENT_REQUIRED thì chọn người thay thế → DELETE lần 2.
 const target = ref(null);
-const step = ref("confirm");
+const step = ref("confirm"); // "confirm" | "replace"
 const replaceCount = ref(0);
 const replacementId = ref("");
 const busy = ref(false);
@@ -47,16 +51,19 @@ const replacementOptions = computed(() =>
   (page.value?.items || []).filter(n => n._id !== target.value?._id)
 );
 
+// Mở hộp thoại xóa nhân viên, bắt đầu từ bước xác nhận.
 function startDelete(item) {
   target.value = item;
   step.value = "confirm";
   replacementId.value = "";
   error.value = "";
 }
+// Đóng hộp thoại xóa (không cho đóng khi đang gửi).
 function closeDelete() {
   if (busy.value) return;
   target.value = null;
 }
+// Xóa nhân viên. Nếu server báo còn phiếu phụ trách thì chuyển sang bước chọn nhân viên thay thế.
 async function sendDelete() {
   if (step.value === "replace" && !replacementId.value) return (error.value = "Hãy chọn nhân viên thay thế");
   busy.value = true;

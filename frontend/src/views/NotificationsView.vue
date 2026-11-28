@@ -16,6 +16,7 @@ const icons = {
   thanhToanPhat: "bi-cash-coin", taiKhoan: "bi-person-lock", heThong: "bi-megaphone"
 };
 
+// Tải 100 thông báo gần nhất (có thể chỉ lấy thông báo chưa đọc).
 async function load() {
   loading.value = true;
   loadError.value = "";
@@ -31,18 +32,21 @@ async function load() {
 }
 onMounted(load);
 
+// Đánh dấu đã đọc một thông báo và cập nhật số trên chuông.
 async function markRead(item) {
   if (item.daDoc) return;
   try {
     await thongBaoService.markRead(item._id);
     item.daDoc = true;
     notificationState.unread = Math.max(0, notificationState.unread - 1);
-  } catch { }
+  } catch { /* bỏ qua */ }
 }
+// Đánh dấu đã đọc tất cả thông báo.
 async function markAll() {
   await thongBaoService.markAllRead();
   await load();
 }
+// Định dạng ngày giờ ngắn kiểu Việt Nam.
 const timeLabel = value => new Date(value).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
 </script>
 

@@ -23,11 +23,13 @@ const router = useRouter();
 const loans = ref([]);
 const loading = ref(true);
 const loadError = ref("");
+// Nhận từ khóa và bộ lọc từ đường dẫn (liên kết ở Tổng quan và ô tìm kiếm chung).
 const search = ref(typeof route.query.q === "string" ? route.query.q : "");
 const statusFilter = ref(typeof route.query.trangThai === "string" && STATUS[route.query.trangThai] ? route.query.trangThai : "");
 watch(() => route.query.q, q => { if (typeof q === "string") search.value = q; });
 watch(() => route.query.trangThai, s => { if (typeof s === "string" && STATUS[s]) statusFilter.value = s; });
 
+// Tải danh sách phiếu mượn.
 async function reload() {
   loading.value = true;
   loadError.value = "";
@@ -63,6 +65,7 @@ const filtered = computed(() => {
   });
 });
 
+// Cập nhật một phiếu trong danh sách sau khi API thành công (tải lại để có dữ liệu populate và trạng thái mới).
 async function refreshLoan(id) {
   try {
     const fresh = await muonSachService.get(id);
@@ -73,8 +76,10 @@ async function refreshLoan(id) {
   }
 }
 
+// Thao tác nhanh trên từng dòng: khóa nút khi đang gửi, lỗi hiển thị ngay dưới nút.
 const busy = reactive({});
 const rowError = reactive({});
+// Chạy một thao tác trên một dòng phiếu: khóa nút của dòng, báo kết quả và cập nhật lại dòng đó.
 async function runRowAction(loan, fn, successMsg) {
   busy[loan._id] = true;
   rowError[loan._id] = "";
@@ -89,25 +94,31 @@ async function runRowAction(loan, fn, successMsg) {
   }
 }
 
+// Duyệt yêu cầu mượn.
 const approve = loan => runRowAction(loan, () => muonSachService.approve(loan._id), "Đã duyệt yêu cầu mượn");
+// Ghi nhận độc giả đã nộp tiền phạt.
 const payFine = loan => runRowAction(loan, () => muonSachService.payFine(loan._id), "Đã ghi nhận thu tiền phạt");
 
+// Hộp thoại
 const showCreate = ref(false);
 const pickupLoan = ref(null);
 const returnLoan = ref(null);
 const viewing = ref(null);
 
+// Lập phiếu xong: đóng form và tải lại danh sách.
 function onCreated() {
   showCreate.value = false;
   notify("Đã lập phiếu mượn");
   reload();
 }
+// Giao sách xong: đóng hộp thoại và cập nhật dòng phiếu.
 async function onPickupDone() {
   const id = pickupLoan.value._id;
   pickupLoan.value = null;
   notify("Đã xác nhận giao sách");
   await refreshLoan(id);
 }
+// Nhận trả sách xong: đóng hộp thoại, báo tiền phạt (nếu có) và cập nhật dòng phiếu.
 async function onReturnDone(updated) {
   const id = returnLoan.value._id;
   returnLoan.value = null;
@@ -115,15 +126,18 @@ async function onReturnDone(updated) {
   await refreshLoan(id);
 }
 
+// Từ chối
 const rejecting = ref(null);
 const rejectReason = ref("");
 const rejectBusy = ref(false);
 const rejectError = ref("");
+// Mở hộp thoại từ chối yêu cầu mượn.
 function askReject(loan) {
   rejecting.value = loan;
   rejectReason.value = "";
   rejectError.value = "";
 }
+// Từ chối yêu cầu mượn kèm lý do.
 async function confirmReject() {
   if (!rejectReason.value.trim()) return (rejectError.value = "Hãy nhập lý do từ chối");
   rejectBusy.value = true;
@@ -141,10 +155,13 @@ async function confirmReject() {
   }
 }
 
+// Xóa: backend chỉ cho xóa phiếu chưa giao sách, hoặc đã trả xong và không còn nợ phạt.
+// Chỉ admin được xóa phiếu: phiếu chưa giao sách, hoặc đã trả xong và không còn nợ phạt.
 const canDelete = l => auth.isAdmin && (!l.ngayNhan || (l.ngayTra && l.trangThaiPhat !== "chuaThanhToan"));
 const deleting = ref(null);
 const deleteBusy = ref(false);
 const deleteError = ref("");
+// Xóa phiếu mượn sau khi xác nhận.
 async function confirmDelete() {
   deleteBusy.value = true;
   deleteError.value = "";
@@ -160,6 +177,7 @@ async function confirmDelete() {
   }
 }
 
+// Tên tình trạng sách khi trả (bỏ phần ghi chú trong ngoặc).
 const tinhTrangLabel = v => TINH_TRANG_SACH.find(o => o.value === v)?.label.split(" (")[0] || "—";
 const phatLabel = { khongCo: "Không có", chuaThanhToan: "Chưa thanh toán", daThanhToan: "Đã thanh toán" };
 </script>

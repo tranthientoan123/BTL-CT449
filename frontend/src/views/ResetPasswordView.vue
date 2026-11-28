@@ -10,7 +10,7 @@ import { passwordError, passwordStrength } from "../utils/validators";
 const route = useRoute();
 const router = useRouter();
 const token = typeof route.query.token === "string" ? route.query.token : "";
-const status = ref("checking");
+const status = ref("checking"); // checking | valid | invalid
 const form = reactive({ password: "", confirm: "" });
 const submitted = ref(false);
 const busy = ref(false);
@@ -32,6 +32,7 @@ const errors = computed(() => ({
 }));
 const strength = computed(() => passwordStrength(form.password));
 
+// Đặt mật khẩu mới bằng token trong liên kết email.
 async function onSubmit() {
   submitted.value = true;
   if (errors.value.password || errors.value.confirm) return;

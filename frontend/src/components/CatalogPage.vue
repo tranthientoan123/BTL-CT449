@@ -11,20 +11,21 @@ import { notify } from "../stores/toast";
 import { normalizeText } from "../utils/format";
 import { auth } from "../stores/auth";
 
+// Màn hình danh mục dùng chung: bảng + tìm kiếm + thêm/sửa/xem/xóa.
 const props = defineProps({
   title: { type: String, required: true },
-  itemName: { type: String, required: true },
+  itemName: { type: String, required: true }, // "sách", "độc giả"...
   addLabel: { type: String, required: true },
   searchPlaceholder: { type: String, default: "Tìm kiếm…" },
-  load: { type: Function, required: true },
-  columns: { type: Array, required: true },
-  searchText: { type: Function, required: true },
-  fields: { type: [Array, Function], required: true },
+  load: { type: Function, required: true }, // async () => array
+  columns: { type: Array, required: true }, // [{ label, value: item => text, class, slot? }] — slot: tên slot tự vẽ ô
+  searchText: { type: Function, required: true }, // item => chuỗi để tìm
+  fields: { type: [Array, Function], required: true }, // mảng hoặc (isEdit) => mảng
   options: { type: Object, default: () => ({}) },
   toForm: { type: Function, default: item => ({ ...item }) },
-  save: { type: Function, required: true },
-  remove: { type: Function, default: null },
-  detailRows: { type: Function, default: null },
+  save: { type: Function, required: true }, // async (values, item|null)
+  remove: { type: Function, default: null }, // async (item) — null thì dùng sự kiện request-delete
+  detailRows: { type: Function, default: null }, // item => [{ label, value }]
   itemLabel: { type: Function, required: true }
 });
 const emit = defineEmits(["request-delete", "loaded"]);
@@ -36,6 +37,7 @@ const route = useRoute();
 const search = ref(typeof route.query.q === "string" ? route.query.q : "");
 watch(() => route.query.q, q => { if (typeof q === "string") search.value = q; });
 
+// Tải lại danh sách từ server bằng hàm load của trang.
 async function reload() {
   loading.value = true;
   loadError.value = "";
@@ -57,9 +59,11 @@ const filtered = computed(() => {
   return items.value.filter(item => normalizeText(props.searchText(item)).includes(q));
 });
 
-const editing = ref(null);
+// Thêm / sửa
+const editing = ref(null); // { item: null | object }
 const formFields = computed(() => typeof props.fields === "function" ? props.fields(!!editing.value?.item) : props.fields);
 const formInitial = computed(() => (editing.value?.item ? props.toForm(editing.value.item) : {}));
+// Lưu form thêm/sửa; lỗi từ server được đổi thành thông báo dễ hiểu để form hiển thị.
 async function submitForm(values) {
   try {
     await props.save(values, editing.value.item);
@@ -67,22 +71,27 @@ async function submitForm(values) {
     throw new Error(errorMessage(e, `Không thể lưu ${props.itemName}`));
   }
 }
+// Lưu thành công: báo cho người dùng, đóng form và tải lại danh sách.
 function onSaved() {
   notify(editing.value.item ? `Đã cập nhật ${props.itemName}` : `Đã thêm ${props.itemName}`);
   editing.value = null;
   reload();
 }
 
+// Xem chi tiết
 const viewing = ref(null);
 
+// Xóa
 const deleting = ref(null);
 const deleteBusy = ref(false);
 const deleteError = ref("");
+// Mở hộp thoại xác nhận xóa. Trang có quy trình xóa riêng (không truyền remove) thì để trang cha tự xử lý.
 function askDelete(item) {
   if (!props.remove) return emit("request-delete", item);
   deleting.value = item;
   deleteError.value = "";
 }
+// Xóa sau khi người dùng xác nhận, rồi tải lại danh sách.
 async function confirmDelete() {
   deleteBusy.value = true;
   deleteError.value = "";
@@ -130,6 +139,7 @@ async function confirmDelete() {
                     :aria-label="`Sửa ${itemLabel(item)}`" title="Sửa" @click="editing = { item }">
                     <i class="bi bi-pencil" aria-hidden="true"></i>
                   </button>
+                  <!-- Chỉ admin được xóa; thủ thư chỉ xem / thêm / sửa -->
                   <button v-if="auth.isAdmin" type="button" class="btn btn-sm btn-outline-danger"
                     :aria-label="`Xóa ${itemLabel(item)}`" title="Xóa" @click="askDelete(item)">
                     <i class="bi bi-trash" aria-hidden="true"></i>
@@ -148,6 +158,7 @@ async function confirmDelete() {
 
     <BaseModal v-if="viewing" :title="`Chi tiết ${itemName}`" @close="viewing = null">
       <div class="row g-4">
+        <!-- Phần hình bên trái (ví dụ ảnh bìa sách), nếu trang có truyền slot detail-aside -->
         <div v-if="$slots['detail-aside']" class="col-sm-4 text-center">
           <slot name="detail-aside" :item="viewing" />
         </div>

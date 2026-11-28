@@ -13,24 +13,29 @@ const LATE_FEE_PER_DAY = 10000;
 const REPAIRABLE_DAMAGE_FEE = 15000;
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
+// Định dạng ngày theo kiểu Việt Nam (dd/mm/yyyy) để ghi vào nội dung thông báo.
 function formatDate(date) {
     return new Date(date).toLocaleDateString("vi-VN");
 }
 
+// Định dạng số tiền kiểu "15.000 đ" cho nội dung thông báo.
 function formatMoney(value) {
     return `${Number(value || 0).toLocaleString("vi-VN")} đ`;
 }
 
+// Lấy tên sách theo id, dùng khi soạn thông báo.
 async function bookTitle(sachId) {
     const sach = await Sach.findById(sachId).select("tenSach").lean();
     return sach ? sach.tenSach : "sách";
 }
 
+// Lấy id độc giả của một chi tiết mượn (thông tin độc giả nằm ở phiếu mượn cha).
 async function readerIdOf(detail) {
     const header = await PhieuMuon.findById(detail.phieuMuonId).select("docGiaId").lean();
     return header ? header.docGiaId : null;
 }
 
+// Trạng thái tổng hợp của một chi tiết mượn để hiển thị và thống kê.
 function getLoanStatus(detail, today = startOfToday()) {
     const trangThaiDuyet = detail.trangThaiDuyet ||
         (detail.legacyMuonSachId ? "daDuyet" : "choDuyet");
@@ -46,6 +51,7 @@ function getLoanStatus(detail, today = startOfToday()) {
     return "dangMuon";
 }
 
+// Đọc chuỗi "yyyy-mm-dd" thành Date lúc 0 giờ theo giờ máy chủ; trả về null nếu sai định dạng hoặc ngày không tồn tại.
 function parseDateOnly(value) {
     if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
         return null;
@@ -65,6 +71,7 @@ function parseDateOnly(value) {
     return date;
 }
 
+// Lấy danh sách id sách cần mượn từ body (sachIds hoặc sachId); trả về null nếu id sai hoặc bị lặp.
 function normalizeRequestedBookIds(body) {
     const rawIds = Array.isArray(body && body.sachIds)
         ? body.sachIds
@@ -79,6 +86,7 @@ function normalizeRequestedBookIds(body) {
     return new Set(ids).size === ids.length ? ids : null;
 }
 
+// Gộp chi tiết mượn với thông tin phiếu (mã phiếu, độc giả) và thêm trạng thái tổng hợp để trả về cho client.
 function toLoanResponse(detail, header) {
     const detailData = typeof detail.toObject === "function"
         ? detail.toObject()
@@ -99,18 +107,22 @@ function toLoanResponse(detail, header) {
     };
 }
 
+// Mốc 0 giờ hôm nay, dùng để so sánh theo ngày (bỏ qua giờ phút).
 function startOfToday() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     return today;
 }
 
+// Cộng thêm số ngày theo lịch (tự xử lý chuyển tháng, chuyển năm).
 function addCalendarDays(date, days) {
     const result = new Date(date);
     result.setDate(result.getDate() + days);
     return result;
 }
 
+// Hạn trả mới nếu được gia hạn: chỉ khi sách đang mượn, chưa quá hạn và chưa gia hạn lần nào.
+// Hạn mới = hạn cũ + MAX_LOAN_DAYS; trả về null nếu không được gia hạn.
 function getRenewalDate(detail, today = startOfToday()) {
     if (
         detail.trangThaiDuyet !== "daDuyet" ||
@@ -130,6 +142,8 @@ function getRenewalDate(detail, today = startOfToday()) {
     return addCalendarDays(currentDueDate, MAX_LOAN_DAYS);
 }
 
+// Số ngày lịch giữa hai mốc. Quy về Date.UTC của ngày/tháng/năm để không bị lệch
+// một ngày khi khoảng thời gian đi qua thời điểm đổi giờ.
 function calendarDayDistance(startDate, endDate) {
     const start = new Date(startDate);
     const end = new Date(endDate);
@@ -138,6 +152,7 @@ function calendarDayDistance(startDate, endDate) {
     return Math.floor((endDay - startDay) / MILLISECONDS_PER_DAY);
 }
 
+// GET /api/muon-sach: danh sách phiếu mượn. Độc giả chỉ thấy phiếu của mình; nhân viên thấy tất cả.
 async function getAll(req, res) {
     try {
         if (req.account.vaiTro === "docgia" && !req.account.docGiaId) {
@@ -179,6 +194,7 @@ async function getAll(req, res) {
     }
 }
 
+// GET /api/muon-sach/:id: chi tiết một phiếu mượn (độc giả chỉ xem được phiếu của mình).
 async function getById(req, res) {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) {
@@ -227,6 +243,8 @@ async function getById(req, res) {
     }
 }
 
+// POST /api/muon-sach: tạo phiếu mượn gồm một hoặc nhiều sách, ở trạng thái chờ duyệt.
+// Độc giả tự gửi yêu cầu; nhân viên/admin lập phiếu hộ độc giả.
 async function create(req, res) {
     const ngayMuon = parseDateOnly(req.body && req.body.ngayMuon);
     if (!ngayMuon) {
@@ -295,6 +313,7 @@ async function create(req, res) {
             });
         }
 
+        // Sách còn cho mượn khi số quyển trong kho lớn hơn số phiếu đã duyệt nhưng chưa nhận (đang giữ chỗ).
         const reservations = await countReservations(sachIds);
         const outOfStock = books.filter(book =>
             (book.soQuyen || 0) - (reservations.get(String(book._id)) || 0) <= 0
@@ -306,6 +325,7 @@ async function create(req, res) {
             });
         }
 
+        // Không cho một độc giả có hai yêu cầu/lượt mượn đang mở cho cùng một đầu sách.
         const readerHeaders = await PhieuMuon.find({ docGiaId }).select("_id").lean();
         const openDetails = readerHeaders.length
             ? await ChiTietMuon.find({
@@ -322,6 +342,8 @@ async function create(req, res) {
             });
         }
 
+        // Tạo phiếu rồi tạo các chi tiết. Nếu bước sau lỗi thì xóa phiếu vừa tạo
+        // để không để lại phiếu rỗng (thay cho transaction).
         let header;
         try {
             header = await PhieuMuon.create({
@@ -387,6 +409,8 @@ async function create(req, res) {
     }
 }
 
+// PUT /api/muon-sach/:id/nhan-sach: nhân viên giao sách cho độc giả.
+// Ghi ngày nhận, hạn trả (tối đa 14 ngày) và trừ một quyển trong kho.
 async function confirmPickup(req, res) {
     try {
         const detail = await ChiTietMuon.findById(req.params.id);
@@ -435,6 +459,7 @@ async function confirmPickup(req, res) {
             });
         }
 
+        // Trừ kho bằng một lệnh có điều kiện soQuyen > 0: hai nhân viên giao cùng lúc cũng không làm kho bị âm.
         const sachConHang = await Sach.findOneAndUpdate(
             { _id: detail.sachId, soQuyen: { $gt: 0 } },
             { $inc: { soQuyen: -1 } },
@@ -446,6 +471,7 @@ async function confirmPickup(req, res) {
             });
         }
 
+        // Chỉ ghi nhận nếu phiếu vẫn đang chờ nhận. Nếu thao tác khác đã xử lý trước thì cộng lại quyển sách vừa trừ.
         const detailDaNhan = await ChiTietMuon.findOneAndUpdate(
             {
                 _id: detail._id,
@@ -487,6 +513,7 @@ async function confirmPickup(req, res) {
     }
 }
 
+// PUT /api/muon-sach/:id/duyet: duyệt yêu cầu mượn nếu sách còn quyển để giữ chỗ, rồi báo cho độc giả.
 async function approve(req, res) {
     if (!mongoose.isValidObjectId(req.params.id)) {
         return res.status(404).json({
@@ -505,6 +532,7 @@ async function approve(req, res) {
             });
         }
 
+        // Số quyển trong kho phải còn dư sau khi trừ các phiếu đã duyệt chưa nhận sách.
         const sach = await Sach.findById(pending.sachId).select("tenSach soQuyen").lean();
         if (!sach) {
             return res.status(409).json({ message: "Sách của yêu cầu không còn tồn tại" });
@@ -545,6 +573,7 @@ async function approve(req, res) {
     }
 }
 
+// PUT /api/muon-sach/:id/tu-choi: từ chối yêu cầu mượn, bắt buộc kèm lý do để báo cho độc giả.
 async function reject(req, res) {
     const lyDoTuChoi = typeof (req.body && req.body.lyDoTuChoi) === "string"
         ? req.body.lyDoTuChoi.trim()
@@ -587,6 +616,7 @@ async function reject(req, res) {
     }
 }
 
+// PUT /api/muon-sach/:id/gia-han: độc giả tự gia hạn sách đang mượn (một lần, thêm 14 ngày).
 async function renew(req, res) {
     try {
         if (req.account.vaiTro !== "docgia" || !req.account.docGiaId) {
@@ -635,6 +665,8 @@ async function renew(req, res) {
             });
         }
 
+        // Không gia hạn khi sách đang được độc giả khác chờ (yêu cầu chờ duyệt
+        // hoặc đã duyệt chưa nhận) nhiều hơn số quyển còn trong kho.
         const sach = await Sach.findById(detail.sachId).select("tenSach soQuyen").lean();
         const dangCho = await ChiTietMuon.countDocuments({
             sachId: detail.sachId,
@@ -648,6 +680,7 @@ async function renew(req, res) {
             });
         }
 
+        // Điều kiện khớp đúng hạn trả cũ và soLanGiaHan = 0: nếu bấm gia hạn hai lần cùng lúc thì chỉ một lần thành công.
         const updatedDetail = await ChiTietMuon.findOneAndUpdate(
             {
                 _id: detail._id,
@@ -687,6 +720,7 @@ async function renew(req, res) {
     }
 }
 
+// PUT /api/muon-sach/:id/tra-sach: ghi nhận trả sách, tính tiền phạt và nhập sách lại kho.
 async function returnBook(req, res) {
     try {
         const detail = await ChiTietMuon.findById(req.params.id);
@@ -726,6 +760,8 @@ async function returnBook(req, res) {
             });
         }
 
+        // Tiền phạt = số ngày trễ × LATE_FEE_PER_DAY + phí hư hại
+        // (hư hại nhẹ: REPAIRABLE_DAMAGE_FEE; rách/mất: bằng đơn giá sách).
         const soNgayTre = Math.max(
             0,
             calendarDayDistance(detail.ngayHenTra, ngayTra)
@@ -756,6 +792,7 @@ async function returnBook(req, res) {
             return res.status(409).json({ message: "Phiếu mượn đã được xử lý" });
         }
 
+        // Sách rách không nhập lại kho. Nếu cộng kho thất bại thì hoàn tác ngày trả để dữ liệu không lệch nhau.
         if (tinhTrangSach !== "rach") {
             try {
                 const capNhatSach = await Sach.updateOne(
@@ -806,6 +843,8 @@ async function returnBook(req, res) {
     }
 }
 
+// DELETE /api/muon-sach/:id: độc giả hủy yêu cầu chưa nhận sách; admin xóa phiếu đã xong.
+// Không xóa được phiếu đang mượn chưa trả.
 async function remove(req, res) {
     try {
         const detail = await ChiTietMuon.findById(req.params.id);
@@ -858,6 +897,7 @@ async function remove(req, res) {
     }
 }
 
+// Nhân viên ghi nhận độc giả đã nộp tiền phạt của một chi tiết mượn.
 async function payFine(req, res) {
     if (!mongoose.isValidObjectId(req.params.id)) {
         return res.status(404).json({ message: "Không tìm thấy phiếu mượn" });

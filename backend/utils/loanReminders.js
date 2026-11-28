@@ -1,3 +1,4 @@
+// Tác vụ nền: nhắc độc giả khi sách sắp đến hạn trả hoặc đã quá hạn.
 const ChiTietMuon = require("../models/ChiTietMuon");
 const PhieuMuon = require("../models/PhieuMuon");
 const ThongBao = require("../models/ThongBao");
@@ -6,16 +7,19 @@ const TaiKhoan = require("../models/TaiKhoan");
 const REMIND_DAYS_BEFORE = 2;
 const DEFAULT_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
+// Mốc 0 giờ của một ngày.
 function startOfDay(date) {
     const result = new Date(date);
     result.setHours(0, 0, 0, 0);
     return result;
 }
 
+// Định dạng ngày theo kiểu Việt Nam cho nội dung thông báo.
 function formatDate(date) {
     return new Date(date).toLocaleDateString("vi-VN");
 }
 
+// Trả về "quaHan", "sapDenHan" hoặc null cho một hạn trả so với ngày hiện tại.
 function classifyDueDate(ngayHenTra, now = new Date(), daysBefore = REMIND_DAYS_BEFORE) {
     if (!ngayHenTra) return null;
     const today = startOfDay(now);
@@ -26,6 +30,8 @@ function classifyDueDate(ngayHenTra, now = new Date(), daysBefore = REMIND_DAYS_
     return due <= limit ? "sapDenHan" : null;
 }
 
+// Gửi thông báo nhắc cho độc giả có sách sắp đến hạn hoặc đã quá hạn.
+// Mỗi phiếu chỉ được nhắc một lần cho mỗi loại nhắc ứng với một hạn trả (kiểm tra thông báo đã gửi trước khi tạo).
 async function runLoanReminders({ now = new Date(), daysBefore = REMIND_DAYS_BEFORE } = {}) {
     const limit = startOfDay(now);
     limit.setDate(limit.getDate() + daysBefore + 1);
@@ -83,6 +89,7 @@ async function runLoanReminders({ now = new Date(), daysBefore = REMIND_DAYS_BEF
     return result;
 }
 
+// Chạy nhắc hạn trả ngay khi server khởi động rồi lặp lại theo chu kỳ intervalMs.
 function startLoanReminderScheduler({ intervalMs = DEFAULT_INTERVAL_MS } = {}) {
     const run = () => runLoanReminders()
         .then(result => {

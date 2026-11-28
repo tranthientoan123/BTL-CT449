@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from "vue";
 
+// Ảnh đại diện tròn; chưa có ảnh (hoặc ảnh lỗi) thì hiện chữ cái đầu của tên.
 const props = defineProps({
   src: { type: String, default: null },
   name: { type: String, default: "" },

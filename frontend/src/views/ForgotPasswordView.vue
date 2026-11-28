@@ -11,8 +11,10 @@ const busy = ref(false);
 const error = ref("");
 const sentMessage = ref("");
 
+// Lỗi của ô email, chuỗi rỗng nếu hợp lệ.
 const emailError = () => (!email.value.trim() ? "Hãy nhập email" : isEmail(email.value) ? "" : "Email không hợp lệ");
 
+// Gửi yêu cầu nhận liên kết đặt lại mật khẩu qua email.
 async function onSubmit() {
   touched.value = true;
   if (emailError()) return;

@@ -6,6 +6,7 @@ import { muonSachService, nhanVienService } from "../services/resources";
 import { errorMessage } from "../services/api";
 import { addDays, fullName, toDateInput } from "../utils/format";
 
+// Xác nhận giao sách: ghi ngayNhan (hôm nay) và hạn trả (tối đa 14 ngày). Backend tự giảm soQuyen.
 const props = defineProps({ loan: { type: Object, required: true } });
 const emit = defineEmits(["close", "done"]);
 
@@ -24,6 +25,7 @@ onMounted(async () => {
   }
 });
 
+// Xác nhận giao sách cho độc giả với hạn trả đã chọn.
 async function onConfirm() {
   error.value = "";
   if (auth.isAdmin && !nhanVienId.value) return (error.value = "Cần chọn nhân viên chịu trách nhiệm giao sách");

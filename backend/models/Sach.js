@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 
 const HINH_THUC = ["Bìa mềm", "Bìa cứng", "Ebook", "Khác"];
 
+// Danh sách thể loại sách của thư viện (thứ tự hiển thị trong ô chọn và bộ lọc).
 const THE_LOAI = [
     "Văn học Việt Nam", "Văn học nước ngoài", "Văn học kinh điển", "Thơ", "Tản văn – Tiểu luận",
     "Trinh thám", "Kinh dị", "Khoa học viễn tưởng – Kỳ ảo", "Lãng mạn",
@@ -51,11 +52,13 @@ const sachSchema = new mongoose.Schema({
         required: true,
     },
 
+    // Tác giả / nguồn gốc của sách.
     nguonGocTacGia: {
         type: String,
         trim: true
     },
 
+    // Chỉ nhận một trong các thể loại của THE_LOAI (để trống nếu chưa phân loại).
     theLoai: {
         type: String,
         trim: true,
@@ -71,6 +74,7 @@ const sachSchema = new mongoose.Schema({
         maxlength: [5000, "Mô tả tối đa 5000 ký tự"]
     },
 
+    // ISBN-10 hoặc ISBN-13, lưu dạng đã bỏ dấu gạch và khoảng trắng.
     isbn: {
         type: String,
         trim: true,
@@ -104,12 +108,14 @@ const sachSchema = new mongoose.Schema({
         }
     },
 
+    // Vị trí trên kệ, ví dụ "Tầng 1, Kệ A, Ngăn 3".
     viTri: {
         type: String,
         trim: true,
         maxlength: [100, "Vị trí tối đa 100 ký tự"]
     },
 
+    // Đường dẫn ảnh do server quản lý (/uploads/books/...). Chỉ thay đổi qua API ảnh.
     anhBia: {
         type: String,
         default: null
@@ -124,6 +130,7 @@ const sachSchema = new mongoose.Schema({
         }
     }
 }, {
+    // Tên collection do Mongoose tự đặt từ trước; khai báo cố định để không phụ thuộc quy tắc số nhiều.
     collection: "saches",
     timestamps: true
 });

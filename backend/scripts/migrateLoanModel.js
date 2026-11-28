@@ -9,6 +9,7 @@ const Sach = require("../models/Sach");
 
 const execute = process.argv.includes("--execute");
 
+// Đổi id sách dạng chuỗi sang ObjectId; trả về null nếu không đúng định dạng.
 function normalizeBookId(sachId) {
     if (sachId instanceof mongoose.Types.ObjectId) {
         return sachId;
@@ -19,6 +20,7 @@ function normalizeBookId(sachId) {
     return null;
 }
 
+// Kiểm tra một phiếu mượn kiểu cũ có đủ dữ liệu để chuyển sang mô hình mới không.
 function isValidLegacyLoan(loan) {
     return (
         loan._id instanceof mongoose.Types.ObjectId &&
@@ -29,6 +31,7 @@ function isValidLegacyLoan(loan) {
     );
 }
 
+// Chuyển dữ liệu mượn kiểu cũ (một bảng MuonSach) sang mô hình phiếu mượn + chi tiết mượn.
 async function migrateLoanModel() {
     await mongoose.connect(
         mongoUri()

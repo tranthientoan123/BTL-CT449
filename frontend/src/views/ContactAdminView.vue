@@ -17,6 +17,7 @@ const loadError = ref("");
 const search = ref("");
 const statusFilter = ref("moi");
 
+// Tải danh sách liên hệ độc giả gửi đến.
 async function load() {
   loading.value = true;
   loadError.value = "";
@@ -42,15 +43,18 @@ const filtered = computed(() => {
   );
 });
 
+// Phản hồi
 const replying = ref(null);
 const replyText = ref("");
 const replyBusy = ref(false);
 const replyError = ref("");
+// Mở hộp thoại phản hồi, điền sẵn phản hồi cũ nếu đã trả lời.
 function openReply(item) {
   replying.value = item;
   replyText.value = item.phanHoi || "";
   replyError.value = "";
 }
+// Gửi phản hồi cho liên hệ; người gửi nhận được thông báo.
 async function sendReply() {
   if (!replyText.value.trim()) return (replyError.value = "Hãy nhập nội dung phản hồi");
   replyBusy.value = true;
@@ -68,9 +72,11 @@ async function sendReply() {
   }
 }
 
+// Xóa (chỉ admin)
 const deleting = ref(null);
 const deleteBusy = ref(false);
 const deleteError = ref("");
+// Xóa liên hệ sau khi xác nhận.
 async function confirmDelete() {
   deleteBusy.value = true;
   deleteError.value = "";
@@ -85,6 +91,7 @@ async function confirmDelete() {
     deleteBusy.value = false;
   }
 }
+// Tên chủ đề liên hệ và thời gian gửi để hiển thị.
 const chuDeLabel = value => CHU_DE_LIEN_HE.find(c => c.value === value)?.label || "Khác";
 const timeLabel = value => new Date(value).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
 </script>

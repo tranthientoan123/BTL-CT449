@@ -1,3 +1,5 @@
+// Loại bỏ các khóa bắt đầu bằng "$" hoặc chứa "." trong body
+// để chặn NoSQL injection kiểu { "email": { "$gt": "" } }.
 function removeOperatorKeys(value) {
     if (Array.isArray(value)) {
         return value.map(removeOperatorKeys);
@@ -13,6 +15,7 @@ function removeOperatorKeys(value) {
     return value;
 }
 
+// Middleware xóa các khóa bắt đầu bằng "$" hoặc chứa "." trong body để chống chèn toán tử MongoDB.
 function stripMongoOperators(req, res, next) {
     if (req.body && typeof req.body === "object") {
         req.body = removeOperatorKeys(req.body);
@@ -20,6 +23,7 @@ function stripMongoOperators(req, res, next) {
     next();
 }
 
+// Thoát các ký tự đặc biệt để dùng chuỗi người dùng nhập trong biểu thức chính quy tìm kiếm.
 function escapeRegex(value) {
     return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

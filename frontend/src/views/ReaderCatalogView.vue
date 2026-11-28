@@ -15,10 +15,12 @@ const route = useRoute();
 const books = ref([]);
 const loading = ref(true);
 const loadError = ref("");
+// Nhận từ khóa / thể loại từ đường dẫn (liên kết ở Trang chủ).
 const search = ref(typeof route.query.q === "string" ? route.query.q : "");
 const category = ref(typeof route.query.theLoai === "string" ? route.query.theLoai : "");
 const onlyAvailable = ref(false);
 
+// Tải danh mục sách.
 async function load() {
   loading.value = true;
   loadError.value = "";
@@ -32,6 +34,7 @@ async function load() {
 }
 onMounted(load);
 
+// Số quyển còn có thể mượn của một sách.
 const available = b => b.soCoTheMuon ?? b.soQuyen ?? 0;
 const categories = computed(() =>
   [...new Set(books.value.map(b => b.theLoai).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi"))
@@ -45,14 +48,18 @@ const filtered = computed(() => {
   );
 });
 
+// Giỏ mượn: gửi nhiều sách trong một phiếu.
 const cart = ref([]);
+// Sách đã có trong giỏ mượn chưa.
 const inCart = b => cart.value.some(x => x._id === b._id);
+// Thêm sách vào giỏ mượn, hoặc bỏ ra nếu đã có.
 function toggleCart(b) {
   cart.value = inCart(b) ? cart.value.filter(x => x._id !== b._id) : [...cart.value, b];
 }
 const pickupDate = ref(toDateInput());
 const sending = ref(false);
 const sendError = ref("");
+// Gửi yêu cầu mượn tất cả sách trong giỏ với ngày hẹn nhận đã chọn.
 async function submitRequest() {
   if (!cart.value.length) return;
   if (!pickupDate.value || pickupDate.value < toDateInput()) {
@@ -73,8 +80,10 @@ async function submitRequest() {
   }
 }
 
+// Chi tiết sách
 const viewing = ref(null);
 const activeImage = ref(null);
+// Mở hộp thoại chi tiết sách, hiển thị ảnh bìa trước.
 function openBook(b) {
   viewing.value = b;
   activeImage.value = b.anhBia || b.anhPhu?.[0] || null;

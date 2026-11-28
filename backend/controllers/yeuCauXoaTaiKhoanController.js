@@ -9,6 +9,7 @@ const { notifyAccounts, notifyAdmins } = require("../utils/notifications");
 const { deleteAccountWithProfile, readerObligations, openLoansFilter } = require("../utils/accountDeletion");
 const { sendMail } = require("../utils/mailer");
 
+// Lưu lại họ tên và mã hồ sơ tại thời điểm gửi yêu cầu, để vẫn hiển thị được sau khi hồ sơ đã bị xóa.
 async function profileSnapshot(account) {
     if (account.docGiaId) {
         const docGia = await DocGia.findById(account.docGiaId).select("maDocGia hoLot ten").lean();
@@ -21,6 +22,7 @@ async function profileSnapshot(account) {
     return { hoTen: null, ma: null };
 }
 
+// Độc giả / nhân viên gửi yêu cầu xóa tài khoản của chính mình (xác nhận bằng mật khẩu).
 async function create(req, res) {
     const { matKhau } = req.body || {};
     const lyDo = typeof req.body?.lyDo === "string" ? req.body.lyDo.trim() : "";
@@ -39,6 +41,7 @@ async function create(req, res) {
         if (await YeuCauXoaTaiKhoan.exists({ taiKhoanId: account._id, trangThai: "choDuyet" })) {
             return res.status(409).json({ message: "Bạn đã có một yêu cầu xóa tài khoản đang chờ duyệt" });
         }
+        // Độc giả phải trả hết sách và thanh toán phạt trước khi xin xóa tài khoản.
         if (account.docGiaId) {
             const { dangMuon, tienPhatNo } = await readerObligations(account.docGiaId);
             if (dangMuon || tienPhatNo) {
@@ -70,6 +73,7 @@ async function create(req, res) {
     }
 }
 
+// Yêu cầu gần nhất của chính mình (null nếu chưa có).
 async function mine(req, res) {
     try {
         const yeuCau = await YeuCauXoaTaiKhoan.findOne({ taiKhoanId: req.account._id })
@@ -80,6 +84,7 @@ async function mine(req, res) {
     }
 }
 
+// Người gửi rút lại yêu cầu đang chờ duyệt.
 async function cancelMine(req, res) {
     try {
         const yeuCau = await YeuCauXoaTaiKhoan.findOneAndUpdate(
@@ -94,6 +99,7 @@ async function cancelMine(req, res) {
     }
 }
 
+// Admin: danh sách yêu cầu (lọc trangThai), kèm tình trạng hiện tại để quyết định.
 async function list(req, res) {
     try {
         const filter = {};
@@ -125,6 +131,7 @@ async function list(req, res) {
     }
 }
 
+// Tìm yêu cầu xóa tài khoản đang chờ xử lý theo :id; nếu không có thì tự trả lỗi và trả về null.
 async function findPending(req, res) {
     if (!mongoose.isValidObjectId(req.params.id)) {
         res.status(404).json({ message: "Không tìm thấy yêu cầu" });
@@ -142,6 +149,7 @@ async function findPending(req, res) {
     return yeuCau;
 }
 
+// Admin duyệt: xóa tài khoản (và hồ sơ nếu được). Nhân viên còn phụ trách phiếu cần replacementNhanVienId.
 async function approve(req, res) {
     try {
         const yeuCau = await findPending(req, res);
@@ -187,6 +195,7 @@ async function approve(req, res) {
     }
 }
 
+// PUT /api/yeu-cau-xoa-tai-khoan/:id/tu-choi: admin từ chối yêu cầu xóa, bắt buộc kèm lý do.
 async function reject(req, res) {
     const lyDo = typeof req.body?.lyDo === "string" ? req.body.lyDo.trim() : "";
     if (!lyDo || lyDo.length > 500) {

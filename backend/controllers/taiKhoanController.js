@@ -9,6 +9,8 @@ const { deleteAccountRecord, deleteAccountWithProfile } = require("../utils/acco
 
 const ROLES = ["admin", "nhanvien", "docgia"];
 
+// Danh sách mọi tài khoản kèm tên/mã hồ sơ liên kết.
+// Tham số: vaiTro (admin|nhanvien|docgia), trangThai (hoatDong|khoa), q (email, số điện thoại, họ tên, mã).
 async function list(req, res) {
     try {
         const filter = {};
@@ -57,6 +59,7 @@ async function list(req, res) {
     }
 }
 
+// Tìm tài khoản theo :id trên URL; nếu không có thì tự trả 404 và trả về null.
 async function findAccount(req, res) {
     if (!mongoose.isValidObjectId(req.params.id)) {
         res.status(404).json({ message: "Không tìm thấy tài khoản" });
@@ -67,6 +70,7 @@ async function findAccount(req, res) {
     return account;
 }
 
+// Khóa / mở khóa: không tự khóa mình, không khóa admin cuối cùng đang hoạt động.
 async function setStatus(req, res) {
     const active = req.body && req.body.active;
     if (typeof active !== "boolean") {
@@ -99,6 +103,7 @@ async function setStatus(req, res) {
     }
 }
 
+// Admin đặt mật khẩu mới cho tài khoản (ví dụ người dùng chỉ có số điện thoại, không tự đặt lại qua email được).
 async function resetPassword(req, res) {
     const matKhauMoi = req.body && req.body.matKhauMoi;
     if (typeof matKhauMoi !== "string" || matKhauMoi.length < 8 || matKhauMoi.length > 128) {
@@ -124,6 +129,8 @@ async function resetPassword(req, res) {
     }
 }
 
+// Admin xóa trực tiếp một tài khoản (kèm hồ sơ theo ràng buộc nghiệp vụ).
+// Nhân viên còn phụ trách phiếu cần body.replacementNhanVienId.
 async function remove(req, res) {
     try {
         const account = await findAccount(req, res);
@@ -148,6 +155,7 @@ async function remove(req, res) {
                 ...(result.code ? { code: result.code, count: result.count } : {})
             });
         }
+        // Yêu cầu xóa đang chờ của tài khoản này coi như đã được xử lý.
         await YeuCauXoaTaiKhoan.updateMany(
             { taiKhoanId: account._id, trangThai: "choDuyet" },
             { $set: { trangThai: "daDuyet", ngayXuLy: new Date(), nguoiXuLyId: req.account._id, ghiChuXuLy: "Admin xóa trực tiếp" } }

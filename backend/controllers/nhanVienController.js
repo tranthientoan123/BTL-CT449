@@ -11,6 +11,8 @@ const {
     isValidEmail
 } = require("../utils/auth");
 
+// Kiểm tra email, số điện thoại và mật khẩu của tài khoản nhân viên
+// (requirePassword = true khi thêm mới). Trả về { error } hoặc dữ liệu đã chuẩn hóa.
 function validateAccountDetails(body, requirePassword) {
     body = body || {};
     const email = normalizeEmail(body.email);
@@ -33,6 +35,7 @@ function validateAccountDetails(body, requirePassword) {
     return { email, soDienThoai };
 }
 
+// GET /api/nhan-vien: danh sách nhân viên kèm vai trò và trạng thái tài khoản.
 async function getAll(req, res) {
     try {
         const nhanViens = await NhanVien.find().lean();
@@ -59,6 +62,7 @@ async function getAll(req, res) {
     }
 }
 
+// GET /api/nhan-vien/:id: chi tiết một nhân viên.
 async function getById(req, res) {
     try {
         const nhanVien = await NhanVien.findById(req.params.id);
@@ -83,6 +87,7 @@ async function getById(req, res) {
     }
 }
 
+// POST /api/nhan-vien: admin thêm nhân viên, tạo luôn tài khoản đăng nhập (mật khẩu được băm bcrypt).
 async function create(req, res) {
     const accountDetails = validateAccountDetails(req.body, true);
     if (accountDetails.error) {
@@ -127,6 +132,8 @@ async function create(req, res) {
     }
 }
 
+// PUT /api/nhan-vien/:id: cập nhật hồ sơ và tài khoản nhân viên; đổi mật khẩu nếu có nhập mật khẩu mới.
+// Không cho hạ quyền admin cuối cùng để hệ thống luôn còn người quản trị.
 async function update(req, res) {
     const accountDetails = validateAccountDetails(req.body, false);
     if (accountDetails.error) {
@@ -187,6 +194,7 @@ async function update(req, res) {
     }
 }
 
+// DELETE /api/nhan-vien/:id: xóa nhân viên. Nếu còn phụ trách phiếu chưa xong thì phải chọn người nhận bàn giao.
 async function remove(req, res) {
     try {
         const nhanVienId = req.params.id;
@@ -204,6 +212,8 @@ async function remove(req, res) {
             });
         }
 
+        // Phiếu còn mở: chưa trả sách và không bị từ chối
+        // (chờ duyệt, chờ nhận sách hoặc đang mượn).
         const filterPhieuChuaTra = {
             nhanVienId: nhanVien._id,
             ngayTra: null,
@@ -287,6 +297,7 @@ async function remove(req, res) {
     }
 }
 
+// Khóa hoặc mở khóa tài khoản đăng nhập của nhân viên (body: { active: boolean }).
 async function setAccountStatus(req, res) {
     const active = req.body && req.body.active;
     if (typeof active !== "boolean") {

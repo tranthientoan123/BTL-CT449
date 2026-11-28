@@ -16,6 +16,7 @@ const notices = ref([]);
 const loading = ref(true);
 const error = ref("");
 
+// Tải phiếu mượn, sách và thông báo cho trang chủ độc giả.
 async function load() {
   loading.value = true;
   error.value = "";
@@ -41,6 +42,7 @@ const greeting = computed(() => {
   return hour < 11 ? "Chào buổi sáng" : hour < 14 ? "Chào buổi trưa" : hour < 18 ? "Chào buổi chiều" : "Chào buổi tối";
 });
 
+// Số ngày còn lại đến hạn trả (âm là đã quá hạn).
 const daysLeft = loan => Math.round((startOfDay(loan.ngayHenTra) - startOfDay()) / 86400000);
 const onLoan = computed(() => loans.value.filter(l => ["dangMuon", "quaHan"].includes(loanStatus(l))));
 const dueSoon = computed(() =>
@@ -58,6 +60,7 @@ const cards = computed(() => [
   { label: "Tiền phạt chưa trả", value: formatMoney(unpaid.value), icon: "bi-cash-coin", tone: "tone-cyan", to: "/phieu-cua-toi" }
 ]);
 
+// Sách mới nhất theo thời điểm thêm vào thư viện.
 const newBooks = computed(() =>
   [...books.value].sort((a, b) => String(b.createdAt || b._id).localeCompare(String(a.createdAt || a._id))).slice(0, 6)
 );
@@ -66,6 +69,7 @@ const categories = computed(() => {
   for (const b of books.value) if (b.theLoai) counts[b.theLoai] = (counts[b.theLoai] || 0) + 1;
   return Object.entries(counts).sort((a, b) => b[1] - a[1]);
 });
+// Số quyển còn có thể mượn của một sách.
 const available = b => b.soCoTheMuon ?? b.soQuyen ?? 0;
 </script>
 

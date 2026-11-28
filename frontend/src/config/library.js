@@ -1,3 +1,4 @@
+// Thông tin thư viện hiển thị ở Trang chủ và trang Liên hệ. Sửa tại đây khi có thông tin thật.
 export const LIBRARY_INFO = {
   name: "Thư Viện",
   slogan: "Đọc nhiều hơn, hiểu sâu hơn",

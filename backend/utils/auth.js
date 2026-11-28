@@ -1,20 +1,24 @@
 const TaiKhoan = require("../models/TaiKhoan");
 
+// Chuẩn hóa email: bỏ khoảng trắng, chuyển chữ thường; trả về null nếu trống.
 function normalizeEmail(value) {
     if (typeof value !== "string" || !value.trim()) return null;
     return value.trim().toLowerCase();
 }
 
+// Chuẩn hóa số điện thoại: chỉ giữ chữ số và dấu +, hợp lệ khi có 8–15 chữ số.
 function normalizePhone(value) {
     if (typeof value !== "string" || !value.trim()) return null;
     const phone = value.trim().replace(/[^\d+]/g, "");
     return /^\+?\d{8,15}$/.test(phone) ? phone : null;
 }
 
+// Kiểm tra email có dạng ten@mien.duoi.
 function isValidEmail(email) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
+// Tạo điều kiện tìm tài khoản theo định danh đăng nhập: có "@" là email, ngược lại là số điện thoại.
 function getIdentifierFilter(identifier) {
     if (typeof identifier !== "string" || !identifier.trim()) return null;
 
@@ -27,6 +31,7 @@ function getIdentifierFilter(identifier) {
     return soDienThoai ? { soDienThoai } : null;
 }
 
+// Middleware bắt buộc đăng nhập: đọc tài khoản từ phiên, chặn tài khoản bị khóa, gắn vào req.account.
 async function requireAuth(req, res, next) {
     try {
         const accountId = req.session && req.session.accountId;
@@ -39,6 +44,7 @@ async function requireAuth(req, res, next) {
             req.session.destroy(() => {});
             return res.status(401).json({ message: "Phiên đăng nhập không hợp lệ" });
         }
+        // Phiên mở trước lần đổi/đặt lại mật khẩu gần nhất không còn hiệu lực.
         if (
             account.matKhauDoiLuc &&
             !(req.session.loginAt >= account.matKhauDoiLuc.getTime())
@@ -54,6 +60,7 @@ async function requireAuth(req, res, next) {
     }
 }
 
+// Middleware phân quyền: chỉ cho các vai trò được liệt kê đi tiếp, còn lại trả 403.
 function authorize(...roles) {
     return (req, res, next) => {
         if (!req.account || !roles.includes(req.account.vaiTro)) {

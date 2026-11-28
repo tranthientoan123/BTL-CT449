@@ -8,6 +8,7 @@ const generateBusinessCode = require("../utils/generateBusinessCode");
 const { validateReaderProfile, updateReaderProfile } = require("../utils/readerProfile");
 const { notifyReader } = require("../utils/notifications");
 
+// Tổng hợp cho từng độc giả: trạng thái tài khoản, số sách đang mượn, tiền phạt chưa thanh toán.
 async function readerSummaries(docGiaIds) {
     const [accounts, headers] = await Promise.all([
         TaiKhoan.find({ docGiaId: { $in: docGiaIds } }).select("docGiaId active").lean(),
@@ -47,6 +48,7 @@ async function readerSummaries(docGiaIds) {
     return summaries;
 }
 
+// GET /api/doc-gia: danh sách độc giả kèm tóm tắt tình trạng mượn và tiền phạt.
 async function getAll(req, res) {
     try {
         const docGias = await DocGia.find().lean();
@@ -63,6 +65,7 @@ async function getAll(req, res) {
     }
 }
 
+// GET /api/doc-gia/:id: chi tiết một độc giả.
 async function getById(req, res) {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) {
@@ -86,6 +89,7 @@ async function getById(req, res) {
     }
 }
 
+// POST /api/doc-gia: nhân viên thêm độc giả mới (mã độc giả được cấp tự động).
 async function create(req, res) {
     const profile = validateReaderProfile(req.body);
     if (profile.error) {
@@ -109,6 +113,7 @@ async function create(req, res) {
     }
 }
 
+// PUT /api/doc-gia/:id: cập nhật hồ sơ độc giả.
 async function update(req, res) {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) {
@@ -135,6 +140,7 @@ async function update(req, res) {
     }
 }
 
+// Khóa hoặc mở khóa tài khoản đăng nhập của độc giả (body: { active: boolean }).
 async function setAccountStatus(req, res) {
     const active = req.body && req.body.active;
     if (typeof active !== "boolean") {
@@ -175,6 +181,7 @@ async function setAccountStatus(req, res) {
     }
 }
 
+// DELETE /api/doc-gia/:id: chỉ xóa được độc giả chưa có lịch sử mượn; xóa luôn tài khoản đăng nhập của độc giả.
 async function remove(req, res) {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) {

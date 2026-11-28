@@ -5,6 +5,7 @@ const generateBusinessCode = require("../utils/generateBusinessCode");
 
 const NOT_FOUND = { message: "Không tìm thấy nhà xuất bản" };
 
+// GET /api/nha-xuat-ban: danh sách nhà xuất bản.
 async function getAll(req, res) {
     try {
         const nhaXuatBans = await NhaXuatBan.find();
@@ -17,6 +18,7 @@ async function getAll(req, res) {
     }
 }
 
+// GET /api/nha-xuat-ban/:id: chi tiết một nhà xuất bản.
 async function getById(req, res) {
     if (!mongoose.isValidObjectId(req.params.id)) {
         return res.status(404).json(NOT_FOUND);
@@ -35,6 +37,7 @@ async function getById(req, res) {
     }
 }
 
+// POST /api/nha-xuat-ban: thêm nhà xuất bản (mã NXBxxx được cấp tự động).
 async function create(req, res) {
     try {
         const nhaXuatBan = new NhaXuatBan({
@@ -52,6 +55,7 @@ async function create(req, res) {
     }
 }
 
+// PUT /api/nha-xuat-ban/:id: cập nhật tên và địa chỉ nhà xuất bản.
 async function update(req, res) {
     if (!mongoose.isValidObjectId(req.params.id)) {
         return res.status(404).json(NOT_FOUND);
@@ -80,6 +84,7 @@ async function update(req, res) {
     }
 }
 
+// DELETE /api/nha-xuat-ban/:id: chỉ xóa được khi không còn sách nào thuộc nhà xuất bản này.
 async function remove(req, res) {
     if (!mongoose.isValidObjectId(req.params.id)) {
         return res.status(404).json(NOT_FOUND);

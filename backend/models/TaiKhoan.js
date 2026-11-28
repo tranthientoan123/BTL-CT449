@@ -43,6 +43,7 @@ const taiKhoanSchema = new mongoose.Schema({
         default: true
     },
 
+    // Thời điểm đổi/đặt lại mật khẩu gần nhất: mọi phiên đăng nhập trước thời điểm này bị vô hiệu.
     matKhauDoiLuc: {
         type: Date,
         default: null
@@ -53,6 +54,7 @@ const taiKhoanSchema = new mongoose.Schema({
         default: null
     },
 
+    // Đường dẫn ảnh đại diện do server quản lý (/uploads/avatars/...). Chỉ đổi qua API ảnh đại diện.
     anhDaiDien: {
         type: String,
         default: null

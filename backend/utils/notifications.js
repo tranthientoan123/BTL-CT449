@@ -3,6 +3,8 @@ const TaiKhoan = require("../models/TaiKhoan");
 
 const STAFF_ROLES = ["admin", "nhanvien"];
 
+// Gửi thông báo không được làm hỏng thao tác nghiệp vụ chính:
+// lỗi chỉ được ghi log, không ném ra ngoài.
 async function notifyAccounts(accountIds, payload) {
     const ids = [...new Set(accountIds.map(String))];
     if (!ids.length) return 0;
@@ -21,11 +23,13 @@ async function notifyAccounts(accountIds, payload) {
     }
 }
 
+// Id các tài khoản đang hoạt động thỏa điều kiện `filter`.
 async function accountIdsOf(filter) {
     const accounts = await TaiKhoan.find({ ...filter, active: true }).select("_id").lean();
     return accounts.map(account => account._id);
 }
 
+// Gửi thông báo cho tài khoản của một độc giả. Lỗi chỉ được ghi log để không làm hỏng thao tác chính.
 async function notifyReader(docGiaId, payload) {
     if (!docGiaId) return 0;
     try {
@@ -36,6 +40,7 @@ async function notifyReader(docGiaId, payload) {
     }
 }
 
+// Gửi thông báo cho tất cả nhân viên và admin.
 async function notifyStaff(payload) {
     try {
         return notifyAccounts(await accountIdsOf({ vaiTro: { $in: STAFF_ROLES } }), payload);
@@ -45,6 +50,7 @@ async function notifyStaff(payload) {
     }
 }
 
+// Gửi thông báo cho tất cả admin.
 async function notifyAdmins(payload) {
     try {
         return notifyAccounts(await accountIdsOf({ vaiTro: "admin" }), payload);
@@ -60,6 +66,7 @@ const GROUP_FILTERS = {
     tatca: {}
 };
 
+// Gửi thông báo chung cho một nhóm: docgia, nhanvien hoặc tatca.
 async function notifyGroup(group, payload) {
     const filter = GROUP_FILTERS[group];
     if (!filter) throw new Error("Nhóm nhận thông báo không hợp lệ");

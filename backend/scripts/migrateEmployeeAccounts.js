@@ -7,6 +7,7 @@ const NhanVien = require("../models/NhanVien");
 const TaiKhoan = require("../models/TaiKhoan");
 const { normalizeEmail, normalizePhone, isValidEmail } = require("../utils/auth");
 
+// Chuyển mật khẩu nhân viên kiểu cũ (lưu trong hồ sơ) sang tài khoản đăng nhập riêng.
 async function migrateEmployeeAccounts() {
     await mongoose.connect(mongoUri());
 

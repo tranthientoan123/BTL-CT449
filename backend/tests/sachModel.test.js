@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 const Sach = require("../models/Sach");
 
+// Tạo một sách hợp lệ để kiểm thử; `overrides` dùng để thay từng trường.
 function buildBook(overrides = {}) {
     return new Sach({
         maSach: "S999",

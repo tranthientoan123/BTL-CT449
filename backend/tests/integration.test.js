@@ -1,9 +1,12 @@
+// Kiểm thử tích hợp toàn bộ luồng nghiệp vụ qua HTTP trên một database MongoDB tạm.
+// Dùng MONGODB_TEST_URI nếu có; mặc định mongodb://127.0.0.1:27017. Tự bỏ qua khi không kết nối được.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
 
+// Ảnh tải lên trong kiểm thử được ghi vào thư mục tạm, không đụng tới backend/uploads.
 const UPLOAD_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "qltv-upload-test-"));
 process.env.UPLOAD_DIR = UPLOAD_DIR;
 process.env.NODE_ENV = "test";
@@ -22,9 +25,11 @@ const { runLoanReminders } = require("../utils/loanReminders");
 const BASE_URI = (process.env.MONGODB_TEST_URI || "mongodb://127.0.0.1:27017").replace(/\/$/, "");
 const DB_NAME = `QLTV_test_${Date.now()}_${process.pid}`;
 
+// Ảnh PNG tối thiểu (đúng chữ ký tệp) dùng làm ảnh bìa khi tạo sách.
 const SAMPLE_PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(32, 7)]);
 const SAMPLE_COVER = { bytes: SAMPLE_PNG, name: "bia.png", type: "image/png" };
 
+// Ngày cách hôm nay `offsetDays` ngày, dạng "yyyy-mm-dd" như frontend gửi lên.
 function dateOnly(offsetDays = 0) {
     const date = new Date();
     date.setDate(date.getDate() + offsetDays);
@@ -33,6 +38,7 @@ function dateOnly(offsetDays = 0) {
     return `${date.getFullYear()}-${month}-${day}`;
 }
 
+// Mốc 0 giờ của ngày cách hôm nay `offsetDays` ngày.
 function localMidnight(offsetDays = 0) {
     const date = new Date();
     date.setHours(0, 0, 0, 0);
@@ -40,8 +46,10 @@ function localMidnight(offsetDays = 0) {
     return date;
 }
 
+// Client HTTP đơn giản có giữ cookie phiên.
 function createClient(baseUrl) {
     let cookie = "";
+    // Gửi request JSON tới server kiểm thử, tự giữ cookie phiên giữa các lần gọi.
     async function request(method, urlPath, body) {
         const response = await fetch(`${baseUrl}${urlPath}`, {
             method,
@@ -58,6 +66,7 @@ function createClient(baseUrl) {
         try { data = text ? JSON.parse(text) : null; } catch { data = text; }
         return { status: response.status, data };
     }
+    // Gửi request multipart (kèm file ảnh ở trường "anh") tới server kiểm thử.
     async function upload(method, urlPath, files, fields = {}) {
         const form = new FormData();
         for (const [key, value] of Object.entries(fields)) form.append(key, String(value));
@@ -138,6 +147,7 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
         const booksDir = path.join(UPLOAD_DIR, "books");
         const imageCount = () => (fs.existsSync(booksDir) ? fs.readdirSync(booksDir).length : 0);
 
+        // Ảnh bìa là bắt buộc: gửi JSON hoặc multipart không có ảnh đều bị từ chối.
         const noCoverJson = await admin.post("/api/sach", {
             tenSach: "Thiếu ảnh", donGia: 1000, soQuyen: 1, nhaXuatBanId: nxb.data._id
         });
@@ -148,6 +158,7 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
         });
         assert.equal(noCoverForm.status, 400);
 
+        // Dữ liệu sai: trả 400 và không để lại file ảnh.
         const before = imageCount();
         const invalid = await admin.upload("POST", "/api/sach", [SAMPLE_COVER], {
             tenSach: "Sai", donGia: -1, soQuyen: 1, nhaXuatBanId: nxb.data._id
@@ -424,6 +435,7 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
         assert.equal(invalid.status, 400);
         const badIsbn = await admin.put(`/api/sach/${bookB._id}`, { isbn: "123" });
         assert.equal(badIsbn.status, 400);
+        // Thể loại phải nằm trong danh sách thể loại của thư viện
         const badCategory = await admin.put(`/api/sach/${bookB._id}`, { theLoai: "Thể loại tự đặt" });
         assert.equal(badCategory.status, 400);
 
@@ -509,6 +521,7 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
         assert.equal((await attacker.login("0900000002", "password2")).status, 429);
     });
 
+    // Nhân viên thứ hai (nhân viên đầu tiên đã bị khóa ở bước trước).
     let staff2;
     let staff2Id;
     await t.test("phân quyền: chỉ admin được xóa, thủ thư không xóa được", async () => {
@@ -523,10 +536,13 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
         assert.equal((await staff2.del(`/api/nha-xuat-ban/${nxbId}`)).status, 403);
         assert.equal((await staff2.del(`/api/doc-gia/${reader1Id}`)).status, 403);
         assert.equal((await staff2.del(`/api/muon-sach/${loan2}`)).status, 403);
+        // Sách luôn phải có ảnh bìa: không có API xóa ảnh bìa (chỉ thay ảnh).
         assert.equal((await admin.del(`/api/sach/${bookA._id}/anh-bia`)).status, 404);
         assert.equal((await staff2.put(`/api/doc-gia/${reader1Id}/trang-thai-tai-khoan`, { active: false })).status, 403);
+        // Thủ thư vẫn được sửa
         assert.equal((await staff2.put(`/api/sach/${bookA._id}`, { viTri: "Kệ B" })).status, 200);
 
+        // Độc giả vẫn hủy được yêu cầu mượn của mình
         const request = await reader2.post("/api/muon-sach", { sachIds: [bookA._id], ngayMuon: dateOnly() });
         assert.equal(request.status, 201);
         assert.equal((await reader2.del(`/api/muon-sach/${request.data._id}`)).status, 200);
@@ -633,6 +649,7 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
         assert.equal(removed.data.anhDaiDien, null);
         assert.ok(!fs.existsSync(onDisk(second.data.anhDaiDien)));
 
+        // Tải lại để kiểm tra ảnh bị dọn khi tài khoản bị xóa ở bước sau.
         reader1Avatar = (await reader1.upload("PUT", "/api/auth/anh-dai-dien", [{ bytes: png, name: "c.png", type: "image/png" }])).data.anhDaiDien;
         assert.ok(fs.existsSync(onDisk(reader1Avatar)));
     });
@@ -640,11 +657,13 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
     await t.test("admin xóa tài khoản trực tiếp, không tự xóa mình", async () => {
         const me = (await admin.get("/api/tai-khoan")).data.find(item => item.laToi);
         assert.equal((await admin.del(`/api/tai-khoan/${me._id}`)).status, 409);
+        // Nhân viên vừa nhận bàn giao phiếu: phải chọn người nhận trước khi xóa.
         const staff = (await admin.get("/api/tai-khoan?vaiTro=nhanvien")).data.find(item => item.email === "nv@test.local");
         const blocked = await admin.del(`/api/tai-khoan/${staff._id}`);
         assert.equal(blocked.status, 409);
         assert.equal(blocked.data.code, "REPLACEMENT_REQUIRED");
 
+        // Độc giả không còn sách chưa trả / nợ phạt: xóa được; yêu cầu đang chờ bị hủy, hồ sơ có lịch sử được giữ.
         const reader = (await admin.get("/api/tai-khoan?vaiTro=docgia")).data.find(item => item.email === "r1@test.local");
         const removed = await admin.del(`/api/tai-khoan/${reader._id}`);
         assert.equal(removed.status, 200);

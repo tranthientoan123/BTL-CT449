@@ -6,6 +6,7 @@ const bcrypt = require("bcryptjs");
 const TaiKhoan = require("../models/TaiKhoan");
 const { normalizeEmail, normalizePhone, isValidEmail } = require("../utils/auth");
 
+// Tạo tài khoản admin đầu tiên từ biến môi trường ADMIN_EMAIL / ADMIN_PHONE / ADMIN_PASSWORD.
 async function bootstrapAdmin() {
     const email = normalizeEmail(process.env.ADMIN_EMAIL);
     const soDienThoai = normalizePhone(process.env.ADMIN_PHONE);

@@ -11,6 +11,7 @@ const REMEMBER_KEY = "tvx.lastIdentifier";
 const route = useRoute();
 const router = useRouter();
 
+// Định danh đã lưu khi chọn "Ghi nhớ đăng nhập" (localStorage có thể bị chặn nên phải bọc try/catch).
 function storedIdentifier() {
   try { return localStorage.getItem(REMEMBER_KEY) || ""; } catch { return ""; }
 }
@@ -36,8 +37,10 @@ const errors = computed(() => ({
       : (isPhone(form.identifier) ? "" : "Số điện thoại không hợp lệ"),
   password: form.password ? "" : "Hãy nhập mật khẩu"
 }));
+// Chỉ hiện lỗi của trường sau khi người dùng đã chạm vào trường đó.
 const show = field => touched[field] && errors.value[field];
 
+// Đăng nhập, lưu hoặc xóa định danh đã ghi nhớ, rồi về trang trước đó (hoặc trang chủ theo vai trò).
 async function onSubmit() {
   touched.identifier = touched.password = true;
   if (errors.value.identifier || errors.value.password) return;
@@ -48,7 +51,7 @@ async function onSubmit() {
     try {
       if (form.ghiNho) localStorage.setItem(REMEMBER_KEY, form.identifier.trim());
       else localStorage.removeItem(REMEMBER_KEY);
-    } catch { }
+    } catch { /* trình duyệt chặn lưu trữ: bỏ qua */ }
     const next = typeof route.query.next === "string" && route.query.next.startsWith("/") ? route.query.next : null;
     router.replace(next || homeRoute(account));
   } catch (e) {

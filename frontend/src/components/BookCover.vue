@@ -1,9 +1,11 @@
 <script setup>
 import { computed, ref, watch } from "vue";
 
+// Ảnh bìa sách tỉ lệ 2:3. Không có ảnh hoặc ảnh lỗi thì hiện bìa màu với chữ cái đầu của tên sách.
 const props = defineProps({
   src: { type: String, default: null },
   title: { type: String, default: "" },
+  // xs: trong bảng / danh sách nhỏ; sm: ô chọn sách; md: thẻ chi tiết; fill: rộng theo khung chứa
   size: { type: String, default: "fill" }
 });
 

@@ -1,6 +1,7 @@
 <script setup>
 import LogoMark from "./LogoMark.vue";
 
+// Khung chung cho các trang đăng nhập, đăng ký, quên/đặt lại mật khẩu.
 defineProps({
   title: { type: String, required: true },
   subtitle: { type: String, default: "" },

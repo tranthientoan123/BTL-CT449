@@ -6,6 +6,7 @@ const { notifyAccounts, notifyStaff } = require("../utils/notifications");
 const CHU_DE = ["gopY", "hoiDap", "muonTra", "taiKhoan", "khac"];
 const MAX_PER_HOUR = 5;
 
+// Độc giả gửi liên hệ. Họ tên / email / điện thoại lấy từ hồ sơ để thư viện liên lạc lại.
 async function create(req, res) {
     const body = req.body || {};
     const tieuDe = typeof body.tieuDe === "string" ? body.tieuDe.trim() : "";
@@ -50,6 +51,7 @@ async function create(req, res) {
     }
 }
 
+// GET /api/lien-he/cua-toi: 50 liên hệ gần nhất mà tài khoản đang đăng nhập đã gửi.
 async function mine(req, res) {
     try {
         const items = await LienHe.find({ taiKhoanId: req.account._id }).sort({ createdAt: -1 }).limit(50).lean();
@@ -59,6 +61,7 @@ async function mine(req, res) {
     }
 }
 
+// Thủ thư / admin: danh sách liên hệ, lọc trangThai=moi|daPhanHoi.
 async function list(req, res) {
     try {
         const filter = {};
@@ -70,6 +73,7 @@ async function list(req, res) {
     }
 }
 
+// PUT /api/lien-he/:id/phan-hoi: nhân viên trả lời liên hệ và gửi thông báo cho người gửi.
 async function reply(req, res) {
     const phanHoi = typeof req.body?.phanHoi === "string" ? req.body.phanHoi.trim() : "";
     if (!phanHoi || phanHoi.length > 3000) {
@@ -96,6 +100,7 @@ async function reply(req, res) {
     }
 }
 
+// Chỉ admin được xóa.
 async function remove(req, res) {
     if (!mongoose.isValidObjectId(req.params.id)) {
         return res.status(404).json({ message: "Không tìm thấy liên hệ" });

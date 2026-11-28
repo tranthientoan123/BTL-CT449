@@ -3,6 +3,7 @@ const { normalizeEmail, normalizePhone, isValidEmail } = require("./auth");
 
 const GENDERS = ["Nam", "Nữ", "Khác"];
 
+// Kiểm tra một trường chữ không bắt buộc: trống thì bỏ qua, quá dài hoặc sai kiểu thì báo lỗi.
 function optionalText(value, maxLength) {
     if (value === undefined || value === null || value === "") return { value: undefined };
     if (typeof value !== "string") return { error: true };
@@ -11,6 +12,7 @@ function optionalText(value, maxLength) {
     return { value: trimmed || undefined };
 }
 
+// Kiểm tra và chuẩn hóa dữ liệu hồ sơ độc giả gửi lên từ form.
 function validateReaderProfile(body) {
     body = body || {};
     const hoLot = typeof body.hoLot === "string" ? body.hoLot.trim() : "";
@@ -65,6 +67,7 @@ function validateReaderProfile(body) {
     };
 }
 
+// Cập nhật hồ sơ độc giả và đồng bộ email/số điện thoại đăng nhập của tài khoản liên kết.
 async function updateReaderProfile(docGia, body) {
     const result = validateReaderProfile(body);
     if (result.error) return { status: 400, message: result.error };

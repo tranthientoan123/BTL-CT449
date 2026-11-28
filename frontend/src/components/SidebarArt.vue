@@ -1,6 +1,8 @@
 <script setup>
-const DX = 20;
-const DY = -12;
+// Hình minh họa cuối sidebar: chồng sách 3D, bút chì, bảng "Đọc · Kết nối · Khám phá" và họa tiết chấm.
+// Mỗi cuốn sách vẽ theo phép chiếu xiên: mặt bìa trên, mặt trước (gáy trang) và cạnh phải (gáy sách).
+const DX = 20;  // độ lệch ngang của chiều sâu
+const DY = -12; // độ lệch dọc của chiều sâu
 
 const BOOKS = [
   { x: -18, y: 286, w: 196, t: 34, rot: 2, top: "#8b6cf5", front: "#6d4ce8", side: "#4c31b8" },
@@ -20,6 +22,7 @@ const books = BOOKS.map(b => {
   };
 });
 
+// Họa tiết chấm nhỏ dần (halftone) ở góc dưới phải
 const dots = [];
 for (let row = 0; row < 7; row++) {
   for (let col = 0; col < 6; col++) {
@@ -42,8 +45,10 @@ for (let row = 0; row < 7; row++) {
       </linearGradient>
     </defs>
 
+    <!-- Quầng sáng sau chồng sách -->
     <ellipse cx="110" cy="300" rx="150" ry="70" fill="url(#art-glow)" />
 
+    <!-- Vệt màu và tia sáng -->
     <path d="M-12 96 L70 18 L84 30 L2 108 Z" fill="#1fd1c6" />
     <path d="M10 70 L66 18 L72 24 L16 76 Z" fill="#8fd12f" />
     <path d="M24 150 L70 104" stroke="#a78bfa" stroke-width="10" stroke-linecap="round" opacity=".75" />
@@ -56,6 +61,7 @@ for (let row = 0; row < 7; row++) {
     <circle cx="222" cy="170" r="9" fill="#d9f99d" />
     <circle cx="90" cy="118" r="4" fill="#1fd1c6" />
 
+    <!-- Bút chì -->
     <g transform="rotate(-48 70 150)">
       <rect x="30" y="144" width="78" height="13" rx="2" fill="#a78bfa" />
       <rect x="30" y="144" width="78" height="4" fill="#c4b5fd" />
@@ -65,6 +71,7 @@ for (let row = 0; row < 7; row++) {
       <path d="M118 148 L124 150.5 L118 153 Z" fill="#1c1745" />
     </g>
 
+    <!-- Bảng chữ có độ dày -->
     <g transform="rotate(-14 180 92)">
       <rect x="128" y="50" width="112" height="90" rx="10" fill="#7c5cfa" />
       <rect x="122" y="44" width="112" height="90" rx="10" fill="url(#art-sign)" />
@@ -74,10 +81,12 @@ for (let row = 0; row < 7; row++) {
       <rect x="208" y="36" width="10" height="16" rx="3" fill="#1fd1c6" />
     </g>
 
+    <!-- Họa tiết chấm -->
     <g fill="#a78bfa" opacity=".55">
       <circle v-for="(d, i) in dots" :key="i" :cx="d.cx" :cy="d.cy" :r="d.r" />
     </g>
 
+    <!-- Chồng sách 3D -->
     <g v-for="(b, i) in books" :key="i" :transform="b.transform">
       <polygon :points="b.sideFace" :fill="b.side" />
       <polygon :points="b.topFace" :fill="b.top" />

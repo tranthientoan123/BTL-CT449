@@ -10,6 +10,7 @@ const props = defineProps({
 });
 const emit = defineEmits(["update:search", "action"]);
 
+// Trang có tìm kiếm thì dùng ô tìm kiếm trên thanh trên cùng (không vẽ thêm ô thứ hai).
 if (props.search !== null) {
   const id = claimPageSearch(props.searchPlaceholder, props.search);
   const isMine = () => pageSearch.owner === id;

@@ -1,11 +1,15 @@
+// Giới hạn số lần đăng nhập sai (mặc định 5 lần trong 15 phút) theo IP + định danh.
+// Lưu trong bộ nhớ: đủ cho một tiến trình server; khi chạy nhiều instance cần store dùng chung.
 function createLoginLimiter({ maxAttempts = 5, windowMs = 15 * 60 * 1000, now = Date.now } = {}) {
     const attempts = new Map();
 
+    // Khóa đếm theo cặp IP + định danh (không phân biệt hoa thường).
     function keyOf(ip, identifier) {
         const normalized = typeof identifier === "string" ? identifier.trim().toLowerCase() : "";
         return `${ip}|${normalized}`;
     }
 
+    // Bỏ bản ghi đếm đã hết khung thời gian; trả về bản ghi còn hiệu lực hoặc null.
     function prune(key) {
         const entry = attempts.get(key);
         if (entry && now() - entry.firstAt >= windowMs) {
@@ -16,6 +20,7 @@ function createLoginLimiter({ maxAttempts = 5, windowMs = 15 * 60 * 1000, now = 
     }
 
     return {
+        // Trả về số giây còn bị khóa, hoặc 0 nếu được phép thử.
         retryAfter(ip, identifier) {
             const key = keyOf(ip, identifier);
             const entry = prune(key);

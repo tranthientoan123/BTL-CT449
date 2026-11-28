@@ -1,3 +1,4 @@
+// Xóa tài khoản kèm hồ sơ theo ràng buộc nghiệp vụ (dùng khi admin duyệt yêu cầu xóa tài khoản).
 const mongoose = require("mongoose");
 const TaiKhoan = require("../models/TaiKhoan");
 const DocGia = require("../models/DocGia");
@@ -6,11 +7,13 @@ const PhieuMuon = require("../models/PhieuMuon");
 const ChiTietMuon = require("../models/ChiTietMuon");
 const { removeAvatar } = require("./upload");
 
+// Xóa bản ghi tài khoản và file ảnh đại diện của nó.
 async function deleteAccountRecord(account) {
     await TaiKhoan.deleteOne({ _id: account._id });
     if (account.anhDaiDien) await removeAvatar(account.anhDaiDien);
 }
 
+// Tình trạng mượn của độc giả: số sách chưa trả và tiền phạt còn nợ.
 async function readerObligations(docGiaId) {
     const headers = await PhieuMuon.find({ docGiaId }).select("_id").lean();
     const headerIds = headers.map(header => header._id);
@@ -26,10 +29,13 @@ async function readerObligations(docGiaId) {
     };
 }
 
+// Điều kiện tìm các phiếu chưa xong do nhân viên này phụ trách.
 function openLoansFilter(nhanVienId) {
     return { nhanVienId, ngayTra: null, trangThaiDuyet: { $ne: "tuChoi" } };
 }
 
+// Xóa tài khoản độc giả; không cho xóa khi còn sách chưa trả hoặc còn nợ phạt.
+// Các yêu cầu đang chờ bị hủy; hồ sơ chỉ bị xóa khi độc giả không còn lịch sử mượn.
 async function deleteReaderAccount(account) {
     const { headerIds, dangMuon, tienPhatNo } = await readerObligations(account.docGiaId);
     if (dangMuon > 0) {
@@ -39,6 +45,7 @@ async function deleteReaderAccount(account) {
         return { status: 409, message: `Độc giả còn ${tienPhatNo.toLocaleString("vi-VN")} đ tiền phạt chưa thanh toán` };
     }
 
+    // Hủy các yêu cầu còn đang chờ (chờ duyệt / chờ nhận sách), giữ lịch sử phiếu bị từ chối; bỏ đầu phiếu rỗng.
     if (headerIds.length) {
         await ChiTietMuon.deleteMany({
             phieuMuonId: { $in: headerIds },
@@ -52,11 +59,14 @@ async function deleteReaderAccount(account) {
     }
 
     await deleteAccountRecord(account);
+    // Hồ sơ độc giả có lịch sử mượn được giữ lại để đối chiếu; không có lịch sử thì xóa luôn.
     const coLichSu = await PhieuMuon.exists({ docGiaId: account.docGiaId });
     if (!coLichSu) await DocGia.deleteOne({ _id: account.docGiaId });
     return { ok: true, hoSoDaXoa: !coLichSu };
 }
 
+// Xóa tài khoản nhân viên. Phiếu đang phụ trách được chuyển cho nhân viên thay thế;
+// không cho xóa admin cuối cùng.
 async function deleteStaffAccount(account, replacementNhanVienId) {
     if (
         account.vaiTro === "admin" &&
@@ -90,6 +100,7 @@ async function deleteStaffAccount(account, replacementNhanVienId) {
     return { ok: true, hoSoDaXoa: true, soPhieuBanGiao: openCount };
 }
 
+// Xóa tài khoản theo loại hồ sơ gắn với nó (độc giả hoặc nhân viên). Trả về { status, message } khi không xóa được.
 async function deleteAccountWithProfile(account, { replacementNhanVienId } = {}) {
     if (account.docGiaId) return deleteReaderAccount(account);
     if (account.nhanVienId) return deleteStaffAccount(account, replacementNhanVienId);

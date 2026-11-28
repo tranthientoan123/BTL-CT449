@@ -38,9 +38,11 @@ const errors = computed(() => {
   if (!form.dongY) e.dongY = "Bạn cần đồng ý với nội quy thư viện";
   return e;
 });
+// Hiện lỗi của trường sau khi người dùng đã chạm vào trường hoặc đã bấm đăng ký.
 const show = field => (submitted.value || touched[field]) && errors.value[field];
 const strength = computed(() => passwordStrength(form.password));
 
+// Kiểm tra form, đăng ký tài khoản độc giả rồi vào trang chủ.
 async function onSubmit() {
   submitted.value = true;
   if (Object.keys(errors.value).length) {

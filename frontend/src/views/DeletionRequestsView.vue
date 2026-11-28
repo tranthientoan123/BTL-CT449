@@ -20,6 +20,7 @@ const loading = ref(true);
 const loadError = ref("");
 const statusFilter = ref("choDuyet");
 
+// Tải danh sách yêu cầu xóa tài khoản.
 async function load() {
   loading.value = true;
   loadError.value = "";
@@ -39,9 +40,12 @@ const counts = computed(() => {
   return c;
 });
 const filtered = computed(() => items.value.filter(i => !statusFilter.value || i.trangThai === statusFilter.value));
+// Định dạng ngày giờ ngắn kiểu Việt Nam.
 const timeLabel = value => (value ? new Date(value).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : "—");
+// Độc giả còn sách chưa trả hoặc còn nợ phạt thì chưa duyệt xóa được.
 const blocked = i => i.vaiTro === "docgia" && (i.tinhTrang?.dangMuon > 0 || i.tinhTrang?.tienPhatNo > 0);
 
+// Duyệt
 const approving = ref(null);
 const staffOptions = ref([]);
 const replacementId = ref("");
@@ -49,6 +53,7 @@ const approveBusy = ref(false);
 const approveError = ref("");
 const needsReplacement = computed(() => approving.value?.tinhTrang?.soPhieuPhuTrach > 0);
 
+// Mở hộp thoại duyệt; nhân viên còn phụ trách phiếu thì tải danh sách nhân viên để chọn người nhận bàn giao.
 async function openApprove(item) {
   approving.value = item;
   replacementId.value = "";
@@ -62,6 +67,7 @@ async function openApprove(item) {
     }
   }
 }
+// Duyệt yêu cầu: xóa tài khoản (kèm người nhận bàn giao nếu cần).
 async function confirmApprove() {
   if (needsReplacement.value && !replacementId.value) return (approveError.value = "Hãy chọn nhân viên nhận bàn giao");
   approveBusy.value = true;
@@ -79,10 +85,12 @@ async function confirmApprove() {
   }
 }
 
+// Từ chối
 const rejecting = ref(null);
 const rejectReason = ref("");
 const rejectBusy = ref(false);
 const rejectError = ref("");
+// Từ chối yêu cầu xóa kèm lý do.
 async function confirmReject() {
   if (!rejectReason.value.trim()) return (rejectError.value = "Hãy nhập lý do từ chối");
   rejectBusy.value = true;

@@ -15,6 +15,7 @@ const router = useRouter();
 const sidebarOpen = ref(false);
 const isPublic = computed(() => route.meta.public);
 
+// Menu theo vai trò. exact: chỉ sáng khi đúng đường dẫn (dùng cho trang chủ "/").
 const staffMenu = [
   { to: "/", label: "Tổng quan", icon: "bi-house-door", exact: true },
   { to: "/phieu-muon", label: "Phiếu mượn", icon: "bi-file-earmark-text" },
@@ -49,11 +50,14 @@ watch(() => route.fullPath, () => {
   if (auth.account && !route.meta.public) refreshUnread();
 });
 
+// Đăng xuất rồi về trang đăng nhập kèm thông báo "đã đăng xuất".
 async function onLogout() {
   await logout();
   router.push({ name: "login", query: { tb: "dangXuat" } });
 }
 
+// Phiên đăng nhập hết hạn (api.js phát sự kiện auth:expired khi nhận 401):
+// xóa tài khoản đang lưu và chuyển về trang đăng nhập, nhớ trang hiện tại để quay lại sau.
 function onExpired() {
   auth.account = null;
   if (!route.meta.public) router.push({ name: "login", query: { tb: "hetPhien", next: route.fullPath } });

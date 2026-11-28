@@ -7,6 +7,9 @@ import BookCover from "./BookCover.vue";
 import { docGiaService, muonSachService, sachService } from "../services/resources";
 import { fullName, normalizeText } from "../utils/format";
 
+// Tìm nhanh: thủ thư/admin tìm sách, độc giả, phiếu mượn; độc giả tìm sách.
+// Dữ liệu tải khi bấm vào ô lần đầu và được giữ 60 giây.
+// Khi đang ở trang danh sách (PageHeader có search), ô này lọc trực tiếp dữ liệu của trang đó.
 const CACHE_MS = 60 * 1000;
 const MAX_PER_GROUP = 5;
 
@@ -24,6 +27,8 @@ const placeholder = computed(() => {
   return auth.isStaff ? "Tìm sách, độc giả, phiếu mượn…" : "Tìm sách theo tên, tác giả…";
 });
 
+// Tải sách, độc giả và phiếu mượn để tìm ngay trên trình duyệt.
+// Dữ liệu được dùng lại trong CACHE_MS để không gọi server mỗi lần gõ phím.
 async function ensureData() {
   if (Date.now() - loadedAt < CACHE_MS || loading.value) return;
   loading.value = true;
@@ -36,6 +41,7 @@ async function ensureData() {
     data.value = { books, readers, loans };
     loadedAt = Date.now();
   } catch {
+    /* Lỗi mạng: giữ dữ liệu cũ, không chặn việc gõ */
   } finally {
     loading.value = false;
   }
@@ -77,6 +83,7 @@ const groups = computed(() => {
 });
 const flatItems = computed(() => groups.value.flatMap(g => g.items));
 
+// Mở trang của kết quả được chọn và đóng danh sách gợi ý.
 function go(item) {
   if (!item) return;
   open.value = false;
@@ -85,6 +92,7 @@ function go(item) {
   router.push(item.to);
 }
 
+// Điều khiển danh sách gợi ý bằng bàn phím: mũi tên lên/xuống để chọn, Enter để mở, Esc để đóng.
 function onKeydown(event) {
   if (event.key === "ArrowDown") {
     event.preventDefault();
@@ -100,11 +108,13 @@ function onKeydown(event) {
     open.value = false;
   }
 }
+// Mỗi lần gõ: mở danh sách gợi ý và tải dữ liệu nếu chưa có.
 function onInput() {
   open.value = true;
   activeIndex.value = -1;
   ensureData();
 }
+// Đóng danh sách sau khi rời ô (trễ một chút để kịp nhận cú bấm vào kết quả).
 function onBlur() {
   setTimeout(() => { open.value = false; }, 150);
 }

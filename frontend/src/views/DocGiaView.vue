@@ -10,7 +10,9 @@ const columns = [
   { label: "Điện thoại", value: d => d.dienThoai || "—", class: "text-nowrap" },
   { label: "Đang mượn", value: d => d.soSachDangMuon ?? 0, class: "text-center" }
 ];
+// Chuyển ngày sinh sang dạng yyyy-mm-dd cho ô chọn ngày.
 const toForm = d => ({ ...d, ngaySinh: toDateInput(d.ngaySinh) });
+// Gửi dữ liệu form độc giả (thêm mới khi item rỗng, ngược lại là cập nhật).
 function save(v, item) {
   const data = {
     hoLot: v.hoLot, ten: v.ten, ngaySinh: v.ngaySinh || "", phai: v.phai || "",
@@ -18,6 +20,7 @@ function save(v, item) {
   };
   return item ? docGiaService.update(item._id, data) : docGiaService.create(data);
 }
+// Các dòng hiển thị trong hộp thoại chi tiết độc giả.
 const detailRows = d => [
   { label: "Mã độc giả", value: d.maDocGia },
   { label: "Họ tên", value: fullName(d) },

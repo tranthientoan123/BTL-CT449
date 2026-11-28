@@ -18,6 +18,7 @@ const missingRenewalCount = {
     ]
 };
 
+// Thêm trạng thái duyệt và số lần gia hạn cho các chi tiết mượn tạo trước khi có chức năng duyệt.
 async function migrateLoanApproval() {
     await mongoose.connect(
         mongoUri()

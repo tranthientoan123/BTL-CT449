@@ -7,12 +7,14 @@ const PhieuMuon = require("../models/PhieuMuon");
 const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Ho_Chi_Minh";
 const MONTHS = 6;
 
+// Mốc 0 giờ hôm nay, dùng để đếm số phiếu theo ngày.
 function startOfToday() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     return today;
 }
 
+// Danh sách khóa tháng "yyyy-mm" của `months` tháng gần nhất, cũ nhất đứng trước.
 function monthKeys(now = new Date(), months = MONTHS) {
     const keys = [];
     for (let offset = months - 1; offset >= 0; offset -= 1) {
@@ -22,6 +24,7 @@ function monthKeys(now = new Date(), months = MONTHS) {
     return keys;
 }
 
+// Đếm số lượt mượn theo tháng dựa trên trường ngày `field`, tính từ mốc `from`.
 async function countByMonth(field, from) {
     const rows = await ChiTietMuon.aggregate([
         { $match: { [field]: { $ne: null, $gte: from } } },
@@ -35,6 +38,7 @@ async function countByMonth(field, from) {
     return new Map(rows.map(row => [row._id, row.count]));
 }
 
+// 5 lượt mượn mới nhất theo trường ngày `field`, kèm tên sách.
 async function recentLoans(field) {
     const details = await ChiTietMuon.find({ [field]: { $ne: null } })
         .sort({ [field]: -1, _id: -1 })
@@ -53,6 +57,7 @@ async function recentLoans(field) {
     }));
 }
 
+// Số liệu tổng hợp cho dashboard quản trị.
 async function getOverview(req, res) {
     try {
         const today = startOfToday();

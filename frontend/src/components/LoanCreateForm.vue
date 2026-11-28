@@ -22,11 +22,13 @@ const saving = ref(false);
 const error = ref("");
 const today = toDateInput();
 
+// Tải danh sách độc giả và sách (admin tải thêm nhân viên) cho các ô chọn của form lập phiếu.
 async function loadOptions() {
   loading.value = true;
   loadError.value = "";
   try {
     const tasks = [docGiaService.list(), sachService.list()];
+    // Danh sách nhân viên chỉ admin được xem; nhân viên thường tự động là người lập phiếu.
     if (auth.isAdmin) tasks.push(nhanVienService.list());
     const [dg, s, nv] = await Promise.all(tasks);
     docGias.value = dg;
@@ -50,8 +52,10 @@ const filteredBooks = computed(() => {
   return sachs.value.filter(s => !q || normalizeText(`${s.maSach} ${s.tenSach} ${s.nguonGocTacGia || ""}`).includes(q));
 });
 const selectedBooks = computed(() => sachs.value.filter(s => form.sachIds.includes(s._id)));
+// Số quyển còn có thể mượn của một sách.
 const available = s => s.soCoTheMuon ?? s.soQuyen ?? 0;
 
+// Kiểm tra form rồi gửi yêu cầu lập phiếu mượn.
 async function onSubmit() {
   error.value = "";
   if (!form.docGiaId) return (error.value = "Hãy chọn độc giả");

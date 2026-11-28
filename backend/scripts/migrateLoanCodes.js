@@ -1,12 +1,15 @@
 const { loadEnv, mongoUri } = require("../utils/env");
 loadEnv();
 
+// Cấp mã phiếu (PM...) cho các phiếu mượn tạo trước khi có trường maPhieu.
+// Mặc định chạy thử; thêm --execute để ghi vào database. Cấp theo thứ tự thời gian tạo.
 const mongoose = require("mongoose");
 const PhieuMuon = require("../models/PhieuMuon");
 const generateBusinessCode = require("../utils/generateBusinessCode");
 
 const execute = process.argv.includes("--execute");
 
+// Cấp mã phiếu (PMxxx) cho các phiếu mượn cũ chưa có mã, theo thứ tự ngày tạo.
 async function migrateLoanCodes() {
     await mongoose.connect(mongoUri());
 

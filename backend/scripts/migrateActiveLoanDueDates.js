@@ -15,12 +15,14 @@ const missingDueDateFilter = {
     ]
 };
 
+// Cộng thêm số ngày theo lịch.
 function addCalendarDays(date, days) {
     const result = new Date(date);
     result.setDate(result.getDate() + days);
     return result;
 }
 
+// Bổ sung hạn trả cho các phiếu cũ đang mượn nhưng chưa có ngày hẹn trả.
 async function migrateActiveLoanDueDates() {
     await mongoose.connect(
         mongoUri()

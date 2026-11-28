@@ -15,6 +15,7 @@ const loading = ref(true);
 const loadError = ref("");
 const statusFilter = ref("");
 
+// Tải các phiếu mượn của độc giả.
 async function load() {
   loading.value = true;
   loadError.value = "";
@@ -38,11 +39,14 @@ const unpaid = computed(() => loans.value
   .filter(l => l.trangThaiPhat === "chuaThanhToan")
   .reduce((sum, l) => sum + (l.tongTienPhat || 0), 0));
 
+// Được gia hạn khi sách đang mượn (chưa quá hạn) và chưa gia hạn lần nào.
 const canRenew = l => loanStatus(l) === "dangMuon" && !(l.soLanGiaHan > 0);
+// Được hủy khi yêu cầu chưa nhận sách.
 const canCancel = l => ["choDuyet", "choNhanSach"].includes(loanStatus(l));
 
 const busy = reactive({});
 const rowError = reactive({});
+// Gia hạn một phiếu và cập nhật dòng đó bằng dữ liệu mới.
 async function renew(l) {
   busy[l._id] = true;
   rowError[l._id] = "";
@@ -60,6 +64,7 @@ async function renew(l) {
 const cancelling = ref(null);
 const cancelBusy = ref(false);
 const cancelError = ref("");
+// Hủy yêu cầu mượn sau khi xác nhận.
 async function confirmCancel() {
   cancelBusy.value = true;
   cancelError.value = "";

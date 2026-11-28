@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const ThongBao = require("../models/ThongBao");
 const { notifyGroup, GROUPS } = require("../utils/notifications");
 
+// Danh sách thông báo của tài khoản đang đăng nhập (mới nhất trước) kèm số chưa đọc.
 async function getMine(req, res) {
     try {
         const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 30));
@@ -18,6 +19,7 @@ async function getMine(req, res) {
     }
 }
 
+// PUT /api/thong-bao/:id/da-doc: đánh dấu đã đọc một thông báo của chính mình.
 async function markRead(req, res) {
     if (!mongoose.isValidObjectId(req.params.id)) {
         return res.status(404).json({ message: "Không tìm thấy thông báo" });
@@ -35,6 +37,7 @@ async function markRead(req, res) {
     }
 }
 
+// PUT /api/thong-bao/da-doc-tat-ca: đánh dấu đã đọc mọi thông báo của chính mình.
 async function markAllRead(req, res) {
     try {
         const result = await ThongBao.updateMany(
@@ -47,6 +50,7 @@ async function markAllRead(req, res) {
     }
 }
 
+// Nhân viên/admin gửi thông báo chung đến một nhóm: docgia, nhanvien hoặc tatca.
 async function broadcast(req, res) {
     const body = req.body || {};
     const tieuDe = typeof body.tieuDe === "string" ? body.tieuDe.trim() : "";

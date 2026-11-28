@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 
 const phieuMuonSchema = new mongoose.Schema(
     {
+        // Mã phiếu nghiệp vụ, ví dụ PM711 (cấp tự động khi tạo phiếu).
         maPhieu: {
             type: String,
             trim: true,

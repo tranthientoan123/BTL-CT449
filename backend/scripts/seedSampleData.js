@@ -1,6 +1,10 @@
 const { loadEnv, mongoUri } = require("../utils/env");
 loadEnv();
 
+// Nạp dữ liệu mẫu từ thư mục seed-data vào database theo mô hình hiện tại.
+//   npm run seed              -> chỉ nạp khi database chưa có dữ liệu nghiệp vụ
+//   npm run seed -- --reset   -> xóa dữ liệu nghiệp vụ cũ (giữ tài khoản admin) rồi nạp lại
+// Biến SEED_DEMO_PASSWORD (tùy chọn): mật khẩu chung để tạo tài khoản demo cho độc giả/nhân viên mẫu.
 const fs = require("fs");
 const path = require("path");
 const mongoose = require("mongoose");
@@ -24,20 +28,24 @@ const LOAN_DAYS = 14;
 const reset = process.argv.includes("--reset");
 const { EJSON } = mongoose.mongo.BSON;
 
+// Đọc một file JSON dữ liệu mẫu (định dạng Extended JSON của MongoDB).
 function readData(fileName) {
     return EJSON.parse(fs.readFileSync(path.join(DATA_DIR, fileName), "utf8"));
 }
 
+// Cộng thêm số ngày theo giờ UTC.
 function addDays(date, days) {
     const result = new Date(date);
     result.setUTCDate(result.getUTCDate() + days);
     return result;
 }
 
+// Số ngày trọn vẹn giữa hai mốc thời gian.
 function daysBetween(from, to) {
     return Math.floor((to - from) / (24 * 60 * 60 * 1000));
 }
 
+// Số thứ tự lớn nhất trong các mã (vd. S012 → 12), để bộ đếm mã cấp tiếp không bị trùng.
 function maxSequence(codes, prefix) {
     return codes.reduce((max, code) => {
         const value = Number.parseInt(String(code || "").slice(prefix.length), 10);
@@ -45,6 +53,7 @@ function maxSequence(codes, prefix) {
     }, 0);
 }
 
+// Xóa toàn bộ dữ liệu nghiệp vụ (dùng với tùy chọn --reset).
 async function clearBusinessData() {
     await Promise.all([
         ChiTietMuon.deleteMany({}),
@@ -54,10 +63,12 @@ async function clearBusinessData() {
         NhaXuatBan.deleteMany({}),
         DocGia.deleteMany({}),
         NhanVien.deleteMany({}),
+        // Giữ lại tài khoản admin không gắn hồ sơ (tạo bằng bootstrap:admin).
         TaiKhoan.deleteMany({ $or: [{ docGiaId: { $ne: null } }, { nhanVienId: { $ne: null } }] })
     ]);
 }
 
+// Chuyển phiếu mượn mẫu kiểu cũ thành phiếu mượn + chi tiết mượn theo mô hình hiện tại.
 function buildLoans(legacyLoans) {
     const headers = [];
     const details = [];
@@ -96,6 +107,7 @@ function buildLoans(legacyLoans) {
     return { headers, details };
 }
 
+// Nạp dữ liệu mẫu; dừng lại nếu database đã có dữ liệu (trừ khi chạy với --reset).
 async function seed() {
     await mongoose.connect(mongoUri());
 
@@ -116,6 +128,8 @@ async function seed() {
     const { headers, details } = buildLoans(readData("TheoDoiMuonSach.json"));
 
     await NhaXuatBan.insertMany(publishers);
+    // Sách bắt buộc có ảnh bìa: sách mẫu chưa có ảnh thì tạo một ảnh bìa màu.
+    // Nạp utils/upload sau khi đã đọc .env để dùng đúng UPLOAD_DIR.
     const { saveBookImage } = require("../utils/upload");
     for (const [index, book] of books.entries()) {
         if (!book.anhBia) book.anhBia = await saveBookImage({ buffer: placeholderCover(index) });
@@ -155,6 +169,7 @@ async function seed() {
     }
     await TaiKhoan.insertMany(accounts);
 
+    // Đặt bộ đếm mã nghiệp vụ để mã mới không trùng với dữ liệu mẫu.
     const counters = [
         ["docGia", "DG", readers.map(item => item.maDocGia)],
         ["nhanVien", "NV", employees.map(item => item.msnv)],

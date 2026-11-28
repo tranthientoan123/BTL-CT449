@@ -6,6 +6,7 @@ import { errorMessage } from "../services/api";
 import { formatDate, formatMoney, fullName, toDateInput } from "../utils/format";
 import { TINH_TRANG_SACH } from "../utils/loanStatus";
 
+// Ghi nhận trả sách. Backend tự tăng soQuyen (trừ sách rách) và tính tiền phạt.
 const props = defineProps({ loan: { type: Object, required: true } });
 const emit = defineEmits(["close", "done"]);
 
@@ -15,6 +16,7 @@ const tinhTrangSach = ref("tot");
 const busy = ref(false);
 const error = ref("");
 
+// Xác nhận trả sách với ngày trả và tình trạng sách; server tính tiền phạt.
 async function onConfirm() {
   busy.value = true;
   error.value = "";

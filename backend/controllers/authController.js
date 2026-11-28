@@ -19,20 +19,25 @@ const { validateReaderProfile, updateReaderProfile } = require("../utils/readerP
 const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 128;
 const loginLimiter = createLoginLimiter();
+// Giới hạn gửi email quên mật khẩu: 3 lần / 15 phút cho mỗi IP + email.
 const forgotLimiter = createLoginLimiter({ maxAttempts: 3 });
 const REMEMBER_ME_MS = 30 * 24 * 60 * 60 * 1000;
 const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
 
+// Mật khẩu hợp lệ khi là chuỗi dài từ PASSWORD_MIN_LENGTH đến PASSWORD_MAX_LENGTH ký tự.
 function isValidPassword(password) {
     return typeof password === "string" &&
         password.length >= PASSWORD_MIN_LENGTH &&
         password.length <= PASSWORD_MAX_LENGTH;
 }
 
+// Băm SHA-256 token đặt lại mật khẩu; database chỉ lưu bản băm nên lộ dữ liệu cũng không dùng được token.
 function hashToken(token) {
     return crypto.createHash("sha256").update(token).digest("hex");
 }
 
+// Tạo phiên mới (chống session fixation). ghiNho = true: cookie giữ 30 ngày;
+// ngược lại cookie mất khi đóng trình duyệt.
 function startSession(req, accountId, { ghiNho = false } = {}) {
     return new Promise((resolve, reject) => {
         req.session.regenerate(error => {
@@ -45,6 +50,7 @@ function startSession(req, accountId, { ghiNho = false } = {}) {
     });
 }
 
+// Thông tin tài khoản trả về cho frontend (không kèm mật khẩu hay dữ liệu nhạy cảm).
 function publicAccount(account, name) {
     return {
         id: String(account._id),
@@ -57,6 +63,7 @@ function publicAccount(account, name) {
     };
 }
 
+// POST /api/auth/dang-ky: độc giả tự đăng ký, tạo hồ sơ độc giả và tài khoản rồi đăng nhập luôn.
 async function register(req, res) {
     const email = normalizeEmail(req.body && req.body.email);
     const phoneInput = req.body && req.body.soDienThoai;
@@ -130,6 +137,7 @@ async function register(req, res) {
     }
 }
 
+// POST /api/auth/dang-nhap: đăng nhập bằng email hoặc số điện thoại, có giới hạn số lần nhập sai.
 async function login(req, res) {
     const identifier = req.body && req.body.identifier;
     const retryAfter = loginLimiter.retryAfter(req.ip, identifier);
@@ -179,6 +187,7 @@ async function login(req, res) {
     }
 }
 
+// GET /api/auth/me: thông tin tài khoản đang đăng nhập kèm họ tên lấy từ hồ sơ độc giả/nhân viên.
 async function me(req, res) {
     try {
         let name = "";
@@ -196,6 +205,7 @@ async function me(req, res) {
     }
 }
 
+// POST /api/auth/dang-xuat: hủy phiên trên server và xóa cookie phiên.
 async function logout(req, res) {
     if (!req.session) return res.json({ message: "Đã đăng xuất" });
     req.session.destroy(error => {
@@ -213,6 +223,7 @@ async function logout(req, res) {
     });
 }
 
+// Hồ sơ của người đang đăng nhập: độc giả trả về DocGia, nhân viên trả về NhanVien.
 async function getProfile(req, res) {
     try {
         if (req.account.docGiaId) {
@@ -232,6 +243,9 @@ async function getProfile(req, res) {
     }
 }
 
+// Độc giả tự cập nhật hồ sơ cá nhân.
+// Nhân viên/admin có hồ sơ nhân viên tự sửa họ tên, liên hệ, địa chỉ.
+// Chức vụ và vai trò chỉ admin đổi được ở trang quản lý nhân viên.
 async function updateStaffProfile(req, res) {
     const body = req.body || {};
     const hoTenNV = typeof body.hoTenNV === "string" ? body.hoTenNV.trim() : "";
@@ -278,6 +292,7 @@ async function updateStaffProfile(req, res) {
     }
 }
 
+// PUT /api/auth/ho-so: cập nhật hồ sơ của chính mình (nhân viên hoặc độc giả).
 async function updateProfile(req, res) {
     if (req.account.nhanVienId) {
         return updateStaffProfile(req, res);
@@ -303,6 +318,7 @@ async function updateProfile(req, res) {
     }
 }
 
+// PUT /api/auth/doi-mat-khau: đổi mật khẩu, bắt buộc nhập đúng mật khẩu hiện tại.
 async function changePassword(req, res) {
     const matKhauCu = req.body && req.body.matKhauCu;
     const matKhauMoi = req.body && req.body.matKhauMoi;
@@ -324,6 +340,7 @@ async function changePassword(req, res) {
         account.passwordHash = await bcrypt.hash(matKhauMoi, 12);
         account.matKhauDoiLuc = new Date();
         await account.save();
+        // Các phiên khác (thiết bị khác) bị đăng xuất; phiên hiện tại được giữ lại.
         req.session.loginAt = Date.now();
         await new Promise((resolve, reject) =>
             req.session.save(error => error ? reject(error) : resolve()));
@@ -334,6 +351,7 @@ async function changePassword(req, res) {
     }
 }
 
+// Quên mật khẩu: luôn trả cùng một thông báo để không lộ email nào đã đăng ký.
 async function forgotPassword(req, res) {
     const email = normalizeEmail(req.body && req.body.email);
     if (!email || !isValidEmail(email)) {
@@ -373,6 +391,7 @@ async function forgotPassword(req, res) {
     }
 }
 
+// Tìm yêu cầu đặt lại mật khẩu còn hiệu lực (chưa dùng, chưa hết hạn) theo token trong liên kết email.
 async function findValidResetToken(token) {
     if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) return null;
     return DatLaiMatKhau.findOne({
@@ -382,6 +401,7 @@ async function findValidResetToken(token) {
     });
 }
 
+// GET /api/auth/dat-lai-mat-khau: kiểm tra liên kết đặt lại mật khẩu còn dùng được không.
 async function checkResetToken(req, res) {
     try {
         const record = await findValidResetToken(req.query.token);
@@ -394,6 +414,7 @@ async function checkResetToken(req, res) {
     }
 }
 
+// POST /api/auth/dat-lai-mat-khau: đặt mật khẩu mới bằng token, sau đó token không dùng lại được.
 async function resetPassword(req, res) {
     const { token, matKhauMoi } = req.body || {};
     if (!isValidPassword(matKhauMoi)) {
@@ -404,6 +425,7 @@ async function resetPassword(req, res) {
         if (!record) {
             return res.status(400).json({ message: "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn" });
         }
+        // Đánh dấu đã dùng trước (atomic) để một token không dùng được hai lần.
         const claimed = await DatLaiMatKhau.findOneAndUpdate(
             { _id: record._id, daDungLuc: null },
             { $set: { daDungLuc: new Date() } }
@@ -426,6 +448,7 @@ async function resetPassword(req, res) {
     }
 }
 
+// PUT /auth/anh-dai-dien (multipart, trường "anh"): đặt hoặc thay ảnh đại diện của chính mình.
 async function setAvatar(req, res) {
     let savedPath = null;
     try {
@@ -449,6 +472,7 @@ async function setAvatar(req, res) {
     }
 }
 
+// DELETE /auth/anh-dai-dien: gỡ ảnh đại diện của chính mình.
 async function removeOwnAvatar(req, res) {
     try {
         const before = await TaiKhoan.findByIdAndUpdate(

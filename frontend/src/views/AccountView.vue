@@ -16,12 +16,14 @@ const loadError = ref("");
 const hoSo = ref(null);
 const roleLabel = { admin: "Quản trị viên", nhanvien: "Thủ thư / nhân viên", docgia: "Độc giả" };
 
+// Form thông tin: độc giả và nhân viên có bộ trường khác nhau.
 const info = reactive({});
 const infoSubmitted = ref(false);
 const infoBusy = ref(false);
 const infoError = ref("");
 const isReaderProfile = computed(() => auth.isReader);
 
+// Đổ dữ liệu hồ sơ vào form (form độc giả và form nhân viên có các trường khác nhau).
 function fillForm() {
   const p = hoSo.value || {};
   if (isReaderProfile.value) {
@@ -36,6 +38,7 @@ function fillForm() {
   }
 }
 
+// Tải hồ sơ của tài khoản đang đăng nhập.
 async function load() {
   loading.value = true;
   loadError.value = "";
@@ -67,8 +70,10 @@ const infoErrors = computed(() => {
   if (!info.email?.trim() && !phone.trim()) e.email = "Cần giữ lại email hoặc số điện thoại để đăng nhập";
   return e;
 });
+// Chỉ hiện lỗi của trường sau khi người dùng đã bấm lưu.
 const showInfo = field => infoSubmitted.value && infoErrors.value[field];
 
+// Lưu thông tin hồ sơ.
 async function saveInfo() {
   infoSubmitted.value = true;
   if (Object.keys(infoErrors.value).length) return;
@@ -89,8 +94,9 @@ async function saveInfo() {
   }
 }
 
+// Xóa tài khoản: độc giả / nhân viên gửi yêu cầu để admin duyệt.
 const canRequestDeletion = computed(() => ["docgia", "nhanvien"].includes(auth.account?.vaiTro));
-const deletion = ref(null);
+const deletion = ref(null); // yêu cầu gần nhất
 const deletionLoading = ref(false);
 const del = reactive({ lyDo: "", matKhau: "", hieuRo: false });
 const delSubmitted = ref(false);
@@ -100,6 +106,7 @@ const delErrors = computed(() => ({
   matKhau: del.matKhau ? "" : "Hãy nhập mật khẩu để xác nhận",
   hieuRo: del.hieuRo ? "" : "Hãy xác nhận bạn đã hiểu hậu quả"
 }));
+// Tải yêu cầu xóa tài khoản của chính mình (nếu có).
 async function loadDeletion() {
   deletionLoading.value = true;
   try {
@@ -110,10 +117,12 @@ async function loadDeletion() {
     deletionLoading.value = false;
   }
 }
+// Chuyển tab; tab "Xóa tài khoản" tải trạng thái yêu cầu xóa khi được mở.
 function openTab(name) {
   tab.value = name;
   if (name === "delete") loadDeletion();
 }
+// Gửi yêu cầu xóa tài khoản (phải nhập mật khẩu và xác nhận đã hiểu hậu quả).
 async function requestDeletion() {
   delSubmitted.value = true;
   if (delErrors.value.matKhau || delErrors.value.hieuRo) return;
@@ -130,6 +139,7 @@ async function requestDeletion() {
     delBusy.value = false;
   }
 }
+// Hủy yêu cầu xóa tài khoản đang chờ duyệt.
 async function cancelDeletion() {
   delBusy.value = true;
   delError.value = "";
@@ -142,13 +152,16 @@ async function cancelDeletion() {
     delBusy.value = false;
   }
 }
+// Định dạng ngày giờ ngắn kiểu Việt Nam.
 const timeLabel = value => (value ? new Date(value).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : "");
 
+// Ảnh đại diện
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const avatarBusy = ref(false);
 const avatarError = ref("");
 
+// Người dùng chọn ảnh đại diện: kiểm tra định dạng, dung lượng rồi tải lên.
 async function onAvatarSelected(event) {
   const file = event.target.files?.[0];
   event.target.value = "";
@@ -174,6 +187,7 @@ async function onAvatarSelected(event) {
   }
 }
 
+// Xóa ảnh đại diện, quay về avatar chữ cái.
 async function removeAvatar() {
   avatarBusy.value = true;
   avatarError.value = "";
@@ -188,6 +202,7 @@ async function removeAvatar() {
   }
 }
 
+// Đổi mật khẩu
 const pw = reactive({ current: "", next: "", confirm: "" });
 const pwSubmitted = ref(false);
 const pwBusy = ref(false);
@@ -199,6 +214,7 @@ const pwErrors = computed(() => ({
 }));
 const strength = computed(() => passwordStrength(pw.next));
 
+// Đổi mật khẩu sau khi kiểm tra mật khẩu cũ, mật khẩu mới và ô nhập lại.
 async function changePassword() {
   pwSubmitted.value = true;
   if (Object.values(pwErrors.value).some(Boolean)) return;

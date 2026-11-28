@@ -20,6 +20,7 @@ const errors = computed(() => ({
 const messages = ref([]);
 const loading = ref(true);
 const loadError = ref("");
+// Tải các liên hệ mình đã gửi và phản hồi của thư viện.
 async function loadMine() {
   loading.value = true;
   loadError.value = "";
@@ -33,6 +34,7 @@ async function loadMine() {
 }
 onMounted(loadMine);
 
+// Gửi liên hệ mới tới thư viện.
 async function onSubmit() {
   submitted.value = true;
   if (errors.value.tieuDe || errors.value.noiDung) return;
@@ -50,6 +52,7 @@ async function onSubmit() {
     busy.value = false;
   }
 }
+// Tên chủ đề liên hệ và thời gian gửi để hiển thị.
 const chuDeLabel = value => CHU_DE_LIEN_HE.find(c => c.value === value)?.label || "Khác";
 const timeLabel = value => new Date(value).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
 </script>

@@ -24,6 +24,7 @@ const loadError = ref("");
 const search = ref("");
 const filters = reactive({ vaiTro: "", trangThai: "" });
 
+// Tải danh sách tài khoản.
 async function reload() {
   loading.value = true;
   loadError.value = "";
@@ -50,13 +51,16 @@ const counts = computed(() => ({
   locked: accounts.value.filter(a => !a.active).length
 }));
 
+// Khóa / mở khóa
 const toggling = ref(null);
 const toggleBusy = ref(false);
 const toggleError = ref("");
+// Mở hộp thoại xác nhận khóa/mở khóa tài khoản.
 function askToggle(account) {
   toggling.value = account;
   toggleError.value = "";
 }
+// Khóa hoặc mở khóa tài khoản sau khi admin xác nhận.
 async function confirmToggle() {
   toggleBusy.value = true;
   toggleError.value = "";
@@ -73,22 +77,27 @@ async function confirmToggle() {
   }
 }
 
+// Đặt lại mật khẩu
 const resetting = ref(null);
 const newPassword = ref("");
 const resetSubmitted = ref(false);
 const resetBusy = ref(false);
 const resetError = ref("");
+// Mở hộp thoại đặt lại mật khẩu cho một tài khoản.
 function askReset(account) {
   resetting.value = account;
   newPassword.value = "";
   resetSubmitted.value = false;
   resetError.value = "";
 }
+// Sinh mật khẩu ngẫu nhiên 12 ký tự bằng crypto.getRandomValues
+// (bỏ các ký tự dễ nhầm như O/0, l/1).
 function generatePassword() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
   const bytes = crypto.getRandomValues(new Uint32Array(12));
   newPassword.value = Array.from(bytes, b => chars[b % chars.length]).join("");
 }
+// Đặt mật khẩu mới cho tài khoản sau khi kiểm tra độ dài.
 async function confirmReset() {
   resetSubmitted.value = true;
   if (passwordError(newPassword.value)) return;
@@ -104,21 +113,25 @@ async function confirmReset() {
     resetBusy.value = false;
   }
 }
+// Tên hiển thị của tài khoản: họ tên, nếu không có thì email hoặc số điện thoại.
 const displayName = a => a.hoTen || a.email || a.soDienThoai || "Tài khoản";
 
+// Xóa tài khoản (admin). Nhân viên còn phụ trách phiếu: backend yêu cầu chọn người nhận bàn giao.
 const removing = ref(null);
-const removeStep = ref("confirm");
+const removeStep = ref("confirm"); // confirm | replace
 const removeCount = ref(0);
 const removeReplacement = ref("");
 const removeStaff = ref([]);
 const removeBusy = ref(false);
 const removeError = ref("");
+// Mở hộp thoại xóa tài khoản, bắt đầu từ bước xác nhận.
 function askRemove(account) {
   removing.value = account;
   removeStep.value = "confirm";
   removeReplacement.value = "";
   removeError.value = "";
 }
+// Xóa tài khoản. Nếu server báo nhân viên còn phiếu phụ trách thì chuyển sang bước chọn người nhận bàn giao.
 async function confirmRemove() {
   if (removeStep.value === "replace" && !removeReplacement.value) return (removeError.value = "Hãy chọn nhân viên nhận bàn giao");
   removeBusy.value = true;

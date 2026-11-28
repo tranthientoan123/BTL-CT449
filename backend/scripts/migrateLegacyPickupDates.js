@@ -4,6 +4,7 @@ loadEnv();
 const mongoose = require("mongoose");
 const MuonSach = require("./legacy/TheoDoiMuonSach");
 
+// Điền ngày nhận sách cho các phiếu mượn kiểu cũ chưa có trường này.
 async function migrateLegacyPickupDates() {
     await mongoose.connect(
         mongoUri()

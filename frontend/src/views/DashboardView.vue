@@ -18,6 +18,7 @@ const loans = ref([]);
 const loading = ref(true);
 const error = ref("");
 
+// Tải số liệu thống kê và danh sách phiếu mượn cho trang tổng quan.
 async function load() {
   loading.value = true;
   error.value = "";
@@ -51,6 +52,7 @@ const todos = computed(() => stats.value ? [
   { label: "Quá hạn", value: stats.value.muonTra.quaHan, icon: "bi-exclamation-triangle-fill", tone: "red", status: "quaHan" }
 ] : []);
 
+// Lượt mượn theo ngày giao sách (ngayNhan) trong 7 hoặc 30 ngày gần nhất.
 const range = ref(7);
 const chartItems = computed(() => {
   const counts = new Map();
@@ -76,6 +78,7 @@ const chartItems = computed(() => {
 });
 const chartTotal = computed(() => chartItems.value.reduce((sum, item) => sum + item.value, 0));
 
+// Phiếu gần đây (backend đã sắp mới nhất trước) và thao tác nhanh.
 const recent = computed(() => loans.value.slice(0, RECENT_COUNT));
 const busy = ref({});
 const rowError = ref({});
@@ -83,10 +86,12 @@ const pickupLoan = ref(null);
 const returnLoan = ref(null);
 const menuFor = ref(null);
 
+// Báo thành công rồi tải lại số liệu sau mỗi thao tác trên phiếu.
 async function refreshAfterAction(message) {
   notify(message);
   await load();
 }
+// Duyệt nhanh một yêu cầu mượn ngay trên trang tổng quan.
 async function approve(loan) {
   busy.value = { ...busy.value, [loan._id]: true };
   rowError.value = { ...rowError.value, [loan._id]: "" };
@@ -99,15 +104,18 @@ async function approve(loan) {
     busy.value = { ...busy.value, [loan._id]: false };
   }
 }
+// Đã giao sách xong: đóng hộp thoại và cập nhật số liệu.
 async function onPickupDone() {
   pickupLoan.value = null;
   await refreshAfterAction("Đã xác nhận giao sách");
 }
+// Đã nhận trả sách: đóng hộp thoại, báo tiền phạt (nếu có) và cập nhật số liệu.
 async function onReturnDone(updated) {
   returnLoan.value = null;
   await refreshAfterAction(updated?.tongTienPhat > 0 ? `Đã nhận trả sách. Tiền phạt: ${formatMoney(updated.tongTienPhat)}` : "Đã nhận trả sách");
 }
 
+// Bấm ra ngoài menu thao tác của dòng thì đóng menu.
 function closeMenu(event) {
   if (!event.target.closest?.(".row-menu")) menuFor.value = null;
 }
