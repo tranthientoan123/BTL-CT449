@@ -9,7 +9,7 @@ router.get("/:id", nhaXuatBanController.getByID);
 
 router.post("/", requireAuth, authorize("admin", "nhanvien"), nhaXuatBanController.create);
 router.put("/:id", requireAuth, authorize("admin", "nhanvien"), nhaXuatBanController.update);
-router.delete("/:id", requireAuth, authorize("admin", "nhanvien"), nhaXuatBanController.remove);
+router.delete("/:id", requireAuth, authorize("admin"), nhaXuatBanController.remove);
 
 
 module.exports = router;

@@ -13,6 +13,8 @@ const muonSachRoutes = require("./routes/muonSach.routes");
 const thongBaoRoutes = require("./routes/thongBao.routes");
 const thongKeRoutes = require("./routes/thongKe.routes");
 const taiKhoanRoutes = require("./routes/taiKhoan.routes");
+const yeuCauXoaTaiKhoanRoutes = require("./routes/yeuCauXoaTaiKhoan.routes");
+const lienHeRoutes = require("./routes/lienHe.routes");
 const { stripMongoOperators } = require("./utils/sanitize");
 const { UPLOAD_ROOT } = require("./utils/upload");
 
@@ -90,6 +92,8 @@ function createApp({ mongoUrl, sessionSecret, sessionStore }) {
     app.use("/api/thong-bao", thongBaoRoutes);
     app.use("/api/thong-ke", thongKeRoutes);
     app.use("/api/tai-khoan", taiKhoanRoutes);
+    app.use("/api/yeu-cau-xoa-tai-khoan", yeuCauXoaTaiKhoanRoutes);
+    app.use("/api/lien-he", lienHeRoutes);
 
     // Ảnh do người dùng tải lên: chỉ phục vụ file tĩnh, cấm trình duyệt đoán kiểu nội dung.
     app.use("/uploads", express.static(UPLOAD_ROOT, {

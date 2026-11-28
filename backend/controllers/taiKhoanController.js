@@ -3,7 +3,9 @@ const bcrypt = require("bcryptjs");
 const TaiKhoan = require("../models/TaiKhoan");
 const DocGia = require("../models/DocGia");
 const NhanVien = require("../models/NhanVien");
+const YeuCauXoaTaiKhoan = require("../models/YeuCauXoaTaiKhoan");
 const { notifyAccounts } = require("../utils/notifications");
+const { deleteAccountWithProfile } = require("../utils/accountDeletion");
 
 const ROLES = ["admin", "nhanvien", "docgia"];
 
@@ -37,6 +39,8 @@ async function list(req, res) {
                 dangNhapGanNhat: account.dangNhapGanNhat || null,
                 hoTen: reader ? `${reader.hoLot} ${reader.ten}`.trim() : employee ? employee.hoTenNV : null,
                 ma: reader ? reader.maDocGia : employee ? employee.msnv : null,
+                docGiaId: account.docGiaId || null,
+                nhanVienId: account.nhanVienId || null,
                 laToi: String(account._id) === String(req.account._id)
             };
         });
@@ -123,4 +127,43 @@ async function resetPassword(req, res) {
     }
 }
 
-module.exports = { list, setStatus, resetPassword };
+// Admin xóa trực tiếp một tài khoản (kèm hồ sơ theo ràng buộc nghiệp vụ).
+// Nhân viên còn phụ trách phiếu cần body.replacementNhanVienId.
+async function remove(req, res) {
+    try {
+        const account = await findAccount(req, res);
+        if (!account) return;
+        if (String(account._id) === String(req.account._id)) {
+            return res.status(409).json({ message: "Không thể tự xóa tài khoản của mình" });
+        }
+        if (!account.docGiaId && !account.nhanVienId) {
+            if (account.vaiTro === "admin" &&
+                await TaiKhoan.countDocuments({ vaiTro: "admin", active: true, _id: { $ne: account._id } }) === 0) {
+                return res.status(409).json({ message: "Không thể xóa admin duy nhất" });
+            }
+            await TaiKhoan.deleteOne({ _id: account._id });
+            return res.json({ message: "Đã xóa tài khoản" });
+        }
+        const result = await deleteAccountWithProfile(account, {
+            replacementNhanVienId: req.body && req.body.replacementNhanVienId
+        });
+        if (!result.ok) {
+            return res.status(result.status).json({
+                message: result.message,
+                ...(result.code ? { code: result.code, count: result.count } : {})
+            });
+        }
+        // Yêu cầu xóa đang chờ của tài khoản này coi như đã được xử lý.
+        await YeuCauXoaTaiKhoan.updateMany(
+            { taiKhoanId: account._id, trangThai: "choDuyet" },
+            { $set: { trangThai: "daDuyet", ngayXuLy: new Date(), nguoiXuLyId: req.account._id, ghiChuXuLy: "Admin xóa trực tiếp" } }
+        );
+        return res.json({
+            message: result.hoSoDaXoa ? "Đã xóa tài khoản và hồ sơ" : "Đã xóa tài khoản; hồ sơ độc giả được giữ lại vì có lịch sử mượn"
+        });
+    } catch (error) {
+        return res.status(500).json({ message: "Không thể xóa tài khoản", error: error.message });
+    }
+}
+
+module.exports = { list, setStatus, resetPassword, remove };

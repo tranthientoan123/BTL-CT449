@@ -473,4 +473,121 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
         }
         assert.equal((await attacker.login("0900000002", "password2")).status, 429);
     });
+
+    // Nhân viên thứ hai (nhân viên đầu tiên đã bị khóa ở bước trước).
+    let staff2;
+    let staff2Id;
+    await t.test("phân quyền: chỉ admin được xóa, thủ thư không xóa được", async () => {
+        const created = await admin.post("/api/nhan-vien", { hoTenNV: "Thủ Thư B", email: "nv2@test.local", password: "staff2-password" });
+        assert.equal(created.status, 201);
+        staff2Id = created.data._id;
+        staff2 = createClient(baseUrl);
+        assert.equal((await staff2.login("nv2@test.local", "staff2-password")).status, 200);
+
+        const nxbId = bookA.nhaXuatBanId;
+        assert.equal((await staff2.del(`/api/sach/${bookA._id}`)).status, 403);
+        assert.equal((await staff2.del(`/api/nha-xuat-ban/${nxbId}`)).status, 403);
+        assert.equal((await staff2.del(`/api/doc-gia/${reader1Id}`)).status, 403);
+        assert.equal((await staff2.del(`/api/muon-sach/${loan2}`)).status, 403);
+        assert.equal((await staff2.del(`/api/sach/${bookA._id}/anh-bia`)).status, 403);
+        assert.equal((await staff2.put(`/api/doc-gia/${reader1Id}/trang-thai-tai-khoan`, { active: false })).status, 403);
+        // Thủ thư vẫn được sửa
+        assert.equal((await staff2.put(`/api/sach/${bookA._id}`, { viTri: "Kệ B" })).status, 200);
+
+        // Độc giả vẫn hủy được yêu cầu mượn của mình
+        const request = await reader2.post("/api/muon-sach", { sachIds: [bookA._id], ngayMuon: dateOnly() });
+        assert.equal(request.status, 201);
+        assert.equal((await reader2.del(`/api/muon-sach/${request.data._id}`)).status, 200);
+    });
+
+    await t.test("liên hệ: độc giả gửi, thủ thư phản hồi, chỉ admin xóa", async () => {
+        assert.equal((await reader2.post("/api/lien-he", { tieuDe: "Hỏi", noiDung: "ngắn" })).status, 400);
+        const sent = await reader2.post("/api/lien-he", {
+            chuDe: "hoiDap", tieuDe: "Giờ mở cửa", noiDung: "Thư viện mở cửa đến mấy giờ vào thứ Bảy?"
+        });
+        assert.equal(sent.status, 201);
+        assert.equal(sent.data.hoTen, "Trần Bình");
+        assert.equal((await staff2.post("/api/lien-he", { tieuDe: "x", noiDung: "nhân viên không gửi liên hệ" })).status, 403);
+
+        const inbox = await staff2.get("/api/lien-he?trangThai=moi");
+        assert.ok(inbox.data.some(item => item._id === sent.data._id));
+        const replied = await staff2.put(`/api/lien-he/${sent.data._id}/phan-hoi`, { phanHoi: "Thứ Bảy mở cửa đến 17 giờ." });
+        assert.equal(replied.status, 200);
+        assert.equal(replied.data.trangThai, "daPhanHoi");
+
+        const mine = await reader2.get("/api/lien-he/cua-toi");
+        assert.equal(mine.data[0].phanHoi, "Thứ Bảy mở cửa đến 17 giờ.");
+        assert.ok((await reader2.get("/api/thong-bao")).data.items.some(item => item.loai === "lienHe"));
+
+        assert.equal((await staff2.del(`/api/lien-he/${sent.data._id}`)).status, 403);
+        assert.equal((await admin.del(`/api/lien-he/${sent.data._id}`)).status, 200);
+    });
+
+    await t.test("yêu cầu xóa tài khoản độc giả: gửi, rút lại, từ chối, duyệt", async () => {
+        assert.equal((await reader2.post("/api/yeu-cau-xoa-tai-khoan", {})).status, 400);
+        assert.equal((await reader2.post("/api/yeu-cau-xoa-tai-khoan", { matKhau: "sai" })).status, 400);
+        const first = await reader2.post("/api/yeu-cau-xoa-tai-khoan", { matKhau: "admin-set-pass", lyDo: "Chuyển trường" });
+        assert.equal(first.status, 201);
+        assert.equal((await reader2.post("/api/yeu-cau-xoa-tai-khoan", { matKhau: "admin-set-pass" })).status, 409);
+        assert.equal((await reader2.get("/api/yeu-cau-xoa-tai-khoan/cua-toi")).data.trangThai, "choDuyet");
+        assert.equal((await reader2.del("/api/yeu-cau-xoa-tai-khoan/cua-toi")).status, 200);
+
+        const second = await reader2.post("/api/yeu-cau-xoa-tai-khoan", { matKhau: "admin-set-pass" });
+        assert.equal(second.status, 201);
+        assert.ok((await admin.get("/api/thong-bao")).data.items.some(item => item.loai === "yeuCauXoa"));
+        assert.equal((await staff2.get("/api/yeu-cau-xoa-tai-khoan")).status, 403);
+        assert.equal((await staff2.put(`/api/yeu-cau-xoa-tai-khoan/${second.data._id}/duyet`)).status, 403);
+
+        const pending = await admin.get("/api/yeu-cau-xoa-tai-khoan?trangThai=choDuyet");
+        assert.equal(pending.data.length, 1);
+        assert.equal(pending.data[0].tinhTrang.dangMuon, 0);
+
+        assert.equal((await admin.put(`/api/yeu-cau-xoa-tai-khoan/${second.data._id}/tu-choi`, {})).status, 400);
+        assert.equal((await admin.put(`/api/yeu-cau-xoa-tai-khoan/${second.data._id}/tu-choi`, { lyDo: "Cần xác minh" })).status, 200);
+        assert.ok((await reader2.get("/api/thong-bao")).data.items.some(item => item.tieuDe.includes("bị từ chối")));
+
+        const third = await reader2.post("/api/yeu-cau-xoa-tai-khoan", { matKhau: "admin-set-pass" });
+        const approved = await admin.put(`/api/yeu-cau-xoa-tai-khoan/${third.data._id}/duyet`);
+        assert.equal(approved.status, 200);
+        assert.match(approved.data.ghiChuXuLy, /giữ lại/, "độc giả có lịch sử mượn: giữ hồ sơ");
+        assert.equal((await reader2.get("/api/auth/me")).status, 401, "tài khoản đã xóa phải mất phiên");
+        assert.equal(await TaiKhoan.exists({ soDienThoai: "0900000002" }), null);
+    });
+
+    await t.test("yêu cầu xóa tài khoản nhân viên cần bàn giao phiếu", async () => {
+        const loan = await admin.post("/api/muon-sach", {
+            docGiaId: reader1Id, sachIds: [bookA._id], ngayMuon: dateOnly(), nhanVienId: staff2Id
+        });
+        assert.equal(loan.status, 201);
+
+        const request = await staff2.post("/api/yeu-cau-xoa-tai-khoan", { matKhau: "staff2-password", lyDo: "Nghỉ việc" });
+        assert.equal(request.status, 201);
+        const needReplacement = await admin.put(`/api/yeu-cau-xoa-tai-khoan/${request.data._id}/duyet`);
+        assert.equal(needReplacement.status, 409);
+        assert.equal(needReplacement.data.code, "REPLACEMENT_REQUIRED");
+
+        const done = await admin.put(`/api/yeu-cau-xoa-tai-khoan/${request.data._id}/duyet`, { replacementNhanVienId: staffId });
+        assert.equal(done.status, 200);
+        assert.equal(done.data.soPhieuBanGiao, 1);
+        assert.equal(String((await ChiTietMuon.findById(loan.data._id)).nhanVienId), staffId);
+        assert.equal((await staff2.get("/api/auth/me")).status, 401);
+    });
+
+    await t.test("admin xóa tài khoản trực tiếp, không tự xóa mình", async () => {
+        const me = (await admin.get("/api/tai-khoan")).data.find(item => item.laToi);
+        assert.equal((await admin.del(`/api/tai-khoan/${me._id}`)).status, 409);
+        // Nhân viên vừa nhận bàn giao phiếu: phải chọn người nhận trước khi xóa.
+        const staff = (await admin.get("/api/tai-khoan?vaiTro=nhanvien")).data.find(item => item.email === "nv@test.local");
+        const blocked = await admin.del(`/api/tai-khoan/${staff._id}`);
+        assert.equal(blocked.status, 409);
+        assert.equal(blocked.data.code, "REPLACEMENT_REQUIRED");
+
+        // Độc giả không còn sách chưa trả / nợ phạt: xóa được; yêu cầu đang chờ bị hủy, hồ sơ có lịch sử được giữ.
+        const reader = (await admin.get("/api/tai-khoan?vaiTro=docgia")).data.find(item => item.email === "r1@test.local");
+        const removed = await admin.del(`/api/tai-khoan/${reader._id}`);
+        assert.equal(removed.status, 200);
+        assert.match(removed.data.message, /giữ lại/);
+        assert.equal(await TaiKhoan.exists({ email: "r1@test.local" }), null);
+        assert.equal(await ChiTietMuon.exists({ ngayNhan: null, ngayTra: null, trangThaiDuyet: "choDuyet" }), null);
+    });
 });

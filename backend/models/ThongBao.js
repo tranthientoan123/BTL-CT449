@@ -11,6 +11,8 @@ const LOAI_THONG_BAO = [
     "traSach",
     "thanhToanPhat",
     "taiKhoan",
+    "lienHe",
+    "yeuCauXoa",
     "heThong"
 ];
 

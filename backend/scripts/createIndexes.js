@@ -13,6 +13,8 @@ const models = [
     require("../models/ChiTietMuon"),
     require("../models/ThongBao"),
     require("../models/DatLaiMatKhau"),
+    require("../models/YeuCauXoaTaiKhoan"),
+    require("../models/LienHe"),
     require("../models/Counter")
 ];
 

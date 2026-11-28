@@ -8,5 +8,6 @@ router.use(requireAuth, authorize("admin"));
 router.get("/", taiKhoanController.list);
 router.put("/:id/trang-thai", taiKhoanController.setStatus);
 router.put("/:id/mat-khau", taiKhoanController.resetPassword);
+router.delete("/:id", taiKhoanController.remove);
 
 module.exports = router;

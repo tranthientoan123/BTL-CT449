@@ -67,6 +67,9 @@ Gồm kiểm thử đơn vị và một kiểm thử tích hợp chạy toàn b�
 
 ## Quy tắc nghiệp vụ
 
+- **Phân quyền:** chỉ admin được xóa dữ liệu (sách, ảnh sách, độc giả, nhà xuất bản, nhân viên, phiếu mượn, liên hệ, tài khoản) và quản lý tài khoản. Thủ thư được xem, thêm, sửa và xử lý mượn trả nhưng không xóa. Độc giả chỉ hủy được yêu cầu mượn chưa nhận sách của mình.
+- **Xóa tài khoản:** độc giả và nhân viên không tự xóa được tài khoản; họ gửi yêu cầu (xác nhận mật khẩu) và chờ admin duyệt. Khi duyệt: độc giả phải không còn sách chưa trả hoặc nợ phạt, các yêu cầu mượn đang chờ bị hủy, hồ sơ có lịch sử mượn được giữ lại; nhân viên đang phụ trách phiếu phải bàn giao cho nhân viên khác.
+
 Luồng mượn: **gửi yêu cầu → duyệt / từ chối → nhận sách → (gia hạn) → trả sách → thanh toán phạt**.
 
 - **Gửi yêu cầu:** độc giả chọn một hoặc nhiều sách và ngày hẹn nhận (không trước hôm nay). Bị từ chối nếu sách đã hết hoặc độc giả đang có yêu cầu/đang mượn chính cuốn đó.
@@ -98,12 +101,16 @@ Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `m
 | `PUT /auth/doi-mat-khau` | 👤 | `{ matKhauCu, matKhauMoi }` |
 | `GET /sach` | 🌐 | Danh sách sách; tham số `q`, `theLoai`, `nhaXuatBanId`, `conSach=true`; thêm `page`, `limit` để phân trang |
 | `GET /sach/the-loai`, `GET /sach/:id` | 🌐 | Danh sách thể loại; chi tiết sách (có `soDangMuon`, `soDatTruoc`, `soCoTheMuon`) |
-| `POST /sach`, `PUT /sach/:id`, `DELETE /sach/:id` | 🧑‍💼 | Thêm, sửa (chỉ các trường gửi lên), xóa sách |
-| `PUT`/`DELETE /sach/:id/anh-bia` | 🧑‍💼 | Đặt, thay hoặc xóa ảnh bìa |
-| `POST /sach/:id/anh-phu`, `DELETE /sach/:id/anh-phu/:tenTep` | 🧑‍💼 | Thêm hoặc xóa ảnh phụ (tối đa 5) |
-| `GET`/`POST /nha-xuat-ban`, `GET`/`PUT`/`DELETE /nha-xuat-ban/:id` | 🌐 đọc, 🧑‍💼 ghi | Nhà xuất bản |
-| `/doc-gia` (CRUD) | 🧑‍💼 | Độc giả, kèm số sách đang mượn, tiền phạt còn nợ, trạng thái tài khoản |
-| `PUT /doc-gia/:id/trang-thai-tai-khoan` | 🧑‍💼 | `{ active: true/false }`: khóa hoặc mở khóa |
+| `POST /sach`, `PUT /sach/:id` | 🧑‍💼 | Thêm, sửa sách (chỉ các trường gửi lên) |
+| `DELETE /sach/:id` | 🔑 | Xóa sách |
+| `PUT /sach/:id/anh-bia` | 🧑‍💼 | Đặt hoặc thay ảnh bìa |
+| `DELETE /sach/:id/anh-bia` | 🔑 | Xóa ảnh bìa |
+| `POST /sach/:id/anh-phu` | 🧑‍💼 | Thêm ảnh phụ (tối đa 5) |
+| `DELETE /sach/:id/anh-phu/:tenTep` | 🔑 | Xóa ảnh phụ |
+| `GET`/`POST /nha-xuat-ban`, `GET`/`PUT /nha-xuat-ban/:id` | 🌐 đọc, 🧑‍💼 ghi | Nhà xuất bản |
+| `DELETE /nha-xuat-ban/:id` | 🔑 | Xóa nhà xuất bản |
+| `GET`/`POST /doc-gia`, `GET`/`PUT /doc-gia/:id` | 🧑‍💼 | Độc giả, kèm số sách đang mượn, tiền phạt còn nợ, trạng thái tài khoản |
+| `DELETE /doc-gia/:id`, `PUT /doc-gia/:id/trang-thai-tai-khoan` | 🔑 | Xóa độc giả; khóa/mở khóa tài khoản `{ active }` |
 | `/nhan-vien` (CRUD), `PUT /nhan-vien/:id/trang-thai-tai-khoan` | 🔑 | Nhân viên và tài khoản; xóa nhân viên đang phụ trách phiếu cần `replacementNhanVienId` |
 | `GET /muon-sach`, `GET /muon-sach/:id` | 👤 | Phiếu mượn (độc giả chỉ thấy phiếu của mình); có trường `trangThai` tổng hợp |
 | `POST /muon-sach` | 👤 | `{ sachIds: [...], ngayMuon: "YYYY-MM-DD" }`; nhân viên tạo hộ thì thêm `docGiaId` |
@@ -112,12 +119,19 @@ Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `m
 | `PUT /muon-sach/:id/gia-han` | 📖 | Gia hạn |
 | `PUT /muon-sach/:id/tra` | 🧑‍💼 | Nhận trả `{ ngayTra, tinhTrangSach: "tot" \| "huHaiNhe" \| "rach" }` |
 | `PUT /muon-sach/:id/thanh-toan-phat` | 🧑‍💼 | Ghi nhận đã thu tiền phạt |
-| `DELETE /muon-sach/:id` | 👤 | Độc giả hủy yêu cầu chưa nhận sách; nhân viên xóa phiếu chưa giao sách hoặc đã trả xong (không còn nợ phạt) |
+| `DELETE /muon-sach/:id` | 🔑 / 📖 | Admin xóa phiếu chưa giao sách hoặc đã trả xong (không còn nợ phạt); độc giả hủy yêu cầu chưa nhận sách của mình. Thủ thư không có quyền xóa |
 | `GET /thong-bao` | 👤 | Thông báo của tôi kèm số chưa đọc (`?chuaDoc=true`, `?limit=`) |
 | `PUT /thong-bao/:id/da-doc`, `PUT /thong-bao/da-doc-tat-ca` | 👤 | Đánh dấu đã đọc |
 | `POST /thong-bao` | 🧑‍💼 | Gửi thông báo `{ nhom: "docgia" \| "nhanvien" \| "tatca", tieuDe, noiDung }` |
 | `GET /tai-khoan` | 🔑 | Mọi tài khoản kèm tên/mã hồ sơ, lần đăng nhập gần nhất; lọc `vaiTro`, `trangThai=hoatDong|khoa`, `q` |
 | `PUT /tai-khoan/:id/trang-thai`, `PUT /tai-khoan/:id/mat-khau` | 🔑 | Khóa/mở khóa `{ active }`; đặt mật khẩu mới `{ matKhauMoi }` |
+| `DELETE /tai-khoan/:id` | 🔑 | Xóa tài khoản kèm hồ sơ (cùng ràng buộc như duyệt yêu cầu xóa; nhân viên còn phụ trách phiếu cần `replacementNhanVienId`) |
+| `POST /yeu-cau-xoa-tai-khoan` | 📖 / 🧑‍💼 nhân viên | Gửi yêu cầu xóa tài khoản của chính mình `{ matKhau, lyDo? }`; độc giả phải trả hết sách và thanh toán phạt |
+| `GET`/`DELETE /yeu-cau-xoa-tai-khoan/cua-toi` | 👤 | Xem / rút lại yêu cầu đang chờ |
+| `GET /yeu-cau-xoa-tai-khoan`, `PUT /yeu-cau-xoa-tai-khoan/:id/duyet`, `/tu-choi` | 🔑 | Danh sách (`?trangThai=`), duyệt (xóa tài khoản; `replacementNhanVienId` khi cần bàn giao phiếu), từ chối `{ lyDo }` |
+| `POST /lien-he`, `GET /lien-he/cua-toi` | 📖 | Độc giả gửi liên hệ `{ chuDe, tieuDe, noiDung }` (tối đa 5 tin/giờ), xem liên hệ đã gửi kèm phản hồi |
+| `GET /lien-he`, `PUT /lien-he/:id/phan-hoi` | 🧑‍💼 | Xem (`?trangThai=moi|daPhanHoi`), phản hồi `{ phanHoi }` (gửi thông báo cho độc giả) |
+| `DELETE /lien-he/:id` | 🔑 | Xóa liên hệ |
 | `GET /thong-ke` | 🧑‍💼 | Số liệu dashboard: tổng quan, mượn trả, tiền phạt, 6 tháng gần nhất, top sách, hoạt động gần đây |
 
 Ảnh tải lên được phục vụ tĩnh tại `/uploads/books/<tệp>`.
@@ -127,6 +141,8 @@ Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `m
 | Collection | Nội dung |
 |---|---|
 | `taikhoans` | Tài khoản đăng nhập: email/số điện thoại, mật khẩu đã băm, vai trò, `active`, liên kết `docGiaId`/`nhanVienId` |
+| `yeucauxoataikhoans` | Yêu cầu xóa tài khoản (lưu sẵn tên, mã, liên hệ của người gửi) |
+| `lienhes` | Liên hệ của độc giả và phản hồi của thư viện |
 | `datlaimatkhaus` | Token đặt lại mật khẩu (chỉ lưu mã băm, tự xóa sau khi hết hạn) |
 | `docgias`, `nhanviens` | Hồ sơ độc giả, nhân viên |
 | `nhaxuatbans`, `saches` | Nhà xuất bản; sách (gồm thể loại, mô tả, ISBN, ảnh bìa, ảnh phụ...) |

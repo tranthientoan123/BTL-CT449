@@ -47,6 +47,15 @@ async function notifyStaff(payload) {
     }
 }
 
+async function notifyAdmins(payload) {
+    try {
+        return notifyAccounts(await accountIdsOf({ vaiTro: "admin" }), payload);
+    } catch (error) {
+        console.error("Không thể gửi thông báo cho admin:", error);
+        return 0;
+    }
+}
+
 const GROUP_FILTERS = {
     docgia: { vaiTro: "docgia" },
     nhanvien: { vaiTro: { $in: STAFF_ROLES } },
@@ -63,6 +72,7 @@ module.exports = {
     notifyAccounts,
     notifyReader,
     notifyStaff,
+    notifyAdmins,
     notifyGroup,
     GROUPS: Object.keys(GROUP_FILTERS)
 };

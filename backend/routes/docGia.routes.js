@@ -13,9 +13,11 @@ router.post("/", docGiaController.create);
 
 router.put("/:id", docGiaController.update);
 
-router.put("/:id/trang-thai-tai-khoan", docGiaController.setAccountStatus);
+// Khóa / mở khóa tài khoản là việc quản lý tài khoản: chỉ admin.
+router.put("/:id/trang-thai-tai-khoan", authorize("admin"), docGiaController.setAccountStatus);
 
-router.delete("/:id", docGiaController.remove);
+// Chỉ admin được xóa độc giả.
+router.delete("/:id", authorize("admin"), docGiaController.remove);
 
 
 module.exports = router;
