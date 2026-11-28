@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from "vue";
 import LoadState from "../components/LoadState.vue";
+import BookCover from "../components/BookCover.vue";
 import StatusBadge from "../components/StatusBadge.vue";
 import ConfirmDialog from "../components/ConfirmDialog.vue";
 import { muonSachService } from "../services/resources";
@@ -106,9 +107,14 @@ async function confirmCancel() {
             <tbody>
               <tr v-for="l in filtered" :key="l._id">
                 <td>
-                  <div class="fw-semibold">{{ l.sachId?.tenSach || "Sách đã bị xóa" }}</div>
-                  <div v-if="l.lyDoTuChoi" class="small text-danger">Lý do từ chối: {{ l.lyDoTuChoi }}</div>
-                  <div v-if="l.soLanGiaHan" class="small text-muted">Đã gia hạn {{ l.soLanGiaHan }} lần</div>
+                  <div class="book-title-cell align-items-start">
+                    <BookCover :src="l.sachId?.anhBia" :title="l.sachId?.tenSach || ''" size="sm" />
+                    <div class="min-w-0">
+                      <div class="fw-semibold">{{ l.sachId?.tenSach || "Sách đã bị xóa" }}</div>
+                      <div v-if="l.lyDoTuChoi" class="small text-danger">Lý do từ chối: {{ l.lyDoTuChoi }}</div>
+                      <div v-if="l.soLanGiaHan" class="small text-muted">Đã gia hạn {{ l.soLanGiaHan }} lần</div>
+                    </div>
+                  </div>
                 </td>
                 <td class="text-nowrap">{{ formatDate(l.ngayMuon) }}</td>
                 <td class="text-nowrap">{{ formatDate(l.ngayHenTra) }}</td>

@@ -102,10 +102,10 @@ Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `m
 | `PUT /auth/anh-dai-dien`, `DELETE /auth/anh-dai-dien` | 👤 | Đặt / thay (multipart, trường `anh`, JPEG/PNG/WebP/GIF ≤ 2 MB) hoặc gỡ ảnh đại diện của chính mình; ảnh cũ được xóa khỏi đĩa |
 | `GET /sach` | 🌐 | Danh sách sách; tham số `q`, `theLoai`, `nhaXuatBanId`, `conSach=true`; thêm `page`, `limit` để phân trang |
 | `GET /sach/the-loai`, `GET /sach/:id` | 🌐 | Danh sách thể loại; chi tiết sách (có `soDangMuon`, `soDatTruoc`, `soCoTheMuon`) |
-| `POST /sach`, `PUT /sach/:id` | 🧑‍💼 | Thêm, sửa sách (chỉ các trường gửi lên) |
+| `POST /sach` | 🧑‍💼 | Thêm sách: multipart/form-data gồm các trường thông tin và **ảnh bìa bắt buộc** (trường `anh`) |
+| `PUT /sach/:id` | 🧑‍💼 | Sửa thông tin sách (JSON, chỉ các trường gửi lên) |
 | `DELETE /sach/:id` | 🔑 | Xóa sách |
-| `PUT /sach/:id/anh-bia` | 🧑‍💼 | Đặt hoặc thay ảnh bìa |
-| `DELETE /sach/:id/anh-bia` | 🔑 | Xóa ảnh bìa |
+| `PUT /sach/:id/anh-bia` | 🧑‍💼 | Thay ảnh bìa (sách luôn phải có ảnh bìa nên không có API xóa) |
 | `POST /sach/:id/anh-phu` | 🧑‍💼 | Thêm ảnh phụ (tối đa 5) |
 | `DELETE /sach/:id/anh-phu/:tenTep` | 🔑 | Xóa ảnh phụ |
 | `GET`/`POST /nha-xuat-ban`, `GET`/`PUT /nha-xuat-ban/:id` | 🌐 đọc, 🧑‍💼 ghi | Nhà xuất bản |

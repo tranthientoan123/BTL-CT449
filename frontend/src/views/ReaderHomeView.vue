@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
 import LoadState from "../components/LoadState.vue";
+import BookCover from "../components/BookCover.vue";
 import StatusBadge from "../components/StatusBadge.vue";
 import { auth } from "../stores/auth";
 import { muonSachService, sachService, thongBaoService } from "../services/resources";
@@ -106,6 +107,7 @@ const available = b => b.soCoTheMuon ?? b.soQuyen ?? 0;
             </div>
             <ul v-if="dueSoon.length" class="list-group list-group-flush">
               <li v-for="l in dueSoon" :key="l._id" class="list-group-item d-flex flex-wrap align-items-center gap-2">
+                <BookCover :src="l.sachId?.anhBia" :title="l.sachId?.tenSach || ''" size="xs" />
                 <span class="fw-semibold me-auto">{{ l.sachId?.tenSach }}</span>
                 <span class="small text-muted">Hạn trả {{ formatDate(l.ngayHenTra) }}</span>
                 <span class="small fw-semibold" :class="daysLeft(l) < 0 ? 'text-danger' : 'text-warning-emphasis'">
@@ -127,8 +129,7 @@ const available = b => b.soCoTheMuon ?? b.soQuyen ?? 0;
                 <div v-for="b in newBooks" :key="b._id" class="col-6 col-md-4">
                   <router-link :to="{ path: '/tra-cuu', query: { q: b.tenSach } }" class="text-decoration-none text-body d-block">
                     <div class="home-book-cover mb-2">
-                      <img v-if="b.anhBia" :src="b.anhBia" :alt="`Bìa sách ${b.tenSach}`" loading="lazy" />
-                      <i v-else class="bi bi-book" aria-hidden="true"></i>
+                      <BookCover :src="b.anhBia" :title="b.tenSach" />
                     </div>
                     <div class="small fw-semibold">{{ b.tenSach }}</div>
                     <div class="small text-muted">{{ b.nguonGocTacGia || "—" }}</div>

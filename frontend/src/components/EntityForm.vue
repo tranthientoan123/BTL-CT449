@@ -1,6 +1,7 @@
 <script setup>
-import { reactive, ref, watch } from "vue";
+import { onBeforeUnmount, reactive, ref, watch } from "vue";
 import BaseModal from "./BaseModal.vue";
+import BookCover from "./BookCover.vue";
 
 // Form sinh từ cấu hình fields (src/config/fields.js).
 const props = defineProps({
@@ -21,13 +22,48 @@ watch(() => props.initial, init => {
   for (const f of props.fields) values[f.key] = init?.[f.key] ?? "";
 }, { immediate: true });
 
+// Trường ảnh (type: "image"): giá trị là đường dẫn ảnh hiện có (chuỗi) hoặc File mới chọn.
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+const MAX_IMAGE_MB = 2;
+const imageErrors = reactive({});
+const previews = reactive({});
+function setPreview(key, file) {
+  if (previews[key]) URL.revokeObjectURL(previews[key]);
+  previews[key] = file ? URL.createObjectURL(file) : null;
+}
+onBeforeUnmount(() => Object.keys(previews).forEach(key => setPreview(key, null)));
+function onImagePicked(f, event) {
+  const file = event.target.files?.[0];
+  event.target.value = "";
+  if (!file) return;
+  if (!IMAGE_TYPES.includes(file.type)) {
+    imageErrors[f.key] = "Chỉ nhận ảnh JPEG, PNG, WebP hoặc GIF.";
+    return;
+  }
+  if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
+    imageErrors[f.key] = `Ảnh tối đa ${MAX_IMAGE_MB} MB.`;
+    return;
+  }
+  imageErrors[f.key] = "";
+  values[f.key] = file;
+  setPreview(f.key, file);
+}
+const isFile = value => value instanceof File;
+const imageSrc = f => previews[f.key] || (typeof values[f.key] === "string" ? values[f.key] : null) || null;
+
 function optionsFor(f) {
   return f.staticOptions || props.options[f.optionsKey] || [];
 }
 
 async function onSubmit() {
-  saving.value = true;
   error.value = "";
+  const missingImage = props.fields.find(f => f.type === "image" && f.required && !values[f.key]);
+  if (missingImage) {
+    imageErrors[missingImage.key] = `Hãy chọn ${missingImage.label.toLowerCase()}.`;
+    error.value = `${missingImage.label} là bắt buộc.`;
+    return;
+  }
+  saving.value = true;
   try {
     await props.submit({ ...values });
     emit("saved");
@@ -47,7 +83,19 @@ async function onSubmit() {
         <label :for="`f-${f.key}`" class="form-label">
           {{ f.label }}<span v-if="f.required" class="text-danger" aria-hidden="true"> *</span>
         </label>
-        <select v-if="f.type === 'select'" :id="`f-${f.key}`" v-model="values[f.key]" class="form-select" :required="f.required">
+        <div v-if="f.type === 'image'" class="cover-picker" :class="{ 'is-invalid': imageErrors[f.key] }">
+          <BookCover :src="imageSrc(f)" :title="String(values[f.previewTitleKey] || '')" size="md" />
+          <div>
+            <label class="btn btn-outline-primary mb-1" :for="`f-${f.key}`">
+              <i class="bi bi-image me-1" aria-hidden="true"></i>{{ values[f.key] ? "Đổi ảnh" : "Chọn ảnh" }}
+            </label>
+            <input :id="`f-${f.key}`" type="file" class="visually-hidden" accept="image/jpeg,image/png,image/webp,image/gif"
+              :aria-invalid="!!imageErrors[f.key]" @change="onImagePicked(f, $event)" />
+            <div v-if="isFile(values[f.key])" class="small text-muted text-truncate" style="max-width: 260px">{{ values[f.key].name }}</div>
+            <div v-if="imageErrors[f.key]" class="small text-danger">{{ imageErrors[f.key] }}</div>
+          </div>
+        </div>
+        <select v-else-if="f.type === 'select'" :id="`f-${f.key}`" v-model="values[f.key]" class="form-select" :required="f.required">
           <option value="">— Chọn {{ f.label.toLowerCase() }} —</option>
           <option v-for="o in optionsFor(f)" :key="o.value" :value="o.value">{{ o.label }}</option>
         </select>

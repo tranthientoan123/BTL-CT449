@@ -157,23 +157,32 @@ async function getById(req, res) {
     }
 }
 
+// POST / (multipart): thông tin sách + ảnh bìa bắt buộc (trường "anh").
+// Kiểm tra dữ liệu trước rồi mới lưu ảnh và cấp mã, để dữ liệu sai không để lại file rác hay làm nhảy mã sách.
 async function create(req, res) {
+    let savedPath = null;
     try {
+        if (!req.file) {
+            return res.status(400).json({ message: "Sách phải có ảnh bìa: hãy chọn một ảnh JPEG, PNG, WebP hoặc GIF" });
+        }
         const nhaXuatBan = await NhaXuatBan.findById(req.body.nhaXuatBanId);
         if (!nhaXuatBan) {
             return res.status(400).json({ message: "Mã nhà xuất bản không tồn tại" });
         }
 
-        const sach = new Sach({
-            ...pickBookFields(req.body),
-            maSach: await generateBusinessCode("sach", "S")
-        });
+        const sach = new Sach(pickBookFields(req.body));
+        await sach.validate({ pathsToSkip: ["maSach"] });
 
+        savedPath = await saveBookImage(req.file);
+        sach.anhBia = savedPath;
+        sach.maSach = await generateBusinessCode("sach", "S");
         const result = await sach.save();
 
         res.status(201).json(result);
 
     } catch (error) {
+        if (savedPath) await removeBookImages([savedPath]);
+        if (error instanceof UploadError) return res.status(400).json({ message: error.message });
         res.status(isClientError(error) ? 400 : 500).json({
             message: isClientError(error) ? "Dữ liệu sách không hợp lệ" : "Lỗi thêm sách",
             error: error.message
@@ -257,11 +266,13 @@ async function remove(req, res) {
     }
 }
 
-// Danh sách thể loại đang có, dùng cho bộ lọc và gợi ý khi nhập.
+// Danh sách thể loại của thư viện (dùng cho ô chọn khi thêm/sửa sách).
+// ?coSach=true: chỉ các thể loại đang có sách (dùng cho bộ lọc), giữ thứ tự của danh sách.
 async function getCategories(req, res) {
     try {
-        const values = await Sach.distinct("theLoai", { theLoai: { $nin: [null, ""] } });
-        res.json(values.sort((a, b) => a.localeCompare(b, "vi")));
+        if (req.query.coSach !== "true") return res.json(Sach.THE_LOAI);
+        const used = new Set(await Sach.distinct("theLoai", { theLoai: { $nin: [null, ""] } }));
+        res.json(Sach.THE_LOAI.filter(name => used.has(name)));
     } catch (error) {
         res.status(500).json({ message: "Không thể lấy danh sách thể loại", error: error.message });
     }
@@ -302,18 +313,6 @@ async function setCover(req, res) {
         if (savedPath) await removeBookImages([savedPath]);
         if (error instanceof UploadError) return res.status(400).json({ message: error.message });
         return res.status(500).json({ message: "Không thể lưu ảnh bìa", error: error.message });
-    }
-}
-
-async function removeCover(req, res) {
-    try {
-        const sach = await findBookOr404(req, res);
-        if (!sach) return;
-        await Sach.updateOne({ _id: req.params.id }, { $set: { anhBia: null } });
-        await removeBookImages([sach.anhBia]);
-        return res.json({ anhBia: null });
-    } catch (error) {
-        return res.status(500).json({ message: "Không thể xóa ảnh bìa", error: error.message });
     }
 }
 
@@ -385,7 +384,6 @@ module.exports = {
     update,
     remove,
     setCover,
-    removeCover,
     addExtraImages,
     removeExtraImage,
     pickBookFields

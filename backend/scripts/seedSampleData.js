@@ -21,6 +21,7 @@ const ThongBao = require("../models/ThongBao");
 const Counter = require("../models/Counter");
 const { normalizeEmail, normalizePhone } = require("../utils/auth");
 const { LATE_FEE_PER_DAY } = require("../controllers/muonSachController");
+const { placeholderCover } = require("./lib/placeholderCover");
 
 const DATA_DIR = path.join(__dirname, "../datatest");
 const LOAN_DAYS = 14;
@@ -120,6 +121,12 @@ async function seed() {
     const { headers, details } = buildLoans(readData("TheoDoiMuonSach.json"));
 
     await NhaXuatBan.insertMany(publishers);
+    // Sách bắt buộc có ảnh bìa: sách mẫu chưa có ảnh thì tạo một ảnh bìa màu.
+    // Nạp utils/upload sau khi đã đọc .env để dùng đúng UPLOAD_DIR.
+    const { saveBookImage } = require("../utils/upload");
+    for (const [index, book] of books.entries()) {
+        if (!book.anhBia) book.anhBia = await saveBookImage({ buffer: placeholderCover(index) });
+    }
     await Sach.insertMany(books);
     await DocGia.insertMany(readers);
     await NhanVien.insertMany(employees.map(({ password: _password, ...employee }) => employee));

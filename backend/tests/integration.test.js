@@ -25,6 +25,10 @@ const { runLoanReminders } = require("../utils/loanReminders");
 const BASE_URI = (process.env.MONGODB_TEST_URI || "mongodb://127.0.0.1:27017").replace(/\/$/, "");
 const DB_NAME = `QLTV_test_${Date.now()}_${process.pid}`;
 
+// Ảnh PNG tối thiểu (đúng chữ ký tệp) dùng làm ảnh bìa khi tạo sách.
+const SAMPLE_PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(32, 7)]);
+const SAMPLE_COVER = { bytes: SAMPLE_PNG, name: "bia.png", type: "image/png" };
+
 function dateOnly(offsetDays = 0) {
     const date = new Date();
     date.setDate(date.getDate() + offsetDays);
@@ -59,8 +63,9 @@ function createClient(baseUrl) {
         try { data = text ? JSON.parse(text) : null; } catch { data = text; }
         return { status: response.status, data };
     }
-    async function upload(method, urlPath, files) {
+    async function upload(method, urlPath, files, fields = {}) {
         const form = new FormData();
+        for (const [key, value] of Object.entries(fields)) form.append(key, String(value));
         for (const file of files) {
             form.append("anh", new Blob([file.bytes], { type: file.type }), file.name);
         }
@@ -135,17 +140,47 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
     await t.test("tạo nhà xuất bản và sách; dữ liệu sai trả 400", async () => {
         const nxb = await admin.post("/api/nha-xuat-ban", { tenNXB: "NXB Kiểm Thử" });
         assert.equal(nxb.status, 201);
-        const invalid = await admin.post("/api/sach", {
+        const booksDir = path.join(UPLOAD_DIR, "books");
+        const imageCount = () => (fs.existsSync(booksDir) ? fs.readdirSync(booksDir).length : 0);
+
+        // Ảnh bìa là bắt buộc: gửi JSON hoặc multipart không có ảnh đều bị từ chối.
+        const noCoverJson = await admin.post("/api/sach", {
+            tenSach: "Thiếu ảnh", donGia: 1000, soQuyen: 1, nhaXuatBanId: nxb.data._id
+        });
+        assert.equal(noCoverJson.status, 400);
+        assert.match(noCoverJson.data.message, /ảnh bìa/);
+        const noCoverForm = await admin.upload("POST", "/api/sach", [], {
+            tenSach: "Thiếu ảnh", donGia: 1000, soQuyen: 1, nhaXuatBanId: nxb.data._id
+        });
+        assert.equal(noCoverForm.status, 400);
+
+        // Dữ liệu sai: trả 400 và không để lại file ảnh.
+        const before = imageCount();
+        const invalid = await admin.upload("POST", "/api/sach", [SAMPLE_COVER], {
             tenSach: "Sai", donGia: -1, soQuyen: 1, nhaXuatBanId: nxb.data._id
         });
         assert.equal(invalid.status, 400);
-        bookA = (await admin.post("/api/sach", {
-            tenSach: "Lập trình Node", donGia: 50000, soQuyen: 1, nhaXuatBanId: nxb.data._id
-        })).data;
-        bookB = (await admin.post("/api/sach", {
+        const fakeCover = await admin.upload("POST", "/api/sach", [{ bytes: Buffer.from("khong phai anh"), name: "x.png", type: "image/png" }], {
+            tenSach: "Ảnh giả", donGia: 1000, soQuyen: 1, nhaXuatBanId: nxb.data._id
+        });
+        assert.equal(fakeCover.status, 400);
+        assert.equal(imageCount(), before, "dữ liệu sai không được để lại file ảnh");
+        const injected = await admin.upload("POST", "/api/sach", [SAMPLE_COVER], {
+            tenSach: "Chèn toán tử", donGia: 1000, soQuyen: 1, "nhaXuatBanId[$ne]": "x"
+        });
+        assert.equal(injected.status, 400);
+
+        const created = await admin.upload("POST", "/api/sach", [SAMPLE_COVER], {
+            tenSach: "Lập trình Node", donGia: 50000, soQuyen: 1, nhaXuatBanId: nxb.data._id, viTri: ""
+        });
+        assert.equal(created.status, 201);
+        assert.match(created.data.anhBia, /^\/uploads\/books\/.+\.png$/);
+        assert.ok(fs.existsSync(path.join(booksDir, path.basename(created.data.anhBia))));
+        bookA = created.data;
+        bookB = (await admin.upload("POST", "/api/sach", [SAMPLE_COVER], {
             tenSach: "Sách đã hết", donGia: 30000, soQuyen: 0, nhaXuatBanId: nxb.data._id
         })).data;
-        assert.ok(bookA._id && bookB._id);
+        assert.ok(bookA._id && bookB._id && bookA.maSach !== bookB.maSach);
 
         const nhanVien = await admin.post("/api/nhan-vien", {
             hoTenNV: "Nhân Viên A", email: "nv@test.local", password: "staff-password"
@@ -396,9 +431,12 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
         assert.equal(invalid.status, 400);
         const badIsbn = await admin.put(`/api/sach/${bookB._id}`, { isbn: "123" });
         assert.equal(badIsbn.status, 400);
+        // Thể loại phải nằm trong danh sách thể loại của thư viện
+        const badCategory = await admin.put(`/api/sach/${bookB._id}`, { theLoai: "Thể loại tự đặt" });
+        assert.equal(badCategory.status, 400);
 
         const updated = await admin.put(`/api/sach/${bookB._id}`, {
-            theLoai: "Văn học",
+            theLoai: "Văn học Việt Nam",
             isbn: "978-604-1-23456-7",
             moTa: "Tập truyện ngắn",
             ngonNgu: "Tiếng Việt",
@@ -414,8 +452,10 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
         assert.equal(cleared.data.viTri, null);
         assert.equal(cleared.data.soTrang, null);
 
-        assert.deepEqual((await reader1.get("/api/sach/the-loai")).data, ["Văn học"]);
-        assert.equal((await reader1.get("/api/sach?theLoai=Văn%20học&page=1")).data.total, 1);
+        const allCategories = (await reader1.get("/api/sach/the-loai")).data;
+        assert.ok(allCategories.length >= 20 && allCategories.includes("Văn học Việt Nam") && allCategories.includes("Khác"));
+        assert.deepEqual((await reader1.get("/api/sach/the-loai?coSach=true")).data, ["Văn học Việt Nam"]);
+        assert.equal((await reader1.get(`/api/sach?theLoai=${encodeURIComponent("Văn học Việt Nam")}&page=1`)).data.total, 1);
         assert.equal((await reader1.get("/api/sach?q=9786041234567&page=1")).data.total, 1);
     });
 
@@ -492,7 +532,8 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
         assert.equal((await staff2.del(`/api/nha-xuat-ban/${nxbId}`)).status, 403);
         assert.equal((await staff2.del(`/api/doc-gia/${reader1Id}`)).status, 403);
         assert.equal((await staff2.del(`/api/muon-sach/${loan2}`)).status, 403);
-        assert.equal((await staff2.del(`/api/sach/${bookA._id}/anh-bia`)).status, 403);
+        // Sách luôn phải có ảnh bìa: không có API xóa ảnh bìa (chỉ thay ảnh).
+        assert.equal((await admin.del(`/api/sach/${bookA._id}/anh-bia`)).status, 404);
         assert.equal((await staff2.put(`/api/doc-gia/${reader1Id}/trang-thai-tai-khoan`, { active: false })).status, 403);
         // Thủ thư vẫn được sửa
         assert.equal((await staff2.put(`/api/sach/${bookA._id}`, { viTri: "Kệ B" })).status, 200);

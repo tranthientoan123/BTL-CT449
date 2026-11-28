@@ -18,7 +18,7 @@ const props = defineProps({
   addLabel: { type: String, required: true },
   searchPlaceholder: { type: String, default: "Tìm kiếm…" },
   load: { type: Function, required: true }, // async () => array
-  columns: { type: Array, required: true }, // [{ label, value: item => text, class }]
+  columns: { type: Array, required: true }, // [{ label, value: item => text, class, slot? }] — slot: tên slot tự vẽ ô
   searchText: { type: Function, required: true }, // item => chuỗi để tìm
   fields: { type: [Array, Function], required: true }, // mảng hoặc (isEdit) => mảng
   options: { type: Object, default: () => ({}) },
@@ -121,7 +121,10 @@ async function confirmDelete() {
             </thead>
             <tbody>
               <tr v-for="item in filtered" :key="item._id">
-                <td v-for="c in columns" :key="c.label" :class="c.class">{{ c.value(item) }}</td>
+                <td v-for="c in columns" :key="c.label" :class="c.class">
+                  <slot v-if="c.slot" :name="c.slot" :item="item" />
+                  <template v-else>{{ c.value(item) }}</template>
+                </td>
                 <td class="text-end text-nowrap">
                   <button v-if="detailRows" type="button" class="btn btn-sm btn-outline-secondary me-1"
                     :aria-label="`Xem ${itemLabel(item)}`" title="Xem chi tiết" @click="viewing = item">
@@ -149,12 +152,20 @@ async function confirmDelete() {
       :initial="formInitial" :options="options" :submit="submitForm" @close="editing = null" @saved="onSaved" />
 
     <BaseModal v-if="viewing" :title="`Chi tiết ${itemName}`" @close="viewing = null">
-      <dl class="row mb-0">
-        <template v-for="r in detailRows(viewing)" :key="r.label">
-          <dt class="col-sm-5 text-muted fw-normal">{{ r.label }}</dt>
-          <dd class="col-sm-7">{{ r.value ?? "—" }}</dd>
-        </template>
-      </dl>
+      <div class="row g-4">
+        <!-- Phần hình bên trái (ví dụ ảnh bìa sách), nếu trang có truyền slot detail-aside -->
+        <div v-if="$slots['detail-aside']" class="col-sm-4 text-center">
+          <slot name="detail-aside" :item="viewing" />
+        </div>
+        <div class="col">
+          <dl class="row mb-0">
+            <template v-for="r in detailRows(viewing)" :key="r.label">
+              <dt class="col-sm-5 text-muted fw-normal">{{ r.label }}</dt>
+              <dd class="col-sm-7">{{ r.value ?? "—" }}</dd>
+            </template>
+          </dl>
+        </div>
+      </div>
     </BaseModal>
 
     <ConfirmDialog v-if="deleting" :title="`Xóa ${itemName}`" danger confirm-label="Xóa" :busy="deleteBusy" :error="deleteError"

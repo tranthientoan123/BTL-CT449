@@ -4,6 +4,7 @@ const router = express.Router();
 const sachController = require("../controllers/sachController");
 const { requireAuth, authorize } = require("../utils/auth");
 const { imageUpload, handleUpload } = require("../utils/upload");
+const { stripMongoOperators } = require("../utils/sanitize");
 const { MAX_ANH_PHU } = require("../models/Sach");
 
 const staffOnly = [requireAuth, authorize("admin", "nhanvien")];
@@ -14,13 +15,14 @@ router.get("/", sachController.getAll);
 router.get("/the-loai", sachController.getCategories);
 router.get("/:id", sachController.getById);
 
-router.post("/", ...staffOnly, sachController.create);
+// Thêm sách: multipart/form-data gồm các trường thông tin và ảnh bìa bắt buộc (trường "anh").
+// Body multipart do multer đọc sau bước làm sạch chung nên phải làm sạch lại.
+router.post("/", ...staffOnly, handleUpload(imageUpload.single("anh")), stripMongoOperators, sachController.create);
 router.put("/:id", ...staffOnly, sachController.update);
 router.delete("/:id", ...adminOnly, sachController.remove);
 
-// Ảnh sách (multipart/form-data, trường "anh").
+// Ảnh sách (multipart/form-data, trường "anh"). Sách luôn phải có ảnh bìa nên chỉ được thay, không được xóa.
 router.put("/:id/anh-bia", ...staffOnly, handleUpload(imageUpload.single("anh")), sachController.setCover);
-router.delete("/:id/anh-bia", ...adminOnly, sachController.removeCover);
 router.post("/:id/anh-phu", ...staffOnly, handleUpload(imageUpload.array("anh", MAX_ANH_PHU)), sachController.addExtraImages);
 router.delete("/:id/anh-phu/:tenTep", ...adminOnly, sachController.removeExtraImage);
 

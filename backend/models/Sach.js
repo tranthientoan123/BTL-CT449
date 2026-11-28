@@ -1,6 +1,16 @@
 const mongoose = require("mongoose");
 
 const HINH_THUC = ["Bìa mềm", "Bìa cứng", "Ebook", "Khác"];
+
+// Danh sách thể loại sách của thư viện (thứ tự hiển thị trong ô chọn và bộ lọc).
+const THE_LOAI = [
+    "Văn học Việt Nam", "Văn học nước ngoài", "Văn học kinh điển", "Thơ", "Tản văn – Tiểu luận",
+    "Trinh thám", "Kinh dị", "Khoa học viễn tưởng – Kỳ ảo", "Lãng mạn",
+    "Văn học thiếu nhi", "Truyện tranh thiếu nhi", "Manga – Comic", "Kiến thức thiếu nhi",
+    "Danh nhân – Tiểu sử", "Hồi ký – Tự truyện", "Lịch sử", "Triết học", "Tâm lý học", "Kỹ năng sống",
+    "Kinh tế – Kinh doanh", "Khoa học phổ thông", "Công nghệ thông tin", "Y học – Sức khỏe", "Nuôi dạy con",
+    "Tôn giáo – Tâm linh", "Văn hóa – Xã hội", "Nghệ thuật", "Ngoại ngữ", "Giáo trình – Tham khảo", "Khác"
+];
 const MAX_ANH_PHU = 5;
 
 const sachSchema = new mongoose.Schema({
@@ -48,10 +58,14 @@ const sachSchema = new mongoose.Schema({
         trim: true
     },
 
+    // Chỉ nhận một trong các thể loại của THE_LOAI (để trống nếu chưa phân loại).
     theLoai: {
         type: String,
         trim: true,
-        maxlength: [100, "Thể loại tối đa 100 ký tự"]
+        validate: {
+            validator: value => value == null || value === "" || THE_LOAI.includes(value),
+            message: "Thể loại không có trong danh sách thể loại của thư viện"
+        }
     },
 
     moTa: {
@@ -123,4 +137,5 @@ const sachSchema = new mongoose.Schema({
 
 module.exports = mongoose.model("Sach", sachSchema);
 module.exports.HINH_THUC = HINH_THUC;
+module.exports.THE_LOAI = THE_LOAI;
 module.exports.MAX_ANH_PHU = MAX_ANH_PHU;

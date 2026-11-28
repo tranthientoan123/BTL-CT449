@@ -7,11 +7,17 @@ export const nhaXuatBanFields = [
 ];
 
 export const sachFields = [
+  // Ảnh bìa bắt buộc: thêm sách phải chọn ảnh; khi sửa, chọn ảnh mới để thay.
+  {
+    key: "anhBia", label: "Ảnh bìa", type: "image", required: true, col: 12, previewTitleKey: "tenSach",
+    hint: "JPEG, PNG, WebP hoặc GIF, tối đa 2 MB. Nên dùng ảnh dọc (tỉ lệ 2:3)."
+  },
   { key: "tenSach", label: "Tên sách", required: true, col: 12 },
   { key: "nguonGocTacGia", label: "Tác giả / nguồn gốc" },
   // Gửi _id của nhà xuất bản theo đúng tên trường backend: nhaXuatBanId
   { key: "nhaXuatBanId", label: "Nhà xuất bản", type: "select", optionsKey: "nhaXuatBan", required: true },
-  { key: "theLoai", label: "Thể loại" },
+  // Chọn từ danh sách thể loại của thư viện (GET /api/sach/the-loai)
+  { key: "theLoai", label: "Thể loại", type: "select", optionsKey: "theLoai" },
   { key: "namXuatBan", label: "Năm xuất bản", type: "number", min: 0 },
   { key: "donGia", label: "Đơn giá (VND)", type: "number", min: 0, required: true },
   { key: "soQuyen", label: "Số quyển trong kho", type: "number", min: 0, step: 1, required: true },
@@ -47,10 +53,6 @@ export function nhanVienFields(isEdit) {
     { key: "soDienThoai", label: "Số điện thoại", type: "tel", hint: "Dùng để đăng nhập (cần email hoặc số điện thoại)" },
     { key: "email", label: "Email", type: "email" },
     { key: "diaChi", label: "Địa chỉ", col: 12 },
-    {
-      key: "vaiTro", label: "Vai trò", type: "select", required: true,
-      staticOptions: [{ value: "nhanvien", label: "Nhân viên" }, { value: "admin", label: "Quản trị viên" }]
-    },
     {
       key: "password", label: isEdit ? "Mật khẩu mới" : "Mật khẩu", type: "password", required: !isEdit,
       autocomplete: "new-password",

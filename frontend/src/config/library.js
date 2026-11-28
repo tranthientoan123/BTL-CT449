@@ -1,10 +1,10 @@
 // Thông tin thư viện hiển thị ở Trang chủ và trang Liên hệ. Sửa tại đây khi có thông tin thật.
 export const LIBRARY_INFO = {
-  name: "Thư Viện Xanh",
+  name: "Thư Viện",
   slogan: "Đọc nhiều hơn, hiểu sâu hơn",
   address: "Số 1, đường Sách, phường Ninh Kiều, TP. Cần Thơ",
   phone: "0292 3 000 000",
-  email: "lienhe@thuvienxanh.example",
+  email: "lienhe@thuvien.example",
   hours: [
     { days: "Thứ Hai – Thứ Sáu", time: "7:30 – 20:00" },
     { days: "Thứ Bảy", time: "8:00 – 17:00" },

@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import { auth } from "../stores/auth";
 import { pageSearch } from "../stores/pageSearch";
+import BookCover from "./BookCover.vue";
 import { docGiaService, muonSachService, sachService } from "../services/resources";
 import { fullName, normalizeText } from "../utils/format";
 
@@ -54,7 +55,7 @@ const groups = computed(() => {
     .filter(b => match(`${b.maSach} ${b.tenSach} ${b.nguonGocTacGia || ""} ${b.isbn || ""}`))
     .slice(0, MAX_PER_GROUP)
     .map(b => ({
-      key: `s-${b._id}`, icon: "bi-book", title: b.tenSach, sub: `${b.maSach} · ${b.nguonGocTacGia || "Chưa rõ tác giả"}`,
+      key: `s-${b._id}`, icon: "bi-book", cover: b.anhBia || null, isBook: true, title: b.tenSach, sub: `${b.maSach} · ${b.nguonGocTacGia || "Chưa rõ tác giả"}`,
       to: auth.isStaff ? { path: "/sach", query: { q: b.maSach } } : { path: "/tra-cuu", query: { q: b.tenSach } }
     }));
   if (books.length) result.push({ label: "Sách", items: books });
@@ -130,7 +131,8 @@ function onBlur() {
         <button v-for="item in group.items" :key="item.key" type="button" class="result-item" role="option"
           :class="{ active: flatItems[activeIndex]?.key === item.key }" :aria-selected="flatItems[activeIndex]?.key === item.key"
           @mousedown.prevent="go(item)">
-          <i class="bi" :class="item.icon" aria-hidden="true"></i>
+          <BookCover v-if="item.isBook" :src="item.cover" :title="item.title" size="xs" />
+          <i v-else class="bi" :class="item.icon" aria-hidden="true"></i>
           <span class="min-w-0">
             <span class="d-block fw-semibold text-truncate">{{ item.title }}</span>
             <span class="d-block small text-muted text-truncate">{{ item.sub }}</span>

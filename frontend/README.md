@@ -1,4 +1,4 @@
-# Frontend – Thư Viện Xanh
+# Frontend – Thư Viện
 
 Giao diện web cho hệ thống quản lý mượn sách, dùng chung một ứng dụng cho ba vai trò: **độc giả**, **thủ thư** và **quản trị viên**. Dữ liệu lấy từ backend trong thư mục `../backend` (Express + MongoDB).
 
@@ -49,7 +49,7 @@ src/
 ├── stores/               Trạng thái dùng chung: auth (đăng nhập), notifications (số chưa đọc), toast, pageSearch (ô tìm kiếm dùng chung)
 ├── config/               fields.js (cấu hình form thêm/sửa), library.js (thông tin thư viện, chủ đề liên hệ)
 ├── utils/                format.js (ngày, tiền, tìm kiếm không dấu), validators.js, loanStatus.js
-├── components/           Thành phần dùng lại: BaseModal, ConfirmDialog, CatalogPage, EntityForm, PageHeader, GlobalSearch, BarChart, StatusBadge, UserAvatar, LogoMark, SidebarArt...
+├── components/           Thành phần dùng lại: BaseModal, ConfirmDialog, CatalogPage, EntityForm, PageHeader, GlobalSearch, BarChart, BookCover (ảnh bìa sách), StatusBadge, UserAvatar, LogoMark, SidebarArt...
 └── views/                Mỗi file là một trang (xem bảng bên dưới)
 ```
 

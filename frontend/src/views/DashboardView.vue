@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import LoadState from "../components/LoadState.vue";
+import BookCover from "../components/BookCover.vue";
 import StatusBadge from "../components/StatusBadge.vue";
 import BarChart from "../components/BarChart.vue";
 import PickupDialog from "../components/PickupDialog.vue";
@@ -175,7 +176,7 @@ onBeforeUnmount(() => document.removeEventListener("click", closeMenu));
       </div>
 
       <section class="card">
-        <div class="card-body d-flex align-items-center pb-2">
+        <div class="card-body d-flex flex-wrap align-items-center gap-2 pb-2">
           <h2 class="section-title me-auto">Phiếu mượn gần đây</h2>
           <router-link to="/phieu-muon" class="fw-semibold text-decoration-none">Xem tất cả <i class="bi bi-arrow-right" aria-hidden="true"></i></router-link>
         </div>
@@ -192,7 +193,12 @@ onBeforeUnmount(() => document.removeEventListener("click", closeMenu));
                 <tr v-for="l in recent" :key="l._id">
                   <td class="loan-code">{{ l.maPhieu || "—" }}</td>
                   <td>{{ fullName(l.docGiaId) }}</td>
-                  <td>{{ l.sachId?.tenSach || "—" }}</td>
+                  <td>
+                    <div class="book-title-cell">
+                      <BookCover :src="l.sachId?.anhBia" :title="l.sachId?.tenSach || ''" size="xs" />
+                      <span class="text-truncate">{{ l.sachId?.tenSach || "—" }}</span>
+                    </div>
+                  </td>
                   <td class="text-nowrap">{{ formatDate(l.ngayMuon) }}</td>
                   <td><StatusBadge :status="loanStatus(l)" /></td>
                   <td>

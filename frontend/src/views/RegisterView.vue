@@ -60,7 +60,7 @@ async function onSubmit() {
       diaChi: form.diaChi.trim() || undefined,
       password: form.password
     });
-    notify("Đăng ký thành công. Chào mừng bạn đến với Thư Viện Xanh!");
+    notify("Đăng ký thành công. Chào mừng bạn đến với Thư Viện!");
     router.replace(homeRoute(account));
   } catch (e) {
     error.value = errorMessage(e, "Không thể đăng ký tài khoản");

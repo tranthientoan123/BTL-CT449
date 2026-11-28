@@ -163,7 +163,7 @@ async function getAll(req, res) {
         const details = await ChiTietMuon.find({
             phieuMuonId: { $in: headers.map(header => header._id) }
         })
-            .populate("sachId", "maSach tenSach")
+            .populate("sachId", "maSach tenSach anhBia")
             .populate("nhanVienId", "msnv hoTenNV chucVu")
             .sort({ createdAt: -1, _id: -1 })
             .lean();
@@ -189,7 +189,7 @@ async function getById(req, res) {
         }
 
         const detail = await ChiTietMuon.findById(req.params.id)
-            .populate("sachId", "maSach tenSach")
+            .populate("sachId", "maSach tenSach anhBia")
             .populate("nhanVienId", "msnv hoTenNV chucVu")
             .lean();
         if (!detail) {

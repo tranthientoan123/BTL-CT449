@@ -69,8 +69,22 @@ export const thongBaoService = {
   markAllRead: () => api.put("/thong-bao/da-doc-tat-ca").then(r => r.data)
 };
 
+// Gửi multipart (header riêng để axios không chuyển FormData thành JSON).
+const multipart = { headers: { "Content-Type": "multipart/form-data" } };
+function bookForm(data, cover) {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(data)) {
+    if (value !== undefined && value !== null) form.append(key, value);
+  }
+  if (cover) form.append("anh", cover);
+  return form;
+}
+
 export const sachService = {
   ...crud("/sach"),
+  // Thêm sách: thông tin + ảnh bìa bắt buộc trong cùng một request.
+  create: (data, cover) => api.post("/sach", bookForm(data, cover), multipart).then(r => r.data),
+  setCover: (id, cover) => api.put(`/sach/${id}/anh-bia`, bookForm({}, cover), multipart).then(r => r.data),
   categories: () => api.get("/sach/the-loai").then(r => r.data)
 };
 export const docGiaService = crud("/doc-gia");

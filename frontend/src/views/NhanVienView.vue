@@ -18,12 +18,12 @@ const columns = [
 // Không điền sẵn mật khẩu; backend cũng không trả trường này.
 const toForm = n => ({
   hoTenNV: n.hoTenNV, chucVu: n.chucVu || "", soDienThoai: n.soDienThoai || "",
-  email: n.email || "", diaChi: n.diaChi || "", vaiTro: n.vaiTro || "nhanvien", password: ""
+  email: n.email || "", diaChi: n.diaChi || "", password: ""
 });
+// Trang này chỉ quản lý chức vụ; không gửi vai trò nên tài khoản mới là thủ thư, tài khoản cũ giữ nguyên quyền.
 function save(v, item) {
   const data = {
-    hoTenNV: v.hoTenNV, chucVu: v.chucVu, soDienThoai: v.soDienThoai, email: v.email,
-    diaChi: v.diaChi, vaiTro: v.vaiTro || "nhanvien"
+    hoTenNV: v.hoTenNV, chucVu: v.chucVu, soDienThoai: v.soDienThoai, email: v.email, diaChi: v.diaChi
   };
   if (v.password) data.password = v.password;
   return item ? nhanVienService.update(item._id, data) : nhanVienService.create(data);
@@ -35,7 +35,6 @@ const detailRows = n => [
   { label: "Điện thoại", value: n.soDienThoai },
   { label: "Email", value: n.email },
   { label: "Địa chỉ", value: n.diaChi },
-  { label: "Vai trò", value: n.vaiTro === "admin" ? "Quản trị viên" : "Nhân viên" },
   { label: "Tài khoản", value: n.taiKhoanHoatDong ? "Đang hoạt động" : "Đã khóa" }
 ];
 

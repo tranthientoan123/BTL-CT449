@@ -5,6 +5,7 @@ import PageHeader from "../components/PageHeader.vue";
 import LoadState from "../components/LoadState.vue";
 import StatusBadge from "../components/StatusBadge.vue";
 import BaseModal from "../components/BaseModal.vue";
+import BookCover from "../components/BookCover.vue";
 import ConfirmDialog from "../components/ConfirmDialog.vue";
 import LoanCreateForm from "../components/LoanCreateForm.vue";
 import PickupDialog from "../components/PickupDialog.vue";
@@ -210,8 +211,13 @@ const phatLabel = { khongCo: "Không có", chuaThanhToan: "Chưa thanh toán", d
                   <div class="small text-muted">{{ l.docGiaId?.maDocGia }}</div>
                 </td>
                 <td>
-                  <div>{{ l.sachId?.tenSach || "—" }}</div>
-                  <div class="small text-muted">{{ l.sachId?.maSach }}</div>
+                  <div class="book-title-cell">
+                    <BookCover :src="l.sachId?.anhBia" :title="l.sachId?.tenSach || ''" size="xs" />
+                    <span class="min-w-0">
+                      <span class="d-block text-truncate">{{ l.sachId?.tenSach || "—" }}</span>
+                      <span class="d-block small text-muted">{{ l.sachId?.maSach }}</span>
+                    </span>
+                  </div>
                 </td>
                 <td>{{ l.nhanVienId?.hoTenNV || "—" }}</td>
                 <td>{{ formatDate(l.ngayMuon) }}</td>
@@ -280,6 +286,13 @@ const phatLabel = { khongCo: "Không có", chuaThanhToan: "Chưa thanh toán", d
       @confirm="confirmDelete" @cancel="deleting = null" />
 
     <BaseModal v-if="viewing" title="Chi tiết phiếu mượn" size="lg" @close="viewing = null">
+      <div class="d-flex gap-3 align-items-center mb-3 pb-3 border-bottom">
+        <BookCover :src="viewing.sachId?.anhBia" :title="viewing.sachId?.tenSach || ''" size="sm" />
+        <div>
+          <div class="fw-semibold">{{ viewing.sachId?.tenSach || "Sách đã bị xóa" }}</div>
+          <div class="small text-muted">{{ viewing.maPhieu || "" }} · {{ viewing.sachId?.maSach }}</div>
+        </div>
+      </div>
       <dl class="row mb-0">
         <dt class="col-sm-4 text-muted fw-normal">Trạng thái</dt><dd class="col-sm-8"><StatusBadge :status="loanStatus(viewing)" /></dd>
         <dt class="col-sm-4 text-muted fw-normal">Độc giả</dt><dd class="col-sm-8">{{ viewing.docGiaId?.maDocGia }} – {{ fullName(viewing.docGiaId) }}</dd>

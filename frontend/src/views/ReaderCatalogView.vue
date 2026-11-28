@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import PageHeader from "../components/PageHeader.vue";
 import LoadState from "../components/LoadState.vue";
 import BaseModal from "../components/BaseModal.vue";
+import BookCover from "../components/BookCover.vue";
 import { muonSachService, sachService } from "../services/resources";
 import { errorMessage } from "../services/api";
 import { notify } from "../stores/toast";
@@ -103,7 +104,13 @@ const gallery = computed(() => viewing.value ? [viewing.value.anhBia, ...(viewin
       <div class="card-body d-flex flex-wrap align-items-end gap-3">
         <div class="me-auto">
           <div class="fw-semibold"><i class="bi bi-basket me-1" aria-hidden="true"></i>Giỏ mượn: {{ cart.length }} cuốn</div>
-          <div class="small text-muted">{{ cart.length ? cart.map(b => b.tenSach).join(", ") : "Chọn “Thêm vào giỏ” ở các sách bên dưới." }}</div>
+          <div v-if="cart.length" class="d-flex flex-wrap gap-2 mt-1">
+            <span v-for="b in cart" :key="b._id" class="d-inline-flex align-items-center gap-2 small" :title="b.tenSach">
+              <BookCover :src="b.anhBia" :title="b.tenSach" size="xs" />
+              <span class="text-truncate" style="max-width: 160px">{{ b.tenSach }}</span>
+            </span>
+          </div>
+          <div v-else class="small text-muted">Chọn “Thêm vào giỏ” ở các sách bên dưới.</div>
         </div>
         <div>
           <label for="pickup" class="form-label small mb-1">Ngày hẹn nhận sách</label>
@@ -121,8 +128,7 @@ const gallery = computed(() => viewing.value ? [viewing.value.anhBia, ...(viewin
         <div v-for="b in filtered" :key="b._id" class="col-12 col-sm-6 col-lg-4 col-xxl-3">
           <article class="card h-100 book-card">
             <button type="button" class="book-cover-btn" :aria-label="`Xem chi tiết ${b.tenSach}`" @click="openBook(b)">
-              <img v-if="b.anhBia" :src="b.anhBia" :alt="`Bìa sách ${b.tenSach}`" loading="lazy" />
-              <span v-else class="book-cover-empty"><i class="bi bi-book" aria-hidden="true"></i></span>
+              <BookCover :src="b.anhBia" :title="b.tenSach" />
             </button>
             <div class="card-body d-flex flex-column">
               <div class="small text-muted">{{ b.theLoai || "Chưa phân loại" }}</div>
@@ -148,8 +154,10 @@ const gallery = computed(() => viewing.value ? [viewing.value.anhBia, ...(viewin
     <BaseModal v-if="viewing" :title="viewing.tenSach" size="lg" @close="viewing = null">
       <div class="row g-3">
         <div class="col-md-5">
-          <img v-if="activeImage" :src="activeImage" class="img-fluid rounded border" :alt="`Ảnh sách ${viewing.tenSach}`" />
-          <div v-else class="book-cover-empty rounded" style="height: 260px"><i class="bi bi-book" aria-hidden="true"></i></div>
+          <div class="text-center">
+            <img v-if="activeImage && activeImage !== viewing.anhBia" :src="activeImage" class="img-fluid rounded border" :alt="`Ảnh sách ${viewing.tenSach}`" />
+            <BookCover v-else :src="viewing.anhBia" :title="viewing.tenSach" size="md" />
+          </div>
           <div v-if="gallery.length > 1" class="d-flex flex-wrap gap-2 mt-2">
             <button v-for="img in gallery" :key="img" type="button" class="thumb-btn" :class="{ active: img === activeImage }"
               aria-label="Xem ảnh" @click="activeImage = img"><img :src="img" alt="" /></button>

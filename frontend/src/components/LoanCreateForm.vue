@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref } from "vue";
 import BaseModal from "./BaseModal.vue";
 import LoadState from "./LoadState.vue";
+import BookCover from "./BookCover.vue";
 import { auth } from "../stores/auth";
 import { docGiaService, muonSachService, nhanVienService, sachService } from "../services/resources";
 import { errorMessage } from "../services/api";
@@ -95,6 +96,7 @@ async function onSubmit() {
               <label v-for="s in filteredBooks" :key="s._id" class="d-flex align-items-center gap-2 px-3 py-2 border-bottom"
                 :class="{ 'text-muted': available(s) <= 0 }">
                 <input v-model="form.sachIds" class="form-check-input mt-0" type="checkbox" :value="s._id" :disabled="available(s) <= 0" />
+                <BookCover :src="s.anhBia" :title="s.tenSach" size="xs" />
                 <span class="me-auto">{{ s.maSach }} – {{ s.tenSach }}</span>
                 <span class="small text-nowrap" :class="available(s) > 0 ? 'text-success' : 'text-danger'">
                   {{ available(s) > 0 ? `Còn ${available(s)} quyển` : "Hết sách" }}
