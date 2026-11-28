@@ -125,6 +125,7 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
             password: "x"
         });
         assert.equal(injected.status, 401);
+        assert.equal((await admin.get("/api/sach/%E0%A4%A")).status, 400);
         const login = await admin.login("admin@test.local", "admin-password");
         assert.equal(login.status, 200);
     });

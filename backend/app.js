@@ -119,6 +119,13 @@ function createApp({ mongoUrl, sessionSecret, sessionStore }) {
         if (error.type === "entity.parse.failed") {
             return res.status(400).json({ message: "Dữ liệu JSON không hợp lệ" });
         }
+        // Lỗi phía client do Express/body-parser gắn sẵn mã 4xx (URL sai mã hóa, body quá lớn...).
+        const status = error.status || error.statusCode;
+        if (status >= 400 && status < 500) {
+            return res.status(status).json({
+                message: status === 413 ? "Dữ liệu gửi lên quá lớn" : "Yêu cầu không hợp lệ"
+            });
+        }
         console.error(error);
         return res.status(500).json({ message: "Lỗi máy chủ" });
     });
