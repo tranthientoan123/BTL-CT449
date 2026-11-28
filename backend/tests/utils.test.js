@@ -1,0 +1,85 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { createLoginLimiter } = require("../utils/rateLimit");
+const { removeOperatorKeys, escapeRegex } = require("../utils/sanitize");
+const { classifyDueDate } = require("../utils/loanReminders");
+const { validateReaderProfile } = require("../utils/readerProfile");
+const { getLoanStatus } = require("../controllers/muonSachController");
+
+test("login limiter blocks after 5 failures and unblocks after the window", () => {
+    let now = 0;
+    const limiter = createLoginLimiter({ maxAttempts: 5, windowMs: 1000, now: () => now });
+    for (let i = 0; i < 5; i += 1) {
+        assert.equal(limiter.retryAfter("ip", "User@Mail"), 0);
+        limiter.recordFailure("ip", "user@mail");
+    }
+    assert.ok(limiter.retryAfter("ip", "USER@mail") > 0);
+    assert.equal(limiter.retryAfter("other-ip", "user@mail"), 0);
+    now = 1000;
+    assert.equal(limiter.retryAfter("ip", "user@mail"), 0);
+});
+
+test("removeOperatorKeys strips Mongo operators at any depth", () => {
+    assert.deepEqual(
+        removeOperatorKeys({ email: { $gt: "" }, a: [{ "b.c": 1, d: 2 }], ok: "x" }),
+        { email: {}, a: [{ d: 2 }], ok: "x" }
+    );
+    assert.equal(escapeRegex("a.b*(c)"), "a\\.b\\*\\(c\\)");
+});
+
+test("classifyDueDate distinguishes overdue, due soon and not yet due", () => {
+    const now = new Date(2026, 10, 28, 15, 0);
+    assert.equal(classifyDueDate(new Date(2026, 10, 27), now), "quaHan");
+    assert.equal(classifyDueDate(new Date(2026, 10, 28), now), "sapDenHan");
+    assert.equal(classifyDueDate(new Date(2026, 10, 30), now), "sapDenHan");
+    assert.equal(classifyDueDate(new Date(2026, 11, 1), now), null);
+    assert.equal(classifyDueDate(null, now), null);
+});
+
+test("getLoanStatus follows request → approve → pickup → return", () => {
+    const today = new Date(2026, 10, 28);
+    assert.equal(getLoanStatus({ trangThaiDuyet: "choDuyet" }, today), "choDuyet");
+    assert.equal(getLoanStatus({ trangThaiDuyet: "tuChoi" }, today), "tuChoi");
+    assert.equal(getLoanStatus({ trangThaiDuyet: "daDuyet" }, today), "choNhanSach");
+    const onLoan = { trangThaiDuyet: "daDuyet", ngayNhan: new Date(2026, 10, 20) };
+    assert.equal(getLoanStatus({ ...onLoan, ngayHenTra: new Date(2026, 10, 28) }, today), "dangMuon");
+    assert.equal(getLoanStatus({ ...onLoan, ngayHenTra: new Date(2026, 10, 27) }, today), "quaHan");
+    assert.equal(getLoanStatus({ ...onLoan, ngayTra: new Date(2026, 10, 27) }, today), "daTra");
+});
+
+test("5xx responses hide error details only in production", t => {
+    const { hideServerErrorDetails } = require("../app");
+    t.mock.method(console, "error", () => {});
+    const previous = process.env.NODE_ENV;
+    t.after(() => { process.env.NODE_ENV = previous; });
+
+    function respond(statusCode, body) {
+        let sent;
+        const res = { statusCode, json: value => { sent = value; return value; } };
+        hideServerErrorDetails({ method: "GET", originalUrl: "/x" }, res, () => {});
+        res.json(body);
+        return sent;
+    }
+
+    process.env.NODE_ENV = "production";
+    assert.deepEqual(respond(500, { message: "Lỗi", error: "collection xyz" }), { message: "Lỗi" });
+    assert.deepEqual(respond(400, { message: "Sai", error: "chi tiết" }), { message: "Sai", error: "chi tiết" });
+    process.env.NODE_ENV = "development";
+    assert.deepEqual(respond(500, { message: "Lỗi", error: "x" }), { message: "Lỗi", error: "x" });
+});
+
+test("validateReaderProfile requires names and checks gender, email, phone, birth date", () => {
+    assert.ok(validateReaderProfile({ ten: "An" }).error);
+    assert.ok(validateReaderProfile({ hoLot: "Lê", ten: "An", phai: "male" }).error);
+    assert.ok(validateReaderProfile({ hoLot: "Lê", ten: "An", email: "sai" }).error);
+    assert.ok(validateReaderProfile({ hoLot: "Lê", ten: "An", dienThoai: "12" }).error);
+    assert.ok(validateReaderProfile({ hoLot: "Lê", ten: "An", ngaySinh: "2999-01-01" }).error);
+
+    const ok = validateReaderProfile({
+        hoLot: " Lê ", ten: "An", phai: "Nữ", email: "A@B.vn", dienThoai: "0900 000 001"
+    });
+    assert.equal(ok.error, undefined);
+    assert.equal(ok.values.hoLot, "Lê");
+    assert.equal(ok.email, "a@b.vn");
+    assert.equal(ok.soDienThoai, "0900000001");
+});

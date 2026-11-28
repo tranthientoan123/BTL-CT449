@@ -1,0 +1,403 @@
+// Kiểm thử tích hợp toàn bộ luồng nghiệp vụ qua HTTP trên một database MongoDB tạm.
+// Dùng MONGODB_TEST_URI nếu có; mặc định mongodb://127.0.0.1:27017. Tự bỏ qua khi không kết nối được.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+
+// Ảnh tải lên trong kiểm thử được ghi vào thư mục tạm, không đụng tới backend/uploads.
+const UPLOAD_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "qltv-upload-test-"));
+process.env.UPLOAD_DIR = UPLOAD_DIR;
+
+const session = require("express-session");
+const mongoose = require("mongoose");
+const bcrypt = require("bcryptjs");
+
+const createApp = require("../app");
+const TaiKhoan = require("../models/TaiKhoan");
+const ChiTietMuon = require("../models/ChiTietMuon");
+const ThongBao = require("../models/ThongBao");
+const { runLoanReminders } = require("../utils/loanReminders");
+
+const BASE_URI = (process.env.MONGODB_TEST_URI || "mongodb://127.0.0.1:27017").replace(/\/$/, "");
+const DB_NAME = `QLTV_test_${Date.now()}_${process.pid}`;
+
+function dateOnly(offsetDays = 0) {
+    const date = new Date();
+    date.setDate(date.getDate() + offsetDays);
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function localMidnight(offsetDays = 0) {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() + offsetDays);
+    return date;
+}
+
+// Client HTTP đơn giản có giữ cookie phiên.
+function createClient(baseUrl) {
+    let cookie = "";
+    async function request(method, path, body) {
+        const response = await fetch(`${baseUrl}${path}`, {
+            method,
+            headers: {
+                "Content-Type": "application/json",
+                ...(cookie ? { Cookie: cookie } : {})
+            },
+            body: body === undefined ? undefined : JSON.stringify(body)
+        });
+        const setCookie = response.headers.get("set-cookie");
+        if (setCookie) cookie = setCookie.split(";")[0];
+        const text = await response.text();
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+        return { status: response.status, data };
+    }
+    async function upload(method, path, files) {
+        const form = new FormData();
+        for (const file of files) {
+            form.append("anh", new Blob([file.bytes], { type: file.type }), file.name);
+        }
+        const response = await fetch(`${baseUrl}${path}`, {
+            method,
+            headers: cookie ? { Cookie: cookie } : {},
+            body: form
+        });
+        return { status: response.status, data: await response.json() };
+    }
+    return {
+        upload,
+        get: path => request("GET", path),
+        post: (path, body) => request("POST", path, body ?? {}),
+        put: (path, body) => request("PUT", path, body ?? {}),
+        del: (path, body) => request("DELETE", path, body),
+        login: (identifier, password) => request("POST", "/api/auth/login", { identifier, password })
+    };
+}
+
+test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 }, async t => {
+    try {
+        await mongoose.connect(`${BASE_URI}/${DB_NAME}`, { serverSelectionTimeoutMS: 2000 });
+    } catch {
+        t.skip("Không kết nối được MongoDB để chạy kiểm thử tích hợp");
+        return;
+    }
+    await ThongBao.init();
+
+    const app = createApp({
+        sessionSecret: "integration-test-secret-0123456789abcdef",
+        sessionStore: new session.MemoryStore()
+    });
+    const server = app.listen(0);
+    await new Promise(resolve => server.once("listening", resolve));
+    const baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+    t.after(async () => {
+        server.close();
+        await mongoose.connection.dropDatabase();
+        await mongoose.disconnect();
+        fs.rmSync(UPLOAD_DIR, { recursive: true, force: true });
+    });
+
+    await TaiKhoan.create({
+        email: "admin@test.local",
+        passwordHash: await bcrypt.hash("admin-password", 4),
+        vaiTro: "admin"
+    });
+
+    const admin = createClient(baseUrl);
+    const reader1 = createClient(baseUrl);
+    const reader2 = createClient(baseUrl);
+    let bookA;
+    let bookB;
+    let reader1Id;
+    let loan1;
+    let loan2;
+    let staffId;
+
+    await t.test("đăng nhập admin và chặn NoSQL injection", async () => {
+        const injected = await admin.post("/api/auth/login", {
+            identifier: { $gt: "" },
+            password: "x"
+        });
+        assert.equal(injected.status, 401);
+        const login = await admin.login("admin@test.local", "admin-password");
+        assert.equal(login.status, 200);
+    });
+
+    await t.test("tạo nhà xuất bản và sách; dữ liệu sai trả 400", async () => {
+        const nxb = await admin.post("/api/nha-xuat-ban", { tenNXB: "NXB Kiểm Thử" });
+        assert.equal(nxb.status, 201);
+        const invalid = await admin.post("/api/sach", {
+            tenSach: "Sai", donGia: -1, soQuyen: 1, nhaXuatBanId: nxb.data._id
+        });
+        assert.equal(invalid.status, 400);
+        bookA = (await admin.post("/api/sach", {
+            tenSach: "Lập trình Node", donGia: 50000, soQuyen: 1, nhaXuatBanId: nxb.data._id
+        })).data;
+        bookB = (await admin.post("/api/sach", {
+            tenSach: "Sách đã hết", donGia: 30000, soQuyen: 0, nhaXuatBanId: nxb.data._id
+        })).data;
+        assert.ok(bookA._id && bookB._id);
+
+        const nhanVien = await admin.post("/api/nhan-vien", {
+            hoTenNV: "Nhân Viên A", email: "nv@test.local", password: "staff-password"
+        });
+        assert.equal(nhanVien.status, 201);
+        staffId = nhanVien.data._id;
+    });
+
+    await t.test("đăng ký độc giả kiểm tra dữ liệu hồ sơ", async () => {
+        const invalid = await reader1.post("/api/auth/register", {
+            hoLot: "Nguyễn", ten: "An", email: "r1@test.local", password: "password1", phai: "male"
+        });
+        assert.equal(invalid.status, 400);
+        const ok1 = await reader1.post("/api/auth/register", {
+            hoLot: "Nguyễn", ten: "An", email: "r1@test.local", password: "password1", phai: "Nam"
+        });
+        assert.equal(ok1.status, 201);
+        const ok2 = await reader2.post("/api/auth/register", {
+            hoLot: "Trần", ten: "Bình", soDienThoai: "0900000002", password: "password2"
+        });
+        assert.equal(ok2.status, 201);
+        reader1Id = (await reader1.get("/api/auth/ho-so")).data.hoSo._id;
+    });
+
+    await t.test("tìm kiếm và phân trang sách", async () => {
+        const all = await reader1.get("/api/sach");
+        assert.ok(Array.isArray(all.data));
+        const page = await reader1.get("/api/sach?q=node&page=1&limit=5");
+        assert.equal(page.status, 200);
+        assert.equal(page.data.total, 1);
+        assert.equal(page.data.items[0].tenSach, "Lập trình Node");
+        assert.equal(page.data.items[0].soCoTheMuon, 1);
+        const inStock = await reader1.get("/api/sach?conSach=true&page=1");
+        assert.equal(inStock.data.total, 1);
+    });
+
+    await t.test("gửi yêu cầu: chặn sách hết và yêu cầu trùng", async () => {
+        const outOfStock = await reader1.post("/api/muon-sach", { sachIds: [bookB._id], ngayMuon: dateOnly() });
+        assert.equal(outOfStock.status, 409);
+        const created = await reader1.post("/api/muon-sach", { sachIds: [bookA._id], ngayMuon: dateOnly() });
+        assert.equal(created.status, 201);
+        loan1 = created.data._id;
+        const duplicate = await reader1.post("/api/muon-sach", { sachIds: [bookA._id], ngayMuon: dateOnly() });
+        assert.equal(duplicate.status, 409);
+        const other = await reader2.post("/api/muon-sach", { sachIds: [bookA._id], ngayMuon: dateOnly() });
+        assert.equal(other.status, 201);
+        loan2 = other.data._id;
+
+        const adminInbox = await admin.get("/api/thong-bao");
+        assert.ok(adminInbox.data.items.some(item => item.loai === "yeuCauMoi"));
+    });
+
+    await t.test("duyệt kiểm tra tồn kho", async () => {
+        assert.equal((await admin.put(`/api/muon-sach/${loan1}/duyet`)).status, 200);
+        const noStock = await admin.put(`/api/muon-sach/${loan2}/duyet`);
+        assert.equal(noStock.status, 409);
+        assert.equal(noStock.data.code, "OUT_OF_STOCK");
+        const book = await reader1.get(`/api/sach/${bookA._id}`);
+        assert.equal(book.data.soDatTruoc, 1);
+        assert.equal(book.data.soCoTheMuon, 0);
+    });
+
+    await t.test("nhận sách, gia hạn bị chặn khi có người chờ rồi gia hạn được", async () => {
+        const pickup = await admin.put(`/api/muon-sach/${loan1}/nhan`, {
+            ngayHenTra: dateOnly(7),
+            nhanVienId: staffId
+        });
+        assert.equal(pickup.status, 200);
+
+        const blocked = await reader1.put(`/api/muon-sach/${loan1}/gia-han`);
+        assert.equal(blocked.status, 409);
+
+        const rejected = await admin.put(`/api/muon-sach/${loan2}/tu-choi`, { lyDoTuChoi: "Hết sách" });
+        assert.equal(rejected.status, 200);
+        const reader2Inbox = await reader2.get("/api/thong-bao");
+        assert.ok(reader2Inbox.data.items.some(item => item.loai === "tuChoi" && item.noiDung.includes("Hết sách")));
+
+        const renewed = await reader1.put(`/api/muon-sach/${loan1}/gia-han`);
+        assert.equal(renewed.status, 200);
+        assert.equal(new Date(renewed.data.ngayHenTra).getTime(), localMidnight(21).getTime());
+
+        const loan = await reader1.get(`/api/muon-sach/${loan1}`);
+        assert.equal(loan.data.trangThai, "dangMuon");
+    });
+
+    await t.test("tác vụ nền nhắc quá hạn không gửi trùng", async () => {
+        await ChiTietMuon.updateOne({ _id: loan1 }, { $set: { ngayHenTra: localMidnight(-1) } });
+        const first = await runLoanReminders();
+        assert.equal(first.quaHan, 1);
+        const second = await runLoanReminders();
+        assert.equal(second.quaHan, 0);
+        const loan = await reader1.get(`/api/muon-sach/${loan1}`);
+        assert.equal(loan.data.trangThai, "quaHan");
+    });
+
+    await t.test("trả sách trễ tính phạt, thanh toán phạt", async () => {
+        const returned = await admin.put(`/api/muon-sach/${loan1}/tra`, { ngayTra: dateOnly(), tinhTrangSach: "tot" });
+        assert.equal(returned.status, 200);
+        assert.equal(returned.data.tongTienPhat, 10000);
+        assert.equal(returned.data.trangThaiPhat, "chuaThanhToan");
+
+        const readers = await admin.get("/api/doc-gia");
+        const r1 = readers.data.find(item => item._id === reader1Id);
+        assert.equal(r1.tienPhatChuaThanhToan, 10000);
+        assert.equal(r1.soSachDangMuon, 0);
+
+        assert.equal((await admin.del(`/api/muon-sach/${loan1}`)).status, 409);
+        assert.equal((await reader1.put(`/api/muon-sach/${loan1}/thanh-toan-phat`)).status, 403);
+        const paid = await admin.put(`/api/muon-sach/${loan1}/thanh-toan-phat`);
+        assert.equal(paid.status, 200);
+        assert.equal(paid.data.trangThaiPhat, "daThanhToan");
+        assert.equal((await admin.put(`/api/muon-sach/${loan1}/thanh-toan-phat`)).status, 409);
+    });
+
+    await t.test("thống kê dashboard", async () => {
+        assert.equal((await reader1.get("/api/thong-ke")).status, 403);
+        const stats = await admin.get("/api/thong-ke");
+        assert.equal(stats.status, 200);
+        assert.equal(stats.data.tongQuan.tongDauSach, 2);
+        assert.equal(stats.data.muonTra.daTra, 1);
+        assert.equal(stats.data.tienPhat.daThanhToan, 10000);
+        assert.equal(stats.data.topSach[0].tenSach, "Lập trình Node");
+        assert.equal(stats.data.theoThang.length, 6);
+        assert.equal(stats.data.hoatDongGanDay.traGanDay.length, 1);
+    });
+
+    await t.test("hồ sơ và đổi mật khẩu", async () => {
+        const updated = await reader1.put("/api/auth/ho-so", {
+            hoLot: "Nguyễn Văn", ten: "An", email: "r1@test.local", diaChi: "Cần Thơ", phai: "Nam"
+        });
+        assert.equal(updated.status, 200);
+        assert.equal(updated.data.hoSo.diaChi, "Cần Thơ");
+        assert.equal((await admin.put("/api/auth/ho-so", { hoLot: "A", ten: "B" })).status, 403);
+
+        assert.equal((await reader1.put("/api/auth/doi-mat-khau", { matKhauCu: "sai-mat-khau", matKhauMoi: "password-new" })).status, 400);
+        assert.equal((await reader1.put("/api/auth/doi-mat-khau", { matKhauCu: "password1", matKhauMoi: "password-new" })).status, 200);
+        assert.equal((await createClient(baseUrl).login("r1@test.local", "password1")).status, 401);
+        assert.equal((await createClient(baseUrl).login("r1@test.local", "password-new")).status, 200);
+    });
+
+    await t.test("khóa và mở khóa tài khoản độc giả", async () => {
+        const locked = await admin.put(`/api/doc-gia/${reader1Id}/trang-thai-tai-khoan`, { active: false });
+        assert.equal(locked.status, 200);
+        assert.equal((await reader1.get("/api/auth/me")).status, 401);
+        assert.equal((await reader1.login("r1@test.local", "password-new")).status, 403);
+
+        assert.equal((await admin.put(`/api/doc-gia/${reader1Id}/trang-thai-tai-khoan`, { active: true })).status, 200);
+        assert.equal((await reader1.login("r1@test.local", "password-new")).status, 200);
+    });
+
+    await t.test("khóa tài khoản nhân viên", async () => {
+        assert.equal((await createClient(baseUrl).login("nv@test.local", "staff-password")).status, 200);
+        assert.equal((await admin.put(`/api/nhan-vien/${staffId}/trang-thai-tai-khoan`, { active: false })).status, 200);
+        assert.equal((await createClient(baseUrl).login("nv@test.local", "staff-password")).status, 403);
+    });
+
+    await t.test("thông báo: đọc, đánh dấu đã đọc, gửi theo nhóm", async () => {
+        const inbox = await reader1.get("/api/thong-bao");
+        assert.ok(inbox.data.chuaDoc > 0);
+        const kinds = new Set(inbox.data.items.map(item => item.loai));
+        for (const kind of ["yeuCauMoi", "daDuyet", "daNhanSach", "giaHan", "quaHan", "traSach", "thanhToanPhat", "taiKhoan"]) {
+            assert.ok(kinds.has(kind), `thiếu thông báo loại ${kind}`);
+        }
+        await reader1.put("/api/thong-bao/da-doc-tat-ca");
+        assert.equal((await reader1.get("/api/thong-bao")).data.chuaDoc, 0);
+
+        assert.equal((await reader1.post("/api/thong-bao", { nhom: "docgia", tieuDe: "x", noiDung: "y" })).status, 403);
+        const sent = await admin.post("/api/thong-bao", { nhom: "docgia", tieuDe: "Nghỉ lễ", noiDung: "Thư viện nghỉ ngày 1/1" });
+        assert.equal(sent.status, 201);
+        assert.equal(sent.data.soLuong, 2);
+    });
+
+    await t.test("thông tin mở rộng của sách: thể loại, ISBN, mô tả...", async () => {
+        const invalid = await admin.put(`/api/sach/${bookB._id}`, { hinhThuc: "Giấy cuộn" });
+        assert.equal(invalid.status, 400);
+        const badIsbn = await admin.put(`/api/sach/${bookB._id}`, { isbn: "123" });
+        assert.equal(badIsbn.status, 400);
+
+        const updated = await admin.put(`/api/sach/${bookB._id}`, {
+            theLoai: "Văn học",
+            isbn: "978-604-1-23456-7",
+            moTa: "Tập truyện ngắn",
+            ngonNgu: "Tiếng Việt",
+            soTrang: 188,
+            hinhThuc: "Bìa mềm",
+            viTri: "Tầng 1, Kệ A"
+        });
+        assert.equal(updated.status, 200);
+        assert.equal(updated.data.isbn, "9786041234567");
+        assert.equal(updated.data.tenSach, "Sách đã hết", "cập nhật một phần không được xóa trường khác");
+
+        const cleared = await admin.put(`/api/sach/${bookB._id}`, { viTri: "", soTrang: null });
+        assert.equal(cleared.data.viTri, null);
+        assert.equal(cleared.data.soTrang, null);
+
+        assert.deepEqual((await reader1.get("/api/sach/the-loai")).data, ["Văn học"]);
+        assert.equal((await reader1.get("/api/sach?theLoai=Văn%20học&page=1")).data.total, 1);
+        assert.equal((await reader1.get("/api/sach?q=9786041234567&page=1")).data.total, 1);
+    });
+
+    await t.test("ảnh bìa và ảnh phụ: kiểm tra nội dung, thay thế, giới hạn, dọn file", async () => {
+        const png = Buffer.concat([
+            Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+            Buffer.alloc(32, 1)
+        ]);
+        const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(32, 2)]);
+        const image = (bytes, name) => ({ bytes, name, type: bytes === png ? "image/png" : "image/jpeg" });
+        const fileOnDisk = publicPath => path.join(UPLOAD_DIR, "books", path.basename(publicPath));
+        const coverPath = `/api/sach/${bookB._id}/anh-bia`;
+
+        assert.equal((await reader1.upload("PUT", coverPath, [image(png, "a.png")])).status, 403);
+        const fake = await admin.upload("PUT", coverPath, [{ bytes: Buffer.from("<script>alert(1)</script>"), name: "x.png", type: "image/png" }]);
+        assert.equal(fake.status, 400);
+
+        const first = await admin.upload("PUT", coverPath, [image(png, "bia.png")]);
+        assert.equal(first.status, 200);
+        assert.match(first.data.anhBia, /^\/uploads\/books\/.+\.png$/);
+        assert.ok(fs.existsSync(fileOnDisk(first.data.anhBia)));
+
+        const served = await fetch(`http://127.0.0.1:${server.address().port}${first.data.anhBia}`);
+        assert.equal(served.status, 200);
+        assert.equal(served.headers.get("x-content-type-options"), "nosniff");
+
+        const second = await admin.upload("PUT", coverPath, [image(jpg, "bia2.jpg")]);
+        assert.equal(second.status, 200);
+        assert.ok(!fs.existsSync(fileOnDisk(first.data.anhBia)), "ảnh bìa cũ phải bị xóa");
+
+        const extraPath = `/api/sach/${bookB._id}/anh-phu`;
+        const extras = await admin.upload("POST", extraPath, [image(png, "1.png"), image(jpg, "2.jpg")]);
+        assert.equal(extras.status, 201);
+        assert.equal(extras.data.anhPhu.length, 2);
+        const tooMany = await admin.upload("POST", extraPath, [1, 2, 3, 4].map(i => image(png, `${i}.png`)));
+        assert.equal(tooMany.status, 400);
+
+        const removedName = path.basename(extras.data.anhPhu[0]);
+        const afterRemove = await admin.del(`${extraPath}/${removedName}`);
+        assert.equal(afterRemove.status, 200);
+        assert.equal(afterRemove.data.anhPhu.length, 1);
+        assert.ok(!fs.existsSync(fileOnDisk(extras.data.anhPhu[0])));
+        assert.equal((await admin.del(`${extraPath}/..%2F..%2Fapp.js`)).status, 400);
+
+        const book = (await reader1.get(`/api/sach/${bookB._id}`)).data;
+        assert.equal(book.anhBia, second.data.anhBia);
+        assert.equal(book.anhPhu.length, 1);
+
+        assert.equal((await admin.del(`/api/sach/${bookB._id}`)).status, 200);
+        assert.ok(!fs.existsSync(fileOnDisk(second.data.anhBia)), "xóa sách phải xóa ảnh");
+        assert.ok(!fs.existsSync(fileOnDisk(book.anhPhu[0])));
+    });
+
+    await t.test("giới hạn 5 lần đăng nhập sai", async () => {
+        const attacker = createClient(baseUrl);
+        for (let i = 0; i < 5; i += 1) {
+            assert.equal((await attacker.login("0900000002", "wrong-password")).status, 401);
+        }
+        assert.equal((await attacker.login("0900000002", "password2")).status, 429);
+    });
+});

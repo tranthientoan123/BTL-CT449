@@ -1,0 +1,172 @@
+[
+  {
+    "_id": {
+      "$oid": "76c382ca18534dae83542e58"
+    },
+    "docGiaId": {
+      "$oid": "e469bfa9e0104bfa98172d17"
+    },
+    "sachId": "6a29fe4b93b6484f95992e57",
+    "ngayMuon": {
+      "$date": "2026-11-01T00:00:00.000Z"
+    },
+    "ngayTra": {
+      "$date": "2026-11-05T00:00:00.000Z"
+    },
+    "nhanVienId": {
+      "$oid": "06cfee31b27d4248a93d12f7"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "dbf91b9435a94122a6080b4f"
+    },
+    "docGiaId": {
+      "$oid": "a1eded46500642c2a6f8ba06"
+    },
+    "sachId": "d95a25666f0b4b54a729cb7c",
+    "ngayMuon": {
+      "$date": "2026-11-03T00:00:00.000Z"
+    },
+    "ngayTra": null,
+    "nhanVienId": {
+      "$oid": "a5b0fe3f08894212858d61f9"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "909f7579a9134e8fb76fbcfe"
+    },
+    "docGiaId": {
+      "$oid": "ef7edeab0bc6425f9c296575"
+    },
+    "sachId": "fad839e1da094361b780f0f1",
+    "ngayMuon": {
+      "$date": "2026-11-05T00:00:00.000Z"
+    },
+    "ngayTra": {
+      "$date": "2026-11-09T00:00:00.000Z"
+    },
+    "nhanVienId": {
+      "$oid": "a64163cffb254aeeba9930dc"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "af29e23a58754457a81260a7"
+    },
+    "docGiaId": {
+      "$oid": "177e9fdd82eb4d0ea922cd01"
+    },
+    "sachId": "681d13dc3b804055b6d95155",
+    "ngayMuon": {
+      "$date": "2026-11-07T00:00:00.000Z"
+    },
+    "ngayTra": null,
+    "nhanVienId": {
+      "$oid": "8d12c43f94e34da98962bfa4"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "9a9b570d91584fd8be08b291"
+    },
+    "docGiaId": {
+      "$oid": "4001cf13fb8f40f7a786d71d"
+    },
+    "sachId": "bc42b3b8d5f14f2ca2a83946",
+    "ngayMuon": {
+      "$date": "2026-11-09T00:00:00.000Z"
+    },
+    "ngayTra": {
+      "$date": "2026-11-13T00:00:00.000Z"
+    },
+    "nhanVienId": {
+      "$oid": "9f8b9b392a4d4456812619ff"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "ea1b23e7d259401d81ed6ac7"
+    },
+    "docGiaId": {
+      "$oid": "3cdde668c6c74ac8b2430882"
+    },
+    "sachId": "7492eadaf84249a992907737",
+    "ngayMuon": {
+      "$date": "2026-11-11T00:00:00.000Z"
+    },
+    "ngayTra": null,
+    "nhanVienId": {
+      "$oid": "6bd5946de5e94f3e88110031"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "84ba4474dc1e4d788a3abaea"
+    },
+    "docGiaId": {
+      "$oid": "dd8e340cb182428ea928a946"
+    },
+    "sachId": "7517865aef6a4623bf6aa114",
+    "ngayMuon": {
+      "$date": "2026-11-13T00:00:00.000Z"
+    },
+    "ngayTra": {
+      "$date": "2026-11-17T00:00:00.000Z"
+    },
+    "nhanVienId": {
+      "$oid": "4d737d12317b4e07bde470a3"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "e7f32cc09c094ccdac4bfbfd"
+    },
+    "docGiaId": {
+      "$oid": "00985687bb5f4048acf20cd0"
+    },
+    "sachId": "7ddbe9cab4fd442d8c40cc8c",
+    "ngayMuon": {
+      "$date": "2026-11-15T00:00:00.000Z"
+    },
+    "ngayTra": null,
+    "nhanVienId": {
+      "$oid": "2975a3320ba548d7a15f626a"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "1c1cb8e64cd2420aac1a2836"
+    },
+    "docGiaId": {
+      "$oid": "58d0b0f655c24cfdbbf33471"
+    },
+    "sachId": "c2e35a834a204360a956d403",
+    "ngayMuon": {
+      "$date": "2026-11-17T00:00:00.000Z"
+    },
+    "ngayTra": {
+      "$date": "2026-11-21T00:00:00.000Z"
+    },
+    "nhanVienId": {
+      "$oid": "2bac23409b5e48a78e24e0d6"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "1debeab9ae4c42308e98db2b"
+    },
+    "docGiaId": {
+      "$oid": "131175b025ce47468a1bbf51"
+    },
+    "sachId": "3ebbc169c9cd433daeb77a71",
+    "ngayMuon": {
+      "$date": "2026-11-19T00:00:00.000Z"
+    },
+    "ngayTra": null,
+    "nhanVienId": {
+      "$oid": "4c14ef9a7a064d61ad9d0601"
+    }
+  }
+]

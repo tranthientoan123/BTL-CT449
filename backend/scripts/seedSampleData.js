@@ -1,0 +1,192 @@
+const { loadEnv, mongoUri } = require("../utils/env");
+loadEnv();
+
+// Nạp dữ liệu mẫu từ thư mục datatest vào database theo mô hình hiện tại.
+//   npm run seed              -> chỉ nạp khi database chưa có dữ liệu nghiệp vụ
+//   npm run seed -- --reset   -> xóa dữ liệu nghiệp vụ cũ (giữ tài khoản admin) rồi nạp lại
+// Biến SEED_DEMO_PASSWORD (tùy chọn): mật khẩu chung để tạo tài khoản demo cho độc giả/nhân viên mẫu.
+const fs = require("fs");
+const path = require("path");
+const mongoose = require("mongoose");
+const bcrypt = require("bcryptjs");
+
+const NhaXuatBan = require("../models/NhaXuatBan");
+const Sach = require("../models/Sach");
+const DocGia = require("../models/DocGia");
+const NhanVien = require("../models/NhanVien");
+const TaiKhoan = require("../models/TaiKhoan");
+const PhieuMuon = require("../models/PhieuMuon");
+const ChiTietMuon = require("../models/ChiTietMuon");
+const ThongBao = require("../models/ThongBao");
+const Counter = require("../models/Counter");
+const { normalizeEmail, normalizePhone } = require("../utils/auth");
+const { LATE_FEE_PER_DAY } = require("../controllers/muonSachController");
+
+const DATA_DIR = path.join(__dirname, "../datatest");
+const LOAN_DAYS = 14;
+const reset = process.argv.includes("--reset");
+const { EJSON } = mongoose.mongo.BSON;
+
+function readData(fileName) {
+    return EJSON.parse(fs.readFileSync(path.join(DATA_DIR, fileName), "utf8"));
+}
+
+function addDays(date, days) {
+    const result = new Date(date);
+    result.setUTCDate(result.getUTCDate() + days);
+    return result;
+}
+
+function daysBetween(from, to) {
+    return Math.floor((to - from) / (24 * 60 * 60 * 1000));
+}
+
+function maxSequence(codes, prefix) {
+    return codes.reduce((max, code) => {
+        const value = Number.parseInt(String(code || "").slice(prefix.length), 10);
+        return Number.isFinite(value) ? Math.max(max, value) : max;
+    }, 0);
+}
+
+async function clearBusinessData() {
+    await Promise.all([
+        ChiTietMuon.deleteMany({}),
+        PhieuMuon.deleteMany({}),
+        ThongBao.deleteMany({}),
+        Sach.deleteMany({}),
+        NhaXuatBan.deleteMany({}),
+        DocGia.deleteMany({}),
+        NhanVien.deleteMany({}),
+        // Giữ lại tài khoản admin không gắn hồ sơ (tạo bằng bootstrap:admin).
+        TaiKhoan.deleteMany({ $or: [{ docGiaId: { $ne: null } }, { nhanVienId: { $ne: null } }] })
+    ]);
+}
+
+function buildLoans(legacyLoans) {
+    const headers = [];
+    const details = [];
+    for (const loan of legacyLoans) {
+        const sachId = new mongoose.Types.ObjectId(String(loan.sachId));
+        const ngayHenTra = addDays(loan.ngayMuon, LOAN_DAYS);
+        const soNgayTre = loan.ngayTra ? Math.max(0, daysBetween(ngayHenTra, loan.ngayTra)) : 0;
+        const tienPhatTre = soNgayTre * LATE_FEE_PER_DAY;
+
+        headers.push({
+            _id: loan._id,
+            docGiaId: loan.docGiaId,
+            nguonDuLieu: "legacy",
+            legacyMuonSachId: loan._id
+        });
+        details.push({
+            _id: loan._id,
+            phieuMuonId: loan._id,
+            sachId,
+            nhanVienId: loan.nhanVienId || null,
+            ngayMuon: loan.ngayMuon,
+            ngayNhan: loan.ngayMuon,
+            ngayHenTra,
+            ngayTra: loan.ngayTra || null,
+            tinhTrangSach: loan.ngayTra ? "tot" : null,
+            tienPhatTre,
+            tienPhatHuHai: 0,
+            tongTienPhat: tienPhatTre,
+            trangThaiPhat: tienPhatTre > 0 ? "chuaThanhToan" : "khongCo",
+            trangThaiDuyet: "daDuyet",
+            soLanGiaHan: 0,
+            legacyMuonSachId: loan._id
+        });
+    }
+    return { headers, details };
+}
+
+async function seed() {
+    await mongoose.connect(mongoUri());
+
+    const existing = await Promise.all([Sach, DocGia, NhanVien, NhaXuatBan, ChiTietMuon]
+        .map(model => model.estimatedDocumentCount()));
+    if (existing.some(count => count > 0)) {
+        if (!reset) {
+            throw new Error("Database đã có dữ liệu. Chạy lại với --reset để xóa dữ liệu nghiệp vụ và nạp dữ liệu mẫu.");
+        }
+        await clearBusinessData();
+        console.log("Đã xóa dữ liệu nghiệp vụ cũ (giữ tài khoản admin).");
+    }
+
+    const publishers = readData("NhaXuatBan.json");
+    const books = readData("Sach.json");
+    const readers = readData("DocGia.json");
+    const employees = readData("NhanVien.json");
+    const { headers, details } = buildLoans(readData("TheoDoiMuonSach.json"));
+
+    await NhaXuatBan.insertMany(publishers);
+    await Sach.insertMany(books);
+    await DocGia.insertMany(readers);
+    await NhanVien.insertMany(employees.map(({ password, ...employee }) => employee));
+    await PhieuMuon.insertMany(headers);
+    await ChiTietMuon.insertMany(details);
+
+    const demoPassword = process.env.SEED_DEMO_PASSWORD;
+    if (demoPassword && demoPassword.length < 8) {
+        throw new Error("SEED_DEMO_PASSWORD phải có ít nhất 8 ký tự");
+    }
+    const demoHash = demoPassword ? await bcrypt.hash(demoPassword, 12) : null;
+
+    const accounts = employees
+        .filter(employee => (normalizeEmail(employee.email) || normalizePhone(employee.soDienThoai)) &&
+            (demoHash || employee.password))
+        .map(employee => ({
+            email: normalizeEmail(employee.email) || undefined,
+            soDienThoai: normalizePhone(employee.soDienThoai) || undefined,
+            passwordHash: demoHash || employee.password,
+            vaiTro: "nhanvien",
+            nhanVienId: employee._id
+        }));
+    if (demoHash) {
+        accounts.push(...readers
+            .filter(reader => normalizeEmail(reader.email) || normalizePhone(reader.dienThoai))
+            .map(reader => ({
+                email: normalizeEmail(reader.email) || undefined,
+                soDienThoai: normalizePhone(reader.dienThoai) || undefined,
+                passwordHash: demoHash,
+                vaiTro: "docgia",
+                docGiaId: reader._id
+            })));
+    }
+    await TaiKhoan.insertMany(accounts);
+
+    // Đặt bộ đếm mã nghiệp vụ để mã mới không trùng với dữ liệu mẫu.
+    const counters = [
+        ["docGia", "DG", readers.map(item => item.maDocGia)],
+        ["nhanVien", "NV", employees.map(item => item.msnv)],
+        ["sach", "S", books.map(item => item.maSach)],
+        ["nhaXuatBan", "NXB", publishers.map(item => item.maNXB)]
+    ];
+    for (const [name, prefix, codes] of counters) {
+        await Counter.updateOne(
+            { _id: name },
+            { $max: { seq: maxSequence(codes, prefix) } },
+            { upsert: true }
+        );
+    }
+
+    for (const model of [Sach, DocGia, NhanVien, NhaXuatBan, TaiKhoan, PhieuMuon, ChiTietMuon, ThongBao]) {
+        await model.createIndexes();
+    }
+
+    console.log(JSON.stringify({
+        nhaXuatBan: publishers.length,
+        sach: books.length,
+        docGia: readers.length,
+        nhanVien: employees.length,
+        phieuMuon: headers.length,
+        taiKhoan: accounts.length,
+        taiKhoanDocGia: demoHash ? "đã tạo (mật khẩu SEED_DEMO_PASSWORD)" : "không tạo (chưa đặt SEED_DEMO_PASSWORD)"
+    }, null, 2));
+}
+
+seed()
+    .catch(error => {
+        console.error("Không thể nạp dữ liệu mẫu:", error.message);
+        process.exitCode = 1;
+    })
+    .finally(() => mongoose.disconnect());

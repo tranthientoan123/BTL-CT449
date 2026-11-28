@@ -1,0 +1,155 @@
+const Sach = require("../models/Sach");
+const DocGia = require("../models/DocGia");
+const NhanVien = require("../models/NhanVien");
+const ChiTietMuon = require("../models/ChiTietMuon");
+const PhieuMuon = require("../models/PhieuMuon");
+
+const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Ho_Chi_Minh";
+const MONTHS = 6;
+
+function startOfToday() {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return today;
+}
+
+function monthKeys(now = new Date(), months = MONTHS) {
+    const keys = [];
+    for (let offset = months - 1; offset >= 0; offset -= 1) {
+        const month = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+        keys.push(`${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`);
+    }
+    return keys;
+}
+
+async function countByMonth(field, from) {
+    const rows = await ChiTietMuon.aggregate([
+        { $match: { [field]: { $ne: null, $gte: from } } },
+        {
+            $group: {
+                _id: { $dateToString: { format: "%Y-%m", date: `$${field}`, timezone: TIME_ZONE } },
+                count: { $sum: 1 }
+            }
+        }
+    ]);
+    return new Map(rows.map(row => [row._id, row.count]));
+}
+
+async function recentLoans(field) {
+    const details = await ChiTietMuon.find({ [field]: { $ne: null } })
+        .sort({ [field]: -1, _id: -1 })
+        .limit(5)
+        .populate("sachId", "maSach tenSach")
+        .lean();
+    const headers = await PhieuMuon.find({ _id: { $in: details.map(detail => detail.phieuMuonId) } })
+        .populate("docGiaId", "maDocGia hoLot ten")
+        .lean();
+    const readerByHeader = new Map(headers.map(header => [String(header._id), header.docGiaId]));
+    return details.map(detail => ({
+        _id: detail._id,
+        sach: detail.sachId,
+        docGia: readerByHeader.get(String(detail.phieuMuonId)) || null,
+        ngay: detail[field]
+    }));
+}
+
+// Số liệu tổng hợp cho dashboard quản trị.
+async function getOverview(req, res) {
+    try {
+        const today = startOfToday();
+        const keys = monthKeys();
+        const [firstYear, firstMonth] = keys[0].split("-").map(Number);
+        const from = new Date(firstYear, firstMonth - 1, 1);
+
+        const [
+            tongDauSach,
+            khoSach,
+            soDocGia,
+            soNhanVien,
+            choDuyet,
+            choNhanSach,
+            dangMuon,
+            quaHan,
+            daTra,
+            tienPhat,
+            yeuCauTheoThang,
+            muonTheoThang,
+            traTheoThang,
+            topSach,
+            docGiaMoi,
+            muonGanDay,
+            traGanDay
+        ] = await Promise.all([
+            Sach.countDocuments(),
+            Sach.aggregate([{ $group: { _id: null, soQuyen: { $sum: "$soQuyen" } } }]),
+            DocGia.countDocuments(),
+            NhanVien.countDocuments(),
+            ChiTietMuon.countDocuments({ trangThaiDuyet: "choDuyet", ngayTra: null }),
+            ChiTietMuon.countDocuments({ trangThaiDuyet: "daDuyet", ngayNhan: null, ngayTra: null }),
+            ChiTietMuon.countDocuments({ ngayNhan: { $ne: null }, ngayTra: null }),
+            ChiTietMuon.countDocuments({ ngayNhan: { $ne: null }, ngayTra: null, ngayHenTra: { $lt: today } }),
+            ChiTietMuon.countDocuments({ ngayTra: { $ne: null } }),
+            ChiTietMuon.aggregate([
+                { $match: { trangThaiPhat: { $in: ["chuaThanhToan", "daThanhToan"] } } },
+                { $group: { _id: "$trangThaiPhat", tong: { $sum: "$tongTienPhat" } } }
+            ]),
+            countByMonth("createdAt", from),
+            countByMonth("ngayNhan", from),
+            countByMonth("ngayTra", from),
+            ChiTietMuon.aggregate([
+                { $match: { ngayNhan: { $ne: null } } },
+                { $group: { _id: "$sachId", luotMuon: { $sum: 1 } } },
+                { $sort: { luotMuon: -1, _id: 1 } },
+                { $limit: 10 },
+                { $lookup: { from: Sach.collection.name, localField: "_id", foreignField: "_id", as: "sach" } },
+                { $unwind: { path: "$sach", preserveNullAndEmptyArrays: true } },
+                {
+                    $project: {
+                        _id: 0,
+                        sachId: "$_id",
+                        luotMuon: 1,
+                        maSach: "$sach.maSach",
+                        tenSach: "$sach.tenSach"
+                    }
+                }
+            ]),
+            DocGia.find().sort({ _id: -1 }).limit(5).select("maDocGia hoLot ten email").lean(),
+            recentLoans("ngayNhan"),
+            recentLoans("ngayTra")
+        ]);
+
+        const fines = new Map(tienPhat.map(row => [row._id, row.tong]));
+        return res.json({
+            tongQuan: {
+                tongDauSach,
+                tongSoQuyenTrongKho: khoSach[0] ? khoSach[0].soQuyen : 0,
+                soDocGia,
+                soNhanVien
+            },
+            muonTra: { choDuyet, choNhanSach, dangMuon, quaHan, daTra },
+            tienPhat: {
+                chuaThanhToan: fines.get("chuaThanhToan") || 0,
+                daThanhToan: fines.get("daThanhToan") || 0
+            },
+            theoThang: keys.map(thang => ({
+                thang,
+                yeuCau: yeuCauTheoThang.get(thang) || 0,
+                luotMuon: muonTheoThang.get(thang) || 0,
+                luotTra: traTheoThang.get(thang) || 0
+            })),
+            topSach,
+            hoatDongGanDay: {
+                docGiaMoi: docGiaMoi.map(docGia => ({
+                    ...docGia,
+                    ngayTao: docGia._id.getTimestamp()
+                })),
+                muonGanDay,
+                traGanDay
+            }
+        });
+    } catch (error) {
+        return res.status(500).json({ message: "Không thể tải thống kê", error: error.message });
+    }
+}
+
+module.exports = { getOverview, monthKeys };

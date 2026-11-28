@@ -1,0 +1,82 @@
+[
+  {
+    "_id": {
+      "$oid": "fea4a3dc77134811b9d02981"
+    },
+    "maNXB": "NXB701",
+    "tenNXB": "NXB Sông Xanh",
+    "diaChi": "11 đường Hoa Sen, Cần Thơ"
+  },
+  {
+    "_id": {
+      "$oid": "2fb357285a3645c58b43eaf0"
+    },
+    "maNXB": "NXB702",
+    "tenNXB": "NXB Hạt Giống",
+    "diaChi": "12 đường Bến Sách, Cần Thơ"
+  },
+  {
+    "_id": {
+      "$oid": "f8558f94eb64403fbbd4b91e"
+    },
+    "maNXB": "NXB703",
+    "tenNXB": "NXB Ánh Dương",
+    "diaChi": "13 đường Hướng Dương, Cần Thơ"
+  },
+  {
+    "_id": {
+      "$oid": "47bddf7b38c24b0b97234c62"
+    },
+    "maNXB": "NXB704",
+    "tenNXB": "NXB Bến Nước",
+    "diaChi": "14 đường Mộc Lan, Cần Thơ"
+  },
+  {
+    "_id": {
+      "$oid": "4cf9d837c70341e6b2655379"
+    },
+    "maNXB": "NXB705",
+    "tenNXB": "NXB Trang Mới",
+    "diaChi": "15 đường Bình Minh, Cần Thơ"
+  },
+  {
+    "_id": {
+      "$oid": "801c15ab599e4af684f8d3e4"
+    },
+    "maNXB": "NXB706",
+    "tenNXB": "NXB Sao Khuê",
+    "diaChi": "16 đường Hoa Sen, Cần Thơ"
+  },
+  {
+    "_id": {
+      "$oid": "5f8b3fbd58ad407391d1aa93"
+    },
+    "maNXB": "NXB707",
+    "tenNXB": "NXB Cánh Đồng",
+    "diaChi": "17 đường Bến Sách, Cần Thơ"
+  },
+  {
+    "_id": {
+      "$oid": "748d9e61248c40af89da97df"
+    },
+    "maNXB": "NXB708",
+    "tenNXB": "NXB Đường Sách",
+    "diaChi": "18 đường Hướng Dương, Cần Thơ"
+  },
+  {
+    "_id": {
+      "$oid": "53de7c71008942dfb65767b6"
+    },
+    "maNXB": "NXB709",
+    "tenNXB": "NXB Chân Trời",
+    "diaChi": "19 đường Mộc Lan, Cần Thơ"
+  },
+  {
+    "_id": {
+      "$oid": "63cf37837e474dd4992d03a1"
+    },
+    "maNXB": "NXB710",
+    "tenNXB": "NXB Lá Non",
+    "diaChi": "20 đường Bình Minh, Cần Thơ"
+  }
+]

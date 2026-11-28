@@ -1,0 +1,163 @@
+# Backend – Website quản lý mượn sách
+
+REST API cho hệ thống quản lý mượn sách của thư viện: độc giả tra cứu và đặt mượn sách; nhân viên duyệt yêu cầu, giao sách, nhận trả, tính và thu tiền phạt; admin quản lý nhân viên và xem thống kê.
+
+**Công nghệ:** Node.js, Express 5, MongoDB (Mongoose 9), phiên đăng nhập bằng `express-session` lưu trong MongoDB, mật khẩu băm bằng bcrypt, upload ảnh bằng multer.
+
+## Yêu cầu
+
+- Node.js 20.12 trở lên
+- MongoDB 5 trở lên, chạy tại `mongodb://127.0.0.1:27017` hoặc một chuỗi kết nối khác
+
+## Cài đặt và chạy
+
+```bash
+npm install
+cp .env.example .env        # Windows PowerShell: Copy-Item .env.example .env
+```
+
+Mở `.env` và điền ít nhất `SESSION_SECRET`, chuỗi ngẫu nhiên từ 32 ký tự trở lên:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+Nạp dữ liệu mẫu và tạo tài khoản admin đầu tiên:
+
+```bash
+npm run seed                 # nạp dữ liệu mẫu từ datatest/ (thêm -- --reset để nạp lại từ đầu)
+npm run bootstrap:admin      # cần ADMIN_EMAIL hoặc ADMIN_PHONE và ADMIN_PASSWORD trong .env
+npm start                    # hoặc npm run dev để tự khởi động lại khi sửa code
+```
+
+Server chạy tại `http://localhost:3000`. Nếu có bản build frontend ở `../frontend/dist`, hoặc ở thư mục khai báo trong `FRONTEND_DIST`, backend sẽ phục vụ luôn giao diện ở cùng địa chỉ.
+
+### Tài khoản sau khi seed
+
+| Vai trò | Đăng nhập bằng | Mật khẩu |
+|---|---|---|
+| Admin | `ADMIN_EMAIL` hoặc `ADMIN_PHONE` | `ADMIN_PASSWORD` |
+| Nhân viên mẫu | số điện thoại trong `datatest/NhanVien.json` | `SEED_DEMO_PASSWORD` nếu có đặt, nếu không thì mật khẩu gốc của dữ liệu mẫu |
+| Độc giả mẫu | số điện thoại trong `datatest/DocGia.json` | `SEED_DEMO_PASSWORD`; chỉ được tạo khi biến này có giá trị |
+
+Độc giả mới có thể tự đăng ký qua `POST /api/auth/register`.
+
+## Biến môi trường
+
+| Biến | Bắt buộc | Ý nghĩa |
+|---|---|---|
+| `SESSION_SECRET` | Có | Khóa ký cookie phiên, tối thiểu 32 ký tự |
+| `MONGODB_URI` | Không | Mặc định `mongodb://127.0.0.1:27017/QLTV` |
+| `PORT` | Không | Mặc định `3000` |
+| `NODE_ENV` | Không | `production`: cookie `secure`, `trust proxy`, ẩn chi tiết lỗi 500 |
+| `ADMIN_EMAIL`, `ADMIN_PHONE`, `ADMIN_PASSWORD` | Khi chạy `bootstrap:admin` | Tài khoản admin đầu tiên |
+| `SEED_DEMO_PASSWORD` | Không | Mật khẩu chung cho tài khoản demo khi chạy `seed` |
+| `UPLOAD_DIR` | Không | Thư mục lưu ảnh, mặc định `./uploads` |
+| `FRONTEND_DIST` | Không | Thư mục build frontend, mặc định `../frontend/dist` |
+
+## Kiểm thử
+
+```bash
+npm test
+```
+
+Gồm kiểm thử đơn vị và một kiểm thử tích hợp chạy toàn bộ luồng nghiệp vụ qua HTTP. Kiểm thử tích hợp dùng một database tạm và xóa nó khi xong; nếu không kết nối được MongoDB thì kiểm thử này tự bỏ qua. Có thể chỉ định MongoDB khác bằng `MONGODB_TEST_URI`.
+
+## Quy tắc nghiệp vụ
+
+Luồng mượn: **gửi yêu cầu → duyệt / từ chối → nhận sách → (gia hạn) → trả sách → thanh toán phạt**.
+
+- **Gửi yêu cầu:** độc giả chọn một hoặc nhiều sách và ngày hẹn nhận (không trước hôm nay). Bị từ chối nếu sách đã hết hoặc độc giả đang có yêu cầu/đang mượn chính cuốn đó.
+- **Tồn kho:** `soQuyen` là số quyển đang ở trong kho; giảm khi giao sách, tăng khi trả (trừ sách bị rách). Phiếu đã duyệt nhưng chưa nhận sách được tính là *đặt trước*. Số có thể mượn bằng `soQuyen` trừ số đặt trước.
+- **Duyệt:** chỉ duyệt được khi còn quyển chưa bị đặt trước; nếu không, nhân viên phải từ chối kèm lý do.
+- **Nhận sách:** chỉ từ ngày hẹn trở đi; hạn trả do nhân viên chọn, tối đa 14 ngày.
+- **Gia hạn:** độc giả gia hạn 1 lần, thêm 14 ngày, khi sách chưa quá hạn và không có độc giả khác đang chờ cuốn đó vượt quá số quyển trong kho.
+- **Tiền phạt:** 10.000 đ cho mỗi ngày trễ; 15.000 đ nếu hư hại nhẹ; bằng đơn giá nếu sách bị rách. Nhân viên ghi nhận thanh toán; phiếu còn nợ phạt thì không xóa được.
+- **Thông báo:** tự gửi ở mỗi bước. Tác vụ nền chạy khi server khởi động và sau đó mỗi 6 giờ, nhắc sách *sắp đến hạn* (trong 2 ngày) và *quá hạn*; mỗi hạn trả chỉ nhắc một lần.
+- **Bảo mật:**
+  - Đăng nhập sai 5 lần trong 15 phút bị khóa tạm theo IP và tài khoản.
+  - Payload chứa toán tử MongoDB (`$...`) bị loại bỏ.
+  - Tài khoản bị khóa không đăng nhập được, phiên đang mở cũng bị chặn ngay.
+  - Ảnh tải lên được kiểm tra theo nội dung thật, tối đa 2 MB.
+
+## API
+
+Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `multipart/form-data`, trường `anh`). Ký hiệu quyền: 🌐 công khai, 👤 đã đăng nhập, 📖 độc giả, 🧑‍💼 nhân viên và admin, 🔑 chỉ admin.
+
+| Phương thức & đường dẫn | Quyền | Mô tả |
+|---|---|---|
+| `POST /auth/register` | 🌐 | Độc giả đăng ký (email hoặc số điện thoại, mật khẩu 8–128 ký tự) |
+| `POST /auth/login`, `POST /auth/logout` | 🌐 | Đăng nhập (`identifier` là email hoặc số điện thoại), đăng xuất |
+| `GET /auth/me` | 👤 | Tài khoản đang đăng nhập |
+| `GET /auth/ho-so`, `PUT /auth/ho-so` | 👤 / 📖 | Xem hồ sơ; độc giả tự sửa hồ sơ |
+| `PUT /auth/doi-mat-khau` | 👤 | `{ matKhauCu, matKhauMoi }` |
+| `GET /sach` | 🌐 | Danh sách sách; tham số `q`, `theLoai`, `nhaXuatBanId`, `conSach=true`; thêm `page`, `limit` để phân trang |
+| `GET /sach/the-loai`, `GET /sach/:id` | 🌐 | Danh sách thể loại; chi tiết sách (có `soDangMuon`, `soDatTruoc`, `soCoTheMuon`) |
+| `POST /sach`, `PUT /sach/:id`, `DELETE /sach/:id` | 🧑‍💼 | Thêm, sửa (chỉ các trường gửi lên), xóa sách |
+| `PUT`/`DELETE /sach/:id/anh-bia` | 🧑‍💼 | Đặt, thay hoặc xóa ảnh bìa |
+| `POST /sach/:id/anh-phu`, `DELETE /sach/:id/anh-phu/:tenTep` | 🧑‍💼 | Thêm hoặc xóa ảnh phụ (tối đa 5) |
+| `GET`/`POST /nha-xuat-ban`, `GET`/`PUT`/`DELETE /nha-xuat-ban/:id` | 🌐 đọc, 🧑‍💼 ghi | Nhà xuất bản |
+| `/doc-gia` (CRUD) | 🧑‍💼 | Độc giả, kèm số sách đang mượn, tiền phạt còn nợ, trạng thái tài khoản |
+| `PUT /doc-gia/:id/trang-thai-tai-khoan` | 🧑‍💼 | `{ active: true/false }`: khóa hoặc mở khóa |
+| `/nhan-vien` (CRUD), `PUT /nhan-vien/:id/trang-thai-tai-khoan` | 🔑 | Nhân viên và tài khoản; xóa nhân viên đang phụ trách phiếu cần `replacementNhanVienId` |
+| `GET /muon-sach`, `GET /muon-sach/:id` | 👤 | Phiếu mượn (độc giả chỉ thấy phiếu của mình); có trường `trangThai` tổng hợp |
+| `POST /muon-sach` | 👤 | `{ sachIds: [...], ngayMuon: "YYYY-MM-DD" }`; nhân viên tạo hộ thì thêm `docGiaId` |
+| `PUT /muon-sach/:id/duyet`, `/tu-choi` | 🧑‍💼 | Duyệt; từ chối kèm `{ lyDoTuChoi }` |
+| `PUT /muon-sach/:id/nhan` | 🧑‍💼 | Giao sách `{ ngayHenTra, nhanVienId? }`; admin phải chỉ định `nhanVienId` |
+| `PUT /muon-sach/:id/gia-han` | 📖 | Gia hạn |
+| `PUT /muon-sach/:id/tra` | 🧑‍💼 | Nhận trả `{ ngayTra, tinhTrangSach: "tot" \| "huHaiNhe" \| "rach" }` |
+| `PUT /muon-sach/:id/thanh-toan-phat` | 🧑‍💼 | Ghi nhận đã thu tiền phạt |
+| `DELETE /muon-sach/:id` | 👤 | Độc giả hủy yêu cầu chưa nhận sách; nhân viên xóa phiếu chưa giao sách hoặc đã trả xong (không còn nợ phạt) |
+| `GET /thong-bao` | 👤 | Thông báo của tôi kèm số chưa đọc (`?chuaDoc=true`, `?limit=`) |
+| `PUT /thong-bao/:id/da-doc`, `PUT /thong-bao/da-doc-tat-ca` | 👤 | Đánh dấu đã đọc |
+| `POST /thong-bao` | 🧑‍💼 | Gửi thông báo `{ nhom: "docgia" \| "nhanvien" \| "tatca", tieuDe, noiDung }` |
+| `GET /thong-ke` | 🧑‍💼 | Số liệu dashboard: tổng quan, mượn trả, tiền phạt, 6 tháng gần nhất, top sách, hoạt động gần đây |
+
+Ảnh tải lên được phục vụ tĩnh tại `/uploads/books/<tệp>`.
+
+## Cơ sở dữ liệu
+
+| Collection | Nội dung |
+|---|---|
+| `taikhoans` | Tài khoản đăng nhập: email/số điện thoại, mật khẩu đã băm, vai trò, `active`, liên kết `docGiaId`/`nhanVienId` |
+| `docgias`, `nhanviens` | Hồ sơ độc giả, nhân viên |
+| `nhaxuatbans`, `saches` | Nhà xuất bản; sách (gồm thể loại, mô tả, ISBN, ảnh bìa, ảnh phụ...) |
+| `phieumuons`, `chitietmuons` | Phiếu mượn (đầu phiếu theo độc giả) và từng sách trong phiếu (trạng thái, ngày, tiền phạt) |
+| `thongbaos` | Thông báo theo tài khoản |
+| `counters` | Bộ đếm sinh mã `DG…`, `NV…`, `S…`, `NXB…` |
+| `sessions` | Phiên đăng nhập |
+
+`npm run db:indexes` tạo đủ index cho mọi collection; an toàn khi chạy lại.
+
+## Nâng cấp database cũ
+
+Database tạo từ phiên bản cũ, dùng collection `theodoimuonsaches` và mật khẩu lưu trong `nhanviens`, chạy lần lượt các lệnh sau. Mỗi lệnh có `--execute` đều chạy thử (dry-run) trước khi thêm cờ này:
+
+```bash
+npm run migrate:employee-accounts
+npm run migrate:legacy-pickup-dates
+npm run migrate:loan-model -- --execute
+npm run migrate:loan-approval -- --execute
+npm run migrate:active-loan-due-dates -- --execute
+npm run migrate:book-publisher-field -- --execute
+npm run db:indexes
+```
+
+## Cấu trúc thư mục
+
+```
+app.js            Tạo Express app (middleware, route)
+server.js         Kết nối MongoDB, khởi động server và tác vụ nhắc hạn
+controllers/      Xử lý nghiệp vụ cho từng nhóm API
+models/           Schema Mongoose
+routes/           Khai báo route và phân quyền
+utils/            Xác thực, thông báo, nhắc hạn, upload ảnh, giới hạn đăng nhập...
+scripts/          Seed dữ liệu, tạo admin, tạo index, migration
+datatest/         Dữ liệu mẫu
+tests/            Kiểm thử (node:test)
+```
+
+## Giới hạn đã biết
+
+- Bộ đếm đăng nhập sai lưu trong bộ nhớ tiến trình, nên bị xóa khi khởi động lại; chạy nhiều instance cần chuyển sang store dùng chung.
+- Hai nhân viên duyệt cùng lúc yêu cầu cho cuốn sách cuối cùng có thể cùng được duyệt. Bước giao sách vẫn chặn nên số quyển không bao giờ âm; khi đó nhân viên từ chối phiếu còn lại.

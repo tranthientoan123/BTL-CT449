@@ -1,0 +1,142 @@
+[
+  {
+    "_id": {
+      "$oid": "e469bfa9e0104bfa98172d17"
+    },
+    "maDocGia": "DG701",
+    "hoLot": "Trần Minh",
+    "ten": "An",
+    "ngaySinh": {
+      "$date": "2000-01-06T00:00:00.000Z"
+    },
+    "phai": "Nam",
+    "diaChi": "31 đường Hoa Sen, Cần Thơ",
+    "dienThoai": "0900007001"
+  },
+  {
+    "_id": {
+      "$oid": "a1eded46500642c2a6f8ba06"
+    },
+    "maDocGia": "DG702",
+    "hoLot": "Nguyễn Ngọc",
+    "ten": "Mai",
+    "ngaySinh": {
+      "$date": "2001-02-07T00:00:00.000Z"
+    },
+    "phai": "Nữ",
+    "diaChi": "32 đường Bến Sách, Cần Thơ",
+    "dienThoai": "0900007002"
+  },
+  {
+    "_id": {
+      "$oid": "ef7edeab0bc6425f9c296575"
+    },
+    "maDocGia": "DG703",
+    "hoLot": "Lê Quốc",
+    "ten": "Bảo",
+    "ngaySinh": {
+      "$date": "2002-03-08T00:00:00.000Z"
+    },
+    "phai": "Nam",
+    "diaChi": "33 đường Hướng Dương, Cần Thơ",
+    "dienThoai": "0900007003"
+  },
+  {
+    "_id": {
+      "$oid": "177e9fdd82eb4d0ea922cd01"
+    },
+    "maDocGia": "DG704",
+    "hoLot": "Phạm Thu",
+    "ten": "Hà",
+    "ngaySinh": {
+      "$date": "2003-04-09T00:00:00.000Z"
+    },
+    "phai": "Nữ",
+    "diaChi": "34 đường Mộc Lan, Cần Thơ",
+    "dienThoai": "0900007004"
+  },
+  {
+    "_id": {
+      "$oid": "4001cf13fb8f40f7a786d71d"
+    },
+    "maDocGia": "DG705",
+    "hoLot": "Võ Hoàng",
+    "ten": "Nam",
+    "ngaySinh": {
+      "$date": "2004-05-10T00:00:00.000Z"
+    },
+    "phai": "Nam",
+    "diaChi": "35 đường Bình Minh, Cần Thơ",
+    "dienThoai": "0900007005"
+  },
+  {
+    "_id": {
+      "$oid": "3cdde668c6c74ac8b2430882"
+    },
+    "maDocGia": "DG706",
+    "hoLot": "Đặng Khánh",
+    "ten": "Linh",
+    "ngaySinh": {
+      "$date": "2005-06-11T00:00:00.000Z"
+    },
+    "phai": "Nữ",
+    "diaChi": "36 đường Hoa Sen, Cần Thơ",
+    "dienThoai": "0900007006"
+  },
+  {
+    "_id": {
+      "$oid": "dd8e340cb182428ea928a946"
+    },
+    "maDocGia": "DG707",
+    "hoLot": "Huỳnh Gia",
+    "ten": "Huy",
+    "ngaySinh": {
+      "$date": "2000-07-12T00:00:00.000Z"
+    },
+    "phai": "Nam",
+    "diaChi": "37 đường Bến Sách, Cần Thơ",
+    "dienThoai": "0900007007"
+  },
+  {
+    "_id": {
+      "$oid": "00985687bb5f4048acf20cd0"
+    },
+    "maDocGia": "DG708",
+    "hoLot": "Ngô Thảo",
+    "ten": "Vy",
+    "ngaySinh": {
+      "$date": "2001-08-13T00:00:00.000Z"
+    },
+    "phai": "Nữ",
+    "diaChi": "38 đường Hướng Dương, Cần Thơ",
+    "dienThoai": "0900007008"
+  },
+  {
+    "_id": {
+      "$oid": "58d0b0f655c24cfdbbf33471"
+    },
+    "maDocGia": "DG709",
+    "hoLot": "Dương Tuấn",
+    "ten": "Kiệt",
+    "ngaySinh": {
+      "$date": "2002-09-14T00:00:00.000Z"
+    },
+    "phai": "Nam",
+    "diaChi": "39 đường Mộc Lan, Cần Thơ",
+    "dienThoai": "0900007009"
+  },
+  {
+    "_id": {
+      "$oid": "131175b025ce47468a1bbf51"
+    },
+    "maDocGia": "DG710",
+    "hoLot": "Bùi Thanh",
+    "ten": "Trúc",
+    "ngaySinh": {
+      "$date": "2003-10-15T00:00:00.000Z"
+    },
+    "phai": "Nữ",
+    "diaChi": "40 đường Bình Minh, Cần Thơ",
+    "dienThoai": "0900007010"
+  }
+]

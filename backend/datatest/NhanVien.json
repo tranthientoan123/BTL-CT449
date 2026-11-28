@@ -1,0 +1,112 @@
+[
+  {
+    "_id": {
+      "$oid": "06cfee31b27d4248a93d12f7"
+    },
+    "msnv": "NV701",
+    "hoTenNV": "Lâm Thanh Tâm",
+    "password": "$2b$12$8iVgqH5ZnBLez.OBXjAJEuETxn/bgLGh5c5k0JuCwND3MijjTJ2Zy",
+    "chucVu": "Quản lý",
+    "diaChi": "61 đường Hoa Sen, Cần Thơ",
+    "soDienThoai": "0910007001"
+  },
+  {
+    "_id": {
+      "$oid": "a5b0fe3f08894212858d61f9"
+    },
+    "msnv": "NV702",
+    "hoTenNV": "Trần Hải Yến",
+    "password": "$2b$12$HKjnOqXIbj4PNMOQAk3c/.XH3fuQW45J5B9ZBM9nvlI..wA/z//9S",
+    "chucVu": "Thủ thư",
+    "diaChi": "62 đường Bến Sách, Cần Thơ",
+    "soDienThoai": "0910007002"
+  },
+  {
+    "_id": {
+      "$oid": "a64163cffb254aeeba9930dc"
+    },
+    "msnv": "NV703",
+    "hoTenNV": "Lê Minh Đức",
+    "password": "$2b$12$NXHCgJ7iQQWBeoDHcBFJ0Ohw7XP1y1Iw/S8Mu.2qo/ArZm9AhsdaK",
+    "chucVu": "Thủ thư",
+    "diaChi": "63 đường Hướng Dương, Cần Thơ",
+    "soDienThoai": "0910007003"
+  },
+  {
+    "_id": {
+      "$oid": "8d12c43f94e34da98962bfa4"
+    },
+    "msnv": "NV704",
+    "hoTenNV": "Võ Thu Hằng",
+    "password": "$2b$12$Rhw2tFJFhlsfmbnZSV9YMONlu/zdpf3tQYJk/Mi1LS7gIKGIX5dcS",
+    "chucVu": "Thủ thư",
+    "diaChi": "64 đường Mộc Lan, Cần Thơ",
+    "soDienThoai": "0910007004"
+  },
+  {
+    "_id": {
+      "$oid": "9f8b9b392a4d4456812619ff"
+    },
+    "msnv": "NV705",
+    "hoTenNV": "Nguyễn Hoàng Sơn",
+    "password": "$2b$12$rXH2BXfojhjktHPU4Sq7bepiQnUJ7YT8VCVEptrV1D1y9BAPEWhA6",
+    "chucVu": "Thủ thư",
+    "diaChi": "65 đường Bình Minh, Cần Thơ",
+    "soDienThoai": "0910007005"
+  },
+  {
+    "_id": {
+      "$oid": "6bd5946de5e94f3e88110031"
+    },
+    "msnv": "NV706",
+    "hoTenNV": "Đỗ Ngọc Anh",
+    "password": "$2b$12$licdZPrh/Wv4wySUJqNMHOJpYGcvy1/4Z1cbO5ydFaqyT56XuwsYC",
+    "chucVu": "Thủ thư",
+    "diaChi": "66 đường Hoa Sen, Cần Thơ",
+    "soDienThoai": "0910007006"
+  },
+  {
+    "_id": {
+      "$oid": "4d737d12317b4e07bde470a3"
+    },
+    "msnv": "NV707",
+    "hoTenNV": "Phan Thanh Phúc",
+    "password": "$2b$12$orW3pKD5ldBU4.NbRXT.GuDiZR6sBziSVOBV.y0QkKh7H0saAg7yG",
+    "chucVu": "Thủ thư",
+    "diaChi": "67 đường Bến Sách, Cần Thơ",
+    "soDienThoai": "0910007007"
+  },
+  {
+    "_id": {
+      "$oid": "2975a3320ba548d7a15f626a"
+    },
+    "msnv": "NV708",
+    "hoTenNV": "Phạm Mỹ Duyên",
+    "password": "$2b$12$6tmxyXKlnxyPDyxgpkUCc..i7C2ytIlKvmUSuxCk82IHcn6CE6zwi",
+    "chucVu": "Thủ thư",
+    "diaChi": "68 đường Hướng Dương, Cần Thơ",
+    "soDienThoai": "0910007008"
+  },
+  {
+    "_id": {
+      "$oid": "2bac23409b5e48a78e24e0d6"
+    },
+    "msnv": "NV709",
+    "hoTenNV": "Lý Minh Khang",
+    "password": "$2b$12$pcjkGf6YlKo1HVpwiVnl7.6UmjRE5u3JDvkWdcIkSelmWjEarOhY.",
+    "chucVu": "Thủ thư",
+    "diaChi": "69 đường Mộc Lan, Cần Thơ",
+    "soDienThoai": "0910007009"
+  },
+  {
+    "_id": {
+      "$oid": "4c14ef9a7a064d61ad9d0601"
+    },
+    "msnv": "NV710",
+    "hoTenNV": "Cao Bích Ngân",
+    "password": "$2b$12$cdmdMqdVxVdcgHgKS3Y0WO0KHpD0JR5g7.iPpozl1BCWMRTIyzARC",
+    "chucVu": "Thủ thư",
+    "diaChi": "70 đường Bình Minh, Cần Thơ",
+    "soDienThoai": "0910007010"
+  }
+]

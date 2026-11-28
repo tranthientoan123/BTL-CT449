@@ -1,0 +1,212 @@
+[
+  {
+    "_id": {
+      "$oid": "6a29fe4b93b6484f95992e57"
+    },
+    "maSach": "S701",
+    "tenSach": "Vườn cây bên sông",
+    "donGia": 42000,
+    "soQuyen": 5,
+    "namXuatBan": 2019,
+    "nhaXuatBanId": {
+      "$oid": "fea4a3dc77134811b9d02981"
+    },
+    "nguonGocTacGia": "Võ Thu Hằng",
+    "theLoai": "Văn học",
+    "moTa": "Truyện về tuổi thơ gắn với khu vườn ven sông.",
+    "ngonNgu": "Tiếng Việt",
+    "hinhThuc": "Bìa mềm",
+    "viTri": "Kệ A, Ngăn 1",
+    "anhBia": null,
+    "anhPhu": []
+  },
+  {
+    "_id": {
+      "$oid": "d95a25666f0b4b54a729cb7c"
+    },
+    "maSach": "S702",
+    "tenSach": "Bài tập SQL nhập môn",
+    "donGia": 47000,
+    "soQuyen": 6,
+    "namXuatBan": 2020,
+    "nhaXuatBanId": {
+      "$oid": "2fb357285a3645c58b43eaf0"
+    },
+    "nguonGocTacGia": "Nguyễn Hoàng Sơn",
+    "theLoai": "Công nghệ thông tin",
+    "moTa": "Bài tập SQL từ cơ bản đến truy vấn nhiều bảng.",
+    "ngonNgu": "Tiếng Việt",
+    "hinhThuc": "Bìa mềm",
+    "viTri": "Kệ B, Ngăn 1",
+    "anhBia": null,
+    "anhPhu": []
+  },
+  {
+    "_id": {
+      "$oid": "fad839e1da094361b780f0f1"
+    },
+    "maSach": "S703",
+    "tenSach": "Chuyến xe về miền Tây",
+    "donGia": 52000,
+    "soQuyen": 7,
+    "namXuatBan": 2021,
+    "nhaXuatBanId": {
+      "$oid": "f8558f94eb64403fbbd4b91e"
+    },
+    "nguonGocTacGia": "Đỗ Ngọc Anh",
+    "theLoai": "Văn học",
+    "moTa": "Ký sự hành trình về các tỉnh miền Tây.",
+    "ngonNgu": "Tiếng Việt",
+    "hinhThuc": "Bìa mềm",
+    "viTri": "Kệ C, Ngăn 1",
+    "anhBia": null,
+    "anhPhu": []
+  },
+  {
+    "_id": {
+      "$oid": "681d13dc3b804055b6d95155"
+    },
+    "maSach": "S704",
+    "tenSach": "Từng bước học JavaScript",
+    "donGia": 57000,
+    "soQuyen": 8,
+    "namXuatBan": 2022,
+    "nhaXuatBanId": {
+      "$oid": "47bddf7b38c24b0b97234c62"
+    },
+    "nguonGocTacGia": "Phan Thanh Phúc",
+    "theLoai": "Công nghệ thông tin",
+    "moTa": "Nhập môn JavaScript qua các ví dụ ngắn.",
+    "ngonNgu": "Tiếng Việt",
+    "hinhThuc": "Bìa mềm",
+    "viTri": "Kệ D, Ngăn 1",
+    "anhBia": null,
+    "anhPhu": []
+  },
+  {
+    "_id": {
+      "$oid": "bc42b3b8d5f14f2ca2a83946"
+    },
+    "maSach": "S705",
+    "tenSach": "Nhật ký mùa nước nổi",
+    "donGia": 62000,
+    "soQuyen": 9,
+    "namXuatBan": 2023,
+    "nhaXuatBanId": {
+      "$oid": "4cf9d837c70341e6b2655379"
+    },
+    "nguonGocTacGia": "Phạm Mỹ Duyên",
+    "theLoai": "Văn học",
+    "moTa": "Ghi chép đời sống miền sông nước mùa nước nổi.",
+    "ngonNgu": "Tiếng Việt",
+    "hinhThuc": "Bìa mềm",
+    "viTri": "Kệ E, Ngăn 1",
+    "anhBia": null,
+    "anhPhu": []
+  },
+  {
+    "_id": {
+      "$oid": "7492eadaf84249a992907737"
+    },
+    "maSach": "S706",
+    "tenSach": "Thuật toán qua ví dụ",
+    "donGia": 67000,
+    "soQuyen": 10,
+    "namXuatBan": 2024,
+    "nhaXuatBanId": {
+      "$oid": "801c15ab599e4af684f8d3e4"
+    },
+    "nguonGocTacGia": "Lý Minh Khang",
+    "theLoai": "Công nghệ thông tin",
+    "moTa": "Các thuật toán cơ bản minh họa bằng ví dụ.",
+    "ngonNgu": "Tiếng Việt",
+    "hinhThuc": "Bìa mềm",
+    "viTri": "Kệ A, Ngăn 2",
+    "anhBia": null,
+    "anhPhu": []
+  },
+  {
+    "_id": {
+      "$oid": "7517865aef6a4623bf6aa114"
+    },
+    "maSach": "S707",
+    "tenSach": "Bầu trời tháng sáu",
+    "donGia": 72000,
+    "soQuyen": 11,
+    "namXuatBan": 2025,
+    "nhaXuatBanId": {
+      "$oid": "5f8b3fbd58ad407391d1aa93"
+    },
+    "nguonGocTacGia": "Cao Bích Ngân",
+    "theLoai": "Văn học",
+    "moTa": "Tập truyện ngắn về những ngày hè.",
+    "ngonNgu": "Tiếng Việt",
+    "hinhThuc": "Bìa mềm",
+    "viTri": "Kệ B, Ngăn 2",
+    "anhBia": null,
+    "anhPhu": []
+  },
+  {
+    "_id": {
+      "$oid": "7ddbe9cab4fd442d8c40cc8c"
+    },
+    "maSach": "S708",
+    "tenSach": "Thiết kế cơ sở dữ liệu",
+    "donGia": 77000,
+    "soQuyen": 12,
+    "namXuatBan": 2019,
+    "nhaXuatBanId": {
+      "$oid": "748d9e61248c40af89da97df"
+    },
+    "nguonGocTacGia": "Lâm Thanh Tâm",
+    "theLoai": "Công nghệ thông tin",
+    "moTa": "Phân tích và thiết kế cơ sở dữ liệu quan hệ.",
+    "ngonNgu": "Tiếng Việt",
+    "hinhThuc": "Bìa mềm",
+    "viTri": "Kệ C, Ngăn 2",
+    "anhBia": null,
+    "anhPhu": []
+  },
+  {
+    "_id": {
+      "$oid": "c2e35a834a204360a956d403"
+    },
+    "maSach": "S709",
+    "tenSach": "Bản đồ những dòng sông",
+    "donGia": 82000,
+    "soQuyen": 13,
+    "namXuatBan": 2020,
+    "nhaXuatBanId": {
+      "$oid": "53de7c71008942dfb65767b6"
+    },
+    "nguonGocTacGia": "Trần Hải Yến",
+    "theLoai": "Địa lý",
+    "moTa": "Tìm hiểu các dòng sông lớn của Việt Nam.",
+    "ngonNgu": "Tiếng Việt",
+    "hinhThuc": "Bìa mềm",
+    "viTri": "Kệ D, Ngăn 2",
+    "anhBia": null,
+    "anhPhu": []
+  },
+  {
+    "_id": {
+      "$oid": "3ebbc169c9cd433daeb77a71"
+    },
+    "maSach": "S710",
+    "tenSach": "Thực hành lập trình web",
+    "donGia": 87000,
+    "soQuyen": 14,
+    "namXuatBan": 2021,
+    "nhaXuatBanId": {
+      "$oid": "63cf37837e474dd4992d03a1"
+    },
+    "nguonGocTacGia": "Lê Minh Đức",
+    "theLoai": "Công nghệ thông tin",
+    "moTa": "Thực hành xây dựng website với HTML, CSS và JavaScript.",
+    "ngonNgu": "Tiếng Việt",
+    "hinhThuc": "Bìa mềm",
+    "viTri": "Kệ E, Ngăn 2",
+    "anhBia": null,
+    "anhPhu": []
+  }
+]
