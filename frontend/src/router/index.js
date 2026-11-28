@@ -37,8 +37,9 @@ const routes = [
   { path: "/:pathMatch(.*)*", redirect: () => (auth.account ? homeRoute() : "/dang-nhap") }
 ];
 
+// Đường dẫn gốc lấy theo cấu hình build (vd. /BTL-CT449/ khi chạy trên GitHub Pages) để URL giữ đúng tiền tố.
 const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes,
   linkActiveClass: "active"
 });

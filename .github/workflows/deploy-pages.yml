@@ -45,6 +45,12 @@ jobs:
           VITE_API_URL: ${{ vars.VITE_API_URL }}
         run: npm run build -- --base=/BTL-CT449/
 
+      # GitHub Pages không biết các đường dẫn của Vue Router (vd. /BTL-CT449/dang-ky) nên trả trang 404.html.
+      # Dùng chính index.html làm 404.html để tải lại trang vẫn mở đúng màn hình thay vì báo lỗi 404.
+      - name: Tao trang 404 cho SPA
+        working-directory: frontend
+        run: cp dist/index.html dist/404.html
+
       - name: Cau hinh GitHub Pages
         uses: actions/configure-pages@v6
 
