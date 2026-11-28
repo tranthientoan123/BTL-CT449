@@ -25,7 +25,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 Nạp dữ liệu mẫu và tạo tài khoản admin đầu tiên:
 
 ```bash
-npm run seed                 # nạp dữ liệu mẫu từ datatest/ (thêm -- --reset để nạp lại từ đầu)
+npm run seed                 # nạp dữ liệu mẫu từ seed-data/ (thêm -- --reset để nạp lại từ đầu)
 npm run bootstrap:admin      # cần ADMIN_EMAIL hoặc ADMIN_PHONE và ADMIN_PASSWORD trong .env
 npm start                    # hoặc npm run dev để tự khởi động lại khi sửa code
 ```
@@ -37,8 +37,8 @@ Server chạy tại `http://localhost:3000`. Nếu có bản build frontend ở 
 | Vai trò | Đăng nhập bằng | Mật khẩu |
 |---|---|---|
 | Admin | `ADMIN_EMAIL` hoặc `ADMIN_PHONE` | `ADMIN_PASSWORD` |
-| Nhân viên mẫu | số điện thoại trong `datatest/NhanVien.json` | `SEED_DEMO_PASSWORD` nếu có đặt, nếu không thì mật khẩu gốc của dữ liệu mẫu |
-| Độc giả mẫu | số điện thoại trong `datatest/DocGia.json` | `SEED_DEMO_PASSWORD`; chỉ được tạo khi biến này có giá trị |
+| Nhân viên mẫu | số điện thoại trong `seed-data/NhanVien.json` | `SEED_DEMO_PASSWORD` nếu có đặt, nếu không thì mật khẩu gốc của dữ liệu mẫu |
+| Độc giả mẫu | số điện thoại trong `seed-data/DocGia.json` | `SEED_DEMO_PASSWORD`; chỉ được tạo khi biến này có giá trị |
 
 Độc giả mới có thể tự đăng ký qua `POST /api/auth/register`.
 
@@ -179,7 +179,7 @@ models/           Schema Mongoose
 routes/           Khai báo route và phân quyền
 utils/            Xác thực, thông báo, nhắc hạn, upload ảnh, giới hạn đăng nhập...
 scripts/          Seed dữ liệu, tạo admin, tạo index, migration
-datatest/         Dữ liệu mẫu
+seed-data/        Dữ liệu mẫu
 tests/            Kiểm thử (node:test)
 ```
 
