@@ -5,8 +5,11 @@ const multer = require("multer");
 
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const UPLOAD_ROOT = path.resolve(process.env.UPLOAD_DIR || path.join(__dirname, "../uploads"));
-const BOOK_IMAGE_DIR = path.join(UPLOAD_ROOT, "books");
-const BOOK_IMAGE_URL = "/uploads/books/";
+// Các thư mục ảnh do server quản lý: tên thư mục con trong uploads/ và đường dẫn công khai tương ứng.
+const IMAGE_FOLDERS = {
+    books: { dir: path.join(UPLOAD_ROOT, "books"), url: "/uploads/books/" },
+    avatars: { dir: path.join(UPLOAD_ROOT, "avatars"), url: "/uploads/avatars/" }
+};
 
 // Nhận ảnh trong bộ nhớ để kiểm tra nội dung thật trước khi ghi ra đĩa.
 const imageUpload = multer({
@@ -34,33 +37,44 @@ function detectImageExtension(buffer) {
     return null;
 }
 
-async function saveBookImage(file) {
+// Lưu ảnh đã kiểm tra nội dung vào thư mục folder ("books" | "avatars"); trả về đường dẫn công khai.
+async function saveImage(file, folder) {
+    const target = IMAGE_FOLDERS[folder];
     const extension = detectImageExtension(file.buffer);
     if (!extension) {
         throw new UploadError("Tệp không phải ảnh JPEG, PNG, WebP hoặc GIF hợp lệ");
     }
-    await fs.mkdir(BOOK_IMAGE_DIR, { recursive: true });
+    await fs.mkdir(target.dir, { recursive: true });
     const fileName = `${Date.now()}-${crypto.randomBytes(8).toString("hex")}.${extension}`;
-    await fs.writeFile(path.join(BOOK_IMAGE_DIR, fileName), file.buffer, { flag: "wx" });
-    return `${BOOK_IMAGE_URL}${fileName}`;
+    await fs.writeFile(path.join(target.dir, fileName), file.buffer, { flag: "wx" });
+    return `${target.url}${fileName}`;
 }
 
-function isManagedBookImage(publicPath) {
-    if (typeof publicPath !== "string" || !publicPath.startsWith(BOOK_IMAGE_URL)) return false;
-    const fileName = publicPath.slice(BOOK_IMAGE_URL.length);
+// Chỉ nhận đường dẫn nằm trong thư mục folder, tên tệp không chứa ký tự lạ hay "..".
+function isManagedImage(publicPath, folder) {
+    const { url } = IMAGE_FOLDERS[folder];
+    if (typeof publicPath !== "string" || !publicPath.startsWith(url)) return false;
+    const fileName = publicPath.slice(url.length);
     return /^[\w.-]+$/.test(fileName) && !fileName.includes("..");
 }
 
-async function removeBookImages(publicPaths) {
+async function removeImages(publicPaths, folder) {
+    const target = IMAGE_FOLDERS[folder];
     for (const publicPath of publicPaths.filter(Boolean)) {
-        if (!isManagedBookImage(publicPath)) continue;
+        if (!isManagedImage(publicPath, folder)) continue;
         try {
-            await fs.unlink(path.join(BOOK_IMAGE_DIR, publicPath.slice(BOOK_IMAGE_URL.length)));
+            await fs.unlink(path.join(target.dir, publicPath.slice(target.url.length)));
         } catch (error) {
-            if (error.code !== "ENOENT") console.error("Không thể xóa ảnh sách:", error);
+            if (error.code !== "ENOENT") console.error("Không thể xóa ảnh:", error);
         }
     }
 }
+
+const saveBookImage = file => saveImage(file, "books");
+const isManagedBookImage = publicPath => isManagedImage(publicPath, "books");
+const removeBookImages = publicPaths => removeImages(publicPaths, "books");
+const saveAvatar = file => saveImage(file, "avatars");
+const removeAvatar = publicPath => removeImages([publicPath], "avatars");
 
 // Bọc middleware multer để trả lỗi 400 dễ hiểu thay vì lỗi 500.
 function handleUpload(middleware) {
@@ -87,6 +101,8 @@ module.exports = {
     saveBookImage,
     removeBookImages,
     isManagedBookImage,
+    saveAvatar,
+    removeAvatar,
     detectImageExtension,
     UploadError,
     UPLOAD_ROOT,

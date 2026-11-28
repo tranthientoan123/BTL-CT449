@@ -99,6 +99,7 @@ Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `m
 | `GET /auth/me` | 👤 | Tài khoản đang đăng nhập |
 | `GET /auth/ho-so`, `PUT /auth/ho-so` | 👤 | Xem và tự sửa hồ sơ (độc giả: họ tên, ngày sinh, giới tính, liên hệ, địa chỉ; nhân viên: họ tên, liên hệ, địa chỉ) |
 | `PUT /auth/doi-mat-khau` | 👤 | `{ matKhauCu, matKhauMoi }` |
+| `PUT /auth/anh-dai-dien`, `DELETE /auth/anh-dai-dien` | 👤 | Đặt / thay (multipart, trường `anh`, JPEG/PNG/WebP/GIF ≤ 2 MB) hoặc gỡ ảnh đại diện của chính mình; ảnh cũ được xóa khỏi đĩa |
 | `GET /sach` | 🌐 | Danh sách sách; tham số `q`, `theLoai`, `nhaXuatBanId`, `conSach=true`; thêm `page`, `limit` để phân trang |
 | `GET /sach/the-loai`, `GET /sach/:id` | 🌐 | Danh sách thể loại; chi tiết sách (có `soDangMuon`, `soDatTruoc`, `soCoTheMuon`) |
 | `POST /sach`, `PUT /sach/:id` | 🧑‍💼 | Thêm, sửa sách (chỉ các trường gửi lên) |
@@ -134,7 +135,7 @@ Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `m
 | `DELETE /lien-he/:id` | 🔑 | Xóa liên hệ |
 | `GET /thong-ke` | 🧑‍💼 | Số liệu dashboard: tổng quan, mượn trả, tiền phạt, 6 tháng gần nhất, top sách, hoạt động gần đây |
 
-Ảnh tải lên được phục vụ tĩnh tại `/uploads/books/<tệp>`.
+Ảnh tải lên được phục vụ tĩnh tại `/uploads/books/<tệp>` (ảnh sách) và `/uploads/avatars/<tệp>` (ảnh đại diện; bị xóa cùng tài khoản).
 
 ## Cơ sở dữ liệu
 

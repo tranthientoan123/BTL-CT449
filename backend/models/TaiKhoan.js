@@ -52,6 +52,12 @@ const taiKhoanSchema = new mongoose.Schema({
     dangNhapGanNhat: {
         type: Date,
         default: null
+    },
+
+    // Đường dẫn ảnh đại diện do server quản lý (/uploads/avatars/...). Chỉ đổi qua API ảnh đại diện.
+    anhDaiDien: {
+        type: String,
+        default: null
     }
 }, { collection: "taikhoans", timestamps: true });
 

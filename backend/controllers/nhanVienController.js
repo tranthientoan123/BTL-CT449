@@ -1,6 +1,7 @@
 const NhanVien = require("../models/NhanVien");
 const ChiTietMuon = require("../models/ChiTietMuon");
 const TaiKhoan = require("../models/TaiKhoan");
+const { deleteAccountRecord } = require("../utils/accountDeletion");
 const bcrypt = require("bcryptjs");
 const mongoose = require("mongoose");
 const generateBusinessCode = require("../utils/generateBusinessCode");
@@ -274,7 +275,7 @@ async function remove(req, res) {
             { $set: { active: false } }
         );
         await nhanVien.deleteOne();
-        await TaiKhoan.deleteOne({ nhanVienId: nhanVien._id });
+        if (account) await deleteAccountRecord(account);
 
         return res.json({
             message: "Xóa nhân viên thành công",

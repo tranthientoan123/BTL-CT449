@@ -5,6 +5,13 @@ const DocGia = require("../models/DocGia");
 const NhanVien = require("../models/NhanVien");
 const PhieuMuon = require("../models/PhieuMuon");
 const ChiTietMuon = require("../models/ChiTietMuon");
+const { removeAvatar } = require("./upload");
+
+// Xóa bản ghi tài khoản và file ảnh đại diện của nó.
+async function deleteAccountRecord(account) {
+    await TaiKhoan.deleteOne({ _id: account._id });
+    if (account.anhDaiDien) await removeAvatar(account.anhDaiDien);
+}
 
 // Tình trạng mượn của độc giả: số sách chưa trả và tiền phạt còn nợ.
 async function readerObligations(docGiaId) {
@@ -48,7 +55,7 @@ async function deleteReaderAccount(account) {
         await PhieuMuon.deleteMany({ _id: { $in: headerIds.filter(id => !used.has(String(id))) } });
     }
 
-    await TaiKhoan.deleteOne({ _id: account._id });
+    await deleteAccountRecord(account);
     // Hồ sơ độc giả có lịch sử mượn được giữ lại để đối chiếu; không có lịch sử thì xóa luôn.
     const coLichSu = await PhieuMuon.exists({ docGiaId: account.docGiaId });
     if (!coLichSu) await DocGia.deleteOne({ _id: account.docGiaId });
@@ -83,7 +90,7 @@ async function deleteStaffAccount(account, replacementNhanVienId) {
         await ChiTietMuon.updateMany(openLoansFilter(nhanVienId), { $set: { nhanVienId: replacementNhanVienId } });
     }
 
-    await TaiKhoan.deleteOne({ _id: account._id });
+    await deleteAccountRecord(account);
     await NhanVien.deleteOne({ _id: nhanVienId });
     return { ok: true, hoSoDaXoa: true, soPhieuBanGiao: openCount };
 }
@@ -94,4 +101,4 @@ async function deleteAccountWithProfile(account, { replacementNhanVienId } = {})
     return { status: 409, message: "Tài khoản không gắn hồ sơ độc giả hoặc nhân viên" };
 }
 
-module.exports = { deleteAccountWithProfile, readerObligations, openLoansFilter };
+module.exports = { deleteAccountRecord, deleteAccountWithProfile, readerObligations, openLoansFilter };

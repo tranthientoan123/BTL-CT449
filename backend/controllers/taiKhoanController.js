@@ -5,7 +5,7 @@ const DocGia = require("../models/DocGia");
 const NhanVien = require("../models/NhanVien");
 const YeuCauXoaTaiKhoan = require("../models/YeuCauXoaTaiKhoan");
 const { notifyAccounts } = require("../utils/notifications");
-const { deleteAccountWithProfile } = require("../utils/accountDeletion");
+const { deleteAccountRecord, deleteAccountWithProfile } = require("../utils/accountDeletion");
 
 const ROLES = ["admin", "nhanvien", "docgia"];
 
@@ -41,6 +41,7 @@ async function list(req, res) {
                 ma: reader ? reader.maDocGia : employee ? employee.msnv : null,
                 docGiaId: account.docGiaId || null,
                 nhanVienId: account.nhanVienId || null,
+                anhDaiDien: account.anhDaiDien || null,
                 laToi: String(account._id) === String(req.account._id)
             };
         });
@@ -141,7 +142,7 @@ async function remove(req, res) {
                 await TaiKhoan.countDocuments({ vaiTro: "admin", active: true, _id: { $ne: account._id } }) === 0) {
                 return res.status(409).json({ message: "Không thể xóa admin duy nhất" });
             }
-            await TaiKhoan.deleteOne({ _id: account._id });
+            await deleteAccountRecord(account);
             return res.json({ message: "Đã xóa tài khoản" });
         }
         const result = await deleteAccountWithProfile(account, {

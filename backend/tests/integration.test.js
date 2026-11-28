@@ -573,6 +573,39 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
         assert.equal((await staff2.get("/api/auth/me")).status, 401);
     });
 
+    let reader1Avatar;
+    await t.test("ảnh đại diện: tải lên, thay, gỡ, chỉ nhận ảnh thật", async () => {
+        const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(32, 3)]);
+        const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(32, 4)]);
+        const onDisk = publicPath => path.join(UPLOAD_DIR, "avatars", path.basename(publicPath));
+
+        assert.equal((await createClient(baseUrl).upload("PUT", "/api/auth/anh-dai-dien", [{ bytes: png, name: "a.png", type: "image/png" }])).status, 401);
+        const fake = await reader1.upload("PUT", "/api/auth/anh-dai-dien", [{ bytes: Buffer.from("not an image at all"), name: "a.png", type: "image/png" }]);
+        assert.equal(fake.status, 400);
+
+        const first = await reader1.upload("PUT", "/api/auth/anh-dai-dien", [{ bytes: png, name: "a.png", type: "image/png" }]);
+        assert.equal(first.status, 200);
+        assert.match(first.data.anhDaiDien, /^\/uploads\/avatars\/.+\.png$/);
+        assert.ok(fs.existsSync(onDisk(first.data.anhDaiDien)));
+        assert.equal((await reader1.get("/api/auth/me")).data.account.anhDaiDien, first.data.anhDaiDien);
+        assert.equal((await fetch(`${baseUrl}${first.data.anhDaiDien}`)).status, 200);
+
+        const second = await reader1.upload("PUT", "/api/auth/anh-dai-dien", [{ bytes: jpg, name: "b.jpg", type: "image/jpeg" }]);
+        assert.equal(second.status, 200);
+        assert.ok(!fs.existsSync(onDisk(first.data.anhDaiDien)), "ảnh cũ phải bị xóa khi thay");
+        const listed = (await admin.get("/api/tai-khoan?vaiTro=docgia")).data.find(item => item.email === "r1@test.local");
+        assert.equal(listed.anhDaiDien, second.data.anhDaiDien);
+
+        const removed = await reader1.del("/api/auth/anh-dai-dien");
+        assert.equal(removed.status, 200);
+        assert.equal(removed.data.anhDaiDien, null);
+        assert.ok(!fs.existsSync(onDisk(second.data.anhDaiDien)));
+
+        // Tải lại để kiểm tra ảnh bị dọn khi tài khoản bị xóa ở bước sau.
+        reader1Avatar = (await reader1.upload("PUT", "/api/auth/anh-dai-dien", [{ bytes: png, name: "c.png", type: "image/png" }])).data.anhDaiDien;
+        assert.ok(fs.existsSync(onDisk(reader1Avatar)));
+    });
+
     await t.test("admin xóa tài khoản trực tiếp, không tự xóa mình", async () => {
         const me = (await admin.get("/api/tai-khoan")).data.find(item => item.laToi);
         assert.equal((await admin.del(`/api/tai-khoan/${me._id}`)).status, 409);
@@ -588,6 +621,7 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
         assert.equal(removed.status, 200);
         assert.match(removed.data.message, /giữ lại/);
         assert.equal(await TaiKhoan.exists({ email: "r1@test.local" }), null);
+        assert.ok(!fs.existsSync(path.join(UPLOAD_DIR, "avatars", path.basename(reader1Avatar))), "xóa tài khoản phải xóa ảnh đại diện");
         assert.equal(await ChiTietMuon.exists({ ngayNhan: null, ngayTra: null, trangThaiDuyet: "choDuyet" }), null);
     });
 });

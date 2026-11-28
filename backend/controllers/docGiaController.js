@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const PhieuMuon = require("../models/PhieuMuon");
 const ChiTietMuon = require("../models/ChiTietMuon");
 const TaiKhoan = require("../models/TaiKhoan");
+const { deleteAccountRecord } = require("../utils/accountDeletion");
 const generateBusinessCode = require("../utils/generateBusinessCode");
 const { validateReaderProfile, updateReaderProfile } = require("../utils/readerProfile");
 const { notifyReader } = require("../utils/notifications");
@@ -204,7 +205,9 @@ async function remove(req, res) {
             { $set: { active: false } }
         );
         await docGia.deleteOne();
-        await TaiKhoan.deleteMany({ docGiaId: docGia._id });
+        for (const account of await TaiKhoan.find({ docGiaId: docGia._id })) {
+            await deleteAccountRecord(account);
+        }
 
         res.json({
             message: "Xóa độc giả thành công"

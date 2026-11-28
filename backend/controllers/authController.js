@@ -5,6 +5,7 @@ const NhanVien = require("../models/NhanVien");
 const TaiKhoan = require("../models/TaiKhoan");
 const DatLaiMatKhau = require("../models/DatLaiMatKhau");
 const { sendMail } = require("../utils/mailer");
+const { saveAvatar, removeAvatar, UploadError } = require("../utils/upload");
 const generateBusinessCode = require("../utils/generateBusinessCode");
 const {
     normalizeEmail,
@@ -54,6 +55,7 @@ function publicAccount(account, name) {
         ten: name,
         email: account.email || null,
         soDienThoai: account.soDienThoai || null,
+        anhDaiDien: account.anhDaiDien || null,
         coHoSo: Boolean(account.docGiaId || account.nhanVienId)
     };
 }
@@ -434,7 +436,48 @@ async function resetPassword(req, res) {
     }
 }
 
+// PUT /auth/anh-dai-dien (multipart, trường "anh"): đặt hoặc thay ảnh đại diện của chính mình.
+async function setAvatar(req, res) {
+    let savedPath = null;
+    try {
+        if (!req.file) {
+            return res.status(400).json({ message: "Hãy chọn một ảnh (trường \"anh\")" });
+        }
+        savedPath = await saveAvatar(req.file);
+        const before = await TaiKhoan.findByIdAndUpdate(
+            req.account._id,
+            { $set: { anhDaiDien: savedPath } },
+            { returnDocument: "before" }
+        ).select("anhDaiDien").lean();
+        if (before && before.anhDaiDien && before.anhDaiDien !== savedPath) {
+            await removeAvatar(before.anhDaiDien);
+        }
+        return res.json({ anhDaiDien: savedPath });
+    } catch (error) {
+        if (savedPath) await removeAvatar(savedPath);
+        if (error instanceof UploadError) return res.status(400).json({ message: error.message });
+        return res.status(500).json({ message: "Không thể lưu ảnh đại diện", error: error.message });
+    }
+}
+
+// DELETE /auth/anh-dai-dien: gỡ ảnh đại diện của chính mình.
+async function removeOwnAvatar(req, res) {
+    try {
+        const before = await TaiKhoan.findByIdAndUpdate(
+            req.account._id,
+            { $set: { anhDaiDien: null } },
+            { returnDocument: "before" }
+        ).select("anhDaiDien").lean();
+        if (before && before.anhDaiDien) await removeAvatar(before.anhDaiDien);
+        return res.json({ anhDaiDien: null });
+    } catch (error) {
+        return res.status(500).json({ message: "Không thể gỡ ảnh đại diện", error: error.message });
+    }
+}
+
 module.exports = {
+    setAvatar,
+    removeOwnAvatar,
     register,
     login,
     me,
