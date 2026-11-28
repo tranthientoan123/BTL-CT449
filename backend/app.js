@@ -29,7 +29,8 @@ function hideServerErrorDetails(req, res, next) {
         if (res.statusCode >= 500 && body && typeof body === "object" && "error" in body) {
             console.error(`[${req.method} ${req.originalUrl}] ${body.message}:`, body.error);
             if (process.env.NODE_ENV === "production") {
-                const { error, ...safeBody } = body;
+                const safeBody = { ...body };
+                delete safeBody.error;
                 return json(safeBody);
             }
         }
@@ -123,7 +124,8 @@ function createApp({ mongoUrl, sessionSecret, sessionStore }) {
         res.status(404).json({ message: "Không tìm thấy API hoặc tài nguyên" });
     });
 
-    app.use((error, req, res, next) => {
+    // Express nhận diện middleware xử lý lỗi qua đủ 4 tham số, kể cả khi không dùng _next.
+    app.use((error, req, res, _next) => {
         if (error.type === "entity.parse.failed") {
             return res.status(400).json({ message: "Dữ liệu JSON không hợp lệ" });
         }

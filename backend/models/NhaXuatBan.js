@@ -16,6 +16,6 @@ const nhaXuatBanSchema = new mongoose.Schema({
     diaChi: {
         type: String
     }
-});
+}, { collection: "nhaxuatbans" });
 
 module.exports = mongoose.model("NhaXuatBan", nhaXuatBanSchema);

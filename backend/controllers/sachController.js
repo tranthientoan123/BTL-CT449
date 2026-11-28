@@ -91,7 +91,7 @@ function buildBookFilter(query) {
     return filter;
 }
 
-const getAll = async (req, res) =>{
+async function getAll(req, res) {
     try {
         const filter = buildBookFilter(req.query);
         if (!filter) {
@@ -129,9 +129,9 @@ const getAll = async (req, res) =>{
             error: error.message
         });
     }
-};
+}
 
-const getByID = async (req, res) =>{
+async function getById(req, res) {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) {
             return res.status(404).json({ message: "Không tìm thấy sách" });
@@ -155,10 +155,9 @@ const getByID = async (req, res) =>{
             error: error.message
         });
     }
-};
+}
 
-
-const create = async (req, res) =>{
+async function create(req, res) {
     try {
         const nhaXuatBan = await NhaXuatBan.findById(req.body.nhaXuatBanId);
         if (!nhaXuatBan) {
@@ -180,9 +179,9 @@ const create = async (req, res) =>{
             error: error.message
         });
     }
-};
+}
 
-const update = async (req, res) =>{
+async function update(req, res) {
     try {
         if (req.body.nhaXuatBanId) {
             const nhaXuatBan = await NhaXuatBan.findById(req.body.nhaXuatBanId);
@@ -219,9 +218,9 @@ const update = async (req, res) =>{
             error: error.message
         });
     }
-};
+}
 
-const remove = async (req, res) =>{
+async function remove(req, res) {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) {
             return res.status(404).json({
@@ -256,17 +255,17 @@ const remove = async (req, res) =>{
             error: error.message
         });
     }
-};
+}
 
 // Danh sách thể loại đang có, dùng cho bộ lọc và gợi ý khi nhập.
-const getCategories = async (req, res) => {
+async function getCategories(req, res) {
     try {
         const values = await Sach.distinct("theLoai", { theLoai: { $nin: [null, ""] } });
         res.json(values.sort((a, b) => a.localeCompare(b, "vi")));
     } catch (error) {
         res.status(500).json({ message: "Không thể lấy danh sách thể loại", error: error.message });
     }
-};
+}
 
 async function findBookOr404(req, res) {
     if (!mongoose.isValidObjectId(req.params.id)) {
@@ -279,7 +278,7 @@ async function findBookOr404(req, res) {
 }
 
 // PUT /:id/anh-bia (multipart, trường "anh"): đặt hoặc thay ảnh bìa, xóa file ảnh cũ.
-const setCover = async (req, res) => {
+async function setCover(req, res) {
     let savedPath = null;
     try {
         if (!req.file) return res.status(400).json({ message: "Hãy chọn một ảnh bìa (trường \"anh\")" });
@@ -304,9 +303,9 @@ const setCover = async (req, res) => {
         if (error instanceof UploadError) return res.status(400).json({ message: error.message });
         return res.status(500).json({ message: "Không thể lưu ảnh bìa", error: error.message });
     }
-};
+}
 
-const removeCover = async (req, res) => {
+async function removeCover(req, res) {
     try {
         const sach = await findBookOr404(req, res);
         if (!sach) return;
@@ -316,10 +315,10 @@ const removeCover = async (req, res) => {
     } catch (error) {
         return res.status(500).json({ message: "Không thể xóa ảnh bìa", error: error.message });
     }
-};
+}
 
 // POST /:id/anh-phu (multipart, trường "anh", nhiều tệp): thêm ảnh phụ, tối đa MAX_ANH_PHU ảnh.
-const addExtraImages = async (req, res) => {
+async function addExtraImages(req, res) {
     const savedPaths = [];
     try {
         const files = req.files || [];
@@ -355,10 +354,10 @@ const addExtraImages = async (req, res) => {
         if (error instanceof UploadError) return res.status(400).json({ message: error.message });
         return res.status(500).json({ message: "Không thể lưu ảnh phụ", error: error.message });
     }
-};
+}
 
 // DELETE /:id/anh-phu/:tenTep: xóa một ảnh phụ theo tên tệp.
-const removeExtraImage = async (req, res) => {
+async function removeExtraImage(req, res) {
     try {
         const publicPath = `/uploads/books/${req.params.tenTep}`;
         if (!isManagedBookImage(publicPath)) {
@@ -376,12 +375,11 @@ const removeExtraImage = async (req, res) => {
     } catch (error) {
         return res.status(500).json({ message: "Không thể xóa ảnh phụ", error: error.message });
     }
-};
+}
 
 module.exports = {
     getAll,
-    getById: getByID,
-    getByID,
+    getById,
     getCategories,
     create,
     update,

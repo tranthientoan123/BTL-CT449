@@ -178,7 +178,7 @@ async function getAll(req, res) {
     }
 }
 
-async function getByID(req, res) {
+async function getById(req, res) {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) {
             return res.status(404).json({
@@ -899,7 +899,7 @@ async function payFine(req, res) {
 
 module.exports = {
     getAll,
-    getByID,
+    getById,
     create,
     confirmPickup,
     approve,

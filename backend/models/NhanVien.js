@@ -30,10 +30,6 @@ const nhanVienSchema = new mongoose.Schema({
     soDienThoai: {
         type: String
     }
-});
+}, { collection: "nhanviens" });
 
-module.exports = mongoose.model(
-    "NhanVien",
-    nhanVienSchema,
-    "nhanviens"
-);
+module.exports = mongoose.model("NhanVien", nhanVienSchema);

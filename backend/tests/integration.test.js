@@ -43,8 +43,8 @@ function localMidnight(offsetDays = 0) {
 // Client HTTP đơn giản có giữ cookie phiên.
 function createClient(baseUrl) {
     let cookie = "";
-    async function request(method, path, body) {
-        const response = await fetch(`${baseUrl}${path}`, {
+    async function request(method, urlPath, body) {
+        const response = await fetch(`${baseUrl}${urlPath}`, {
             method,
             headers: {
                 "Content-Type": "application/json",
@@ -59,12 +59,12 @@ function createClient(baseUrl) {
         try { data = text ? JSON.parse(text) : null; } catch { data = text; }
         return { status: response.status, data };
     }
-    async function upload(method, path, files) {
+    async function upload(method, urlPath, files) {
         const form = new FormData();
         for (const file of files) {
             form.append("anh", new Blob([file.bytes], { type: file.type }), file.name);
         }
-        const response = await fetch(`${baseUrl}${path}`, {
+        const response = await fetch(`${baseUrl}${urlPath}`, {
             method,
             headers: cookie ? { Cookie: cookie } : {},
             body: form
@@ -73,10 +73,10 @@ function createClient(baseUrl) {
     }
     return {
         upload,
-        get: path => request("GET", path),
-        post: (path, body) => request("POST", path, body ?? {}),
-        put: (path, body) => request("PUT", path, body ?? {}),
-        del: (path, body) => request("DELETE", path, body),
+        get: urlPath => request("GET", urlPath),
+        post: (urlPath, body) => request("POST", urlPath, body ?? {}),
+        put: (urlPath, body) => request("PUT", urlPath, body ?? {}),
+        del: (urlPath, body) => request("DELETE", urlPath, body),
         login: (identifier, password) => request("POST", "/api/auth/login", { identifier, password })
     };
 }

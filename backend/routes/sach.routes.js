@@ -12,7 +12,7 @@ const adminOnly = [requireAuth, authorize("admin")];
 
 router.get("/", sachController.getAll);
 router.get("/the-loai", sachController.getCategories);
-router.get("/:id", sachController.getByID);
+router.get("/:id", sachController.getById);
 
 router.post("/", ...staffOnly, sachController.create);
 router.put("/:id", ...staffOnly, sachController.update);

@@ -32,7 +32,7 @@ function validateAccountDetails(body, requirePassword) {
     return { email, soDienThoai };
 }
 
-const getAll = async (req, res) =>{
+async function getAll(req, res) {
     try {
         const nhanViens = await NhanVien.find().lean();
         const accounts = await TaiKhoan.find({
@@ -50,22 +50,22 @@ const getAll = async (req, res) =>{
                 taiKhoanHoatDong: account ? account.active !== false : false
             };
         }));
-    }catch (error){
+    } catch (error) {
         res.status(500).json({
             message: "Lỗi lấy danh sách nhân viên",
             error: error.message
         });
     }
-};
+}
 
-const getByID = async (req, res) =>{
+async function getById(req, res) {
     try {
         const nhanVien = await NhanVien.findById(req.params.id);
 
-        if (!nhanVien){
+        if (!nhanVien) {
             return res.status(404).json({
                 message: "Không tìm thấy nhân viên"
-            })
+            });
         }
 
         const account = await TaiKhoan.findOne({ nhanVienId: nhanVien._id }).select("vaiTro active");
@@ -74,15 +74,15 @@ const getByID = async (req, res) =>{
             vaiTro: account ? account.vaiTro : "nhanvien",
             taiKhoanHoatDong: account ? account.active !== false : false
         });
-    }catch (error) {
+    } catch (error) {
         res.status(500).json({
             message: "Lỗi tìm nhân viên",
             error: error.message
         });
     }
-};
+}
 
-const create = async (req, res) =>{
+async function create(req, res) {
     const accountDetails = validateAccountDetails(req.body, true);
     if (accountDetails.error) {
         return res.status(400).json({ message: accountDetails.error });
@@ -112,7 +112,7 @@ const create = async (req, res) =>{
             nhanVienId: result._id
         });
         return res.status(201).json({ ...result.toObject(), vaiTro });
-    }catch (error){
+    } catch (error) {
         if (nhanVien && nhanVien._id) {
             await NhanVien.deleteOne({ _id: nhanVien._id }).catch(cleanupError => {
                 console.error("Không thể dọn hồ sơ nhân viên sau khi tạo tài khoản thất bại:", cleanupError);
@@ -124,9 +124,9 @@ const create = async (req, res) =>{
                 : "Không thể thêm nhân viên"
         });
     }
-};
+}
 
-const update = async (req, res) =>{
+async function update(req, res) {
     const accountDetails = validateAccountDetails(req.body, false);
     if (accountDetails.error) {
         return res.status(400).json({ message: accountDetails.error });
@@ -138,11 +138,11 @@ const update = async (req, res) =>{
 
     try {
         const nhanVien = await NhanVien.findById(req.params.id);
-        if (!nhanVien){
+        if (!nhanVien) {
             return res.status(404).json({
                 message: "Không tìm thấy nhân viên"
-            })
-        };
+            });
+        }
 
         const account = await TaiKhoan.findOne({ nhanVienId: nhanVien._id }).select("+passwordHash");
         if (!account) {
@@ -179,15 +179,14 @@ const update = async (req, res) =>{
 
         return res.json({ ...nhanVien.toObject(), vaiTro });
 
-    }catch (error){
+    } catch (error) {
         return res.status(error.code === 11000 ? 409 : 400).json({
             message: "Không thể cập nhật nhân viên",
         });
     }
-};
+}
 
-
-const remove = async (req, res) => {
+async function remove(req, res) {
     try {
         const nhanVienId = req.params.id;
 
@@ -287,11 +286,10 @@ const remove = async (req, res) => {
             error: error.message
         });
     }
-};
-
+}
 
 // Khóa hoặc mở khóa tài khoản đăng nhập của nhân viên (body: { active: boolean }).
-const setAccountStatus = async (req, res) => {
+async function setAccountStatus(req, res) {
     const active = req.body && req.body.active;
     if (typeof active !== "boolean") {
         return res.status(400).json({ message: "Trường active phải là true hoặc false" });
@@ -330,12 +328,11 @@ const setAccountStatus = async (req, res) => {
             error: error.message
         });
     }
-};
+}
 
 module.exports = {
     getAll,
-    getById: getByID,
-    getByID,
+    getById,
     create,
     update,
     setAccountStatus,

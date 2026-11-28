@@ -121,7 +121,7 @@ async function seed() {
     await NhaXuatBan.insertMany(publishers);
     await Sach.insertMany(books);
     await DocGia.insertMany(readers);
-    await NhanVien.insertMany(employees.map(({ password, ...employee }) => employee));
+    await NhanVien.insertMany(employees.map(({ password: _password, ...employee }) => employee));
     await PhieuMuon.insertMany(headers);
     await ChiTietMuon.insertMany(details);
 

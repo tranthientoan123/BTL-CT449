@@ -47,7 +47,7 @@ async function readerSummaries(docGiaIds) {
     return summaries;
 }
 
-const getAll = async (req, res) => {
+async function getAll(req, res) {
     try {
         const docGias = await DocGia.find().lean();
         const summaries = await readerSummaries(docGias.map(docGia => docGia._id));
@@ -61,9 +61,9 @@ const getAll = async (req, res) => {
             error: error.message
         });
     }
-};
+}
 
-const getByID = async (req, res) => {
+async function getById(req, res) {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) {
             return res.status(404).json({ message: "Không tìm thấy độc giả" });
@@ -84,9 +84,9 @@ const getByID = async (req, res) => {
             error: error.message
         });
     }
-};
+}
 
-const create = async (req, res) => {
+async function create(req, res) {
     const profile = validateReaderProfile(req.body);
     if (profile.error) {
         return res.status(400).json({ message: profile.error });
@@ -107,10 +107,9 @@ const create = async (req, res) => {
             error: error.message
         });
     }
-};
+}
 
-
-const update = async (req, res) => {
+async function update(req, res) {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) {
             return res.status(404).json({ message: "Không tìm thấy độc giả" });
@@ -134,10 +133,10 @@ const update = async (req, res) => {
                 : "Không thể cập nhật độc giả",
         });
     }
-};
+}
 
 // Khóa hoặc mở khóa tài khoản đăng nhập của độc giả (body: { active: boolean }).
-const setAccountStatus = async (req, res) => {
+async function setAccountStatus(req, res) {
     const active = req.body && req.body.active;
     if (typeof active !== "boolean") {
         return res.status(400).json({ message: "Trường active phải là true hoặc false" });
@@ -175,10 +174,9 @@ const setAccountStatus = async (req, res) => {
             error: error.message
         });
     }
-};
+}
 
-
-const remove = async (req, res) => {
+async function remove(req, res) {
     try {
         if (!mongoose.isValidObjectId(req.params.id)) {
             return res.status(404).json({
@@ -219,10 +217,9 @@ const remove = async (req, res) => {
     }
 }
 
-
 module.exports = {
     getAll,
-    getByID,
+    getById,
     create,
     update,
     setAccountStatus,

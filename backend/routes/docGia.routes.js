@@ -7,7 +7,7 @@ const { requireAuth, authorize } = require("../utils/auth");
 router.use(requireAuth, authorize("admin", "nhanvien"));
 router.get("/", docGiaController.getAll);
 
-router.get("/:id", docGiaController.getByID);
+router.get("/:id", docGiaController.getById);
 
 router.post("/", docGiaController.create);
 
@@ -18,6 +18,5 @@ router.put("/:id/trang-thai-tai-khoan", authorize("admin"), docGiaController.set
 
 // Chỉ admin được xóa độc giả.
 router.delete("/:id", authorize("admin"), docGiaController.remove);
-
 
 module.exports = router;

@@ -53,7 +53,7 @@ const taiKhoanSchema = new mongoose.Schema({
         type: Date,
         default: null
     }
-}, { timestamps: true });
+}, { collection: "taikhoans", timestamps: true });
 
 taiKhoanSchema.pre("validate", function() {
     if (!this.email && !this.soDienThoai) {
@@ -61,4 +61,4 @@ taiKhoanSchema.pre("validate", function() {
     }
 });
 
-module.exports = mongoose.model("TaiKhoan", taiKhoanSchema, "taikhoans");
+module.exports = mongoose.model("TaiKhoan", taiKhoanSchema);

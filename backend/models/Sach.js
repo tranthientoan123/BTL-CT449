@@ -115,7 +115,11 @@ const sachSchema = new mongoose.Schema({
             message: `Tối đa ${MAX_ANH_PHU} ảnh phụ`
         }
     }
-}, { timestamps: true });
+}, {
+    // Tên collection do Mongoose tự đặt từ trước; khai báo cố định để không phụ thuộc quy tắc số nhiều.
+    collection: "saches",
+    timestamps: true
+});
 
 module.exports = mongoose.model("Sach", sachSchema);
 module.exports.HINH_THUC = HINH_THUC;

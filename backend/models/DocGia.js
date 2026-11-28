@@ -39,10 +39,6 @@ const docGiaSchema = new mongoose.Schema({
         lowercase: true,
         trim: true
     }
-});
+}, { collection: "docgias" });
 
-module.exports = mongoose.model(
-    "DocGia",
-    docGiaSchema,
-    "docgias"
-);
+module.exports = mongoose.model("DocGia", docGiaSchema);

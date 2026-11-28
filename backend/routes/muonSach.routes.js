@@ -1,12 +1,12 @@
-const express = require ("express");
+const express = require("express");
 const router = express.Router();
 
-const muonSachController = require ("../controllers/muonSachController");
+const muonSachController = require("../controllers/muonSachController");
 const { requireAuth, authorize } = require("../utils/auth");
 
 router.use(requireAuth);
 router.get("/", muonSachController.getAll);
-router.get("/:id", muonSachController.getByID);
+router.get("/:id", muonSachController.getById);
 router.post("/", muonSachController.create);
 router.put("/:id/duyet", authorize("admin", "nhanvien"), muonSachController.approve);
 router.put("/:id/tu-choi", authorize("admin", "nhanvien"), muonSachController.reject);

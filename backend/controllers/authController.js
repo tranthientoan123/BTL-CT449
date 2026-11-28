@@ -58,7 +58,7 @@ function publicAccount(account, name) {
     };
 }
 
-const register = async (req, res) => {
+async function register(req, res) {
     const email = normalizeEmail(req.body && req.body.email);
     const phoneInput = req.body && req.body.soDienThoai;
     const soDienThoai = normalizePhone(phoneInput);
@@ -129,9 +129,9 @@ const register = async (req, res) => {
         console.error("Không thể đăng ký tài khoản độc giả:", error);
         return res.status(400).json({ message: "Không thể đăng ký tài khoản" });
     }
-};
+}
 
-const login = async (req, res) => {
+async function login(req, res) {
     const identifier = req.body && req.body.identifier;
     const retryAfter = loginLimiter.retryAfter(req.ip, identifier);
     if (retryAfter > 0) {
@@ -178,9 +178,9 @@ const login = async (req, res) => {
         console.error("Không thể đăng nhập:", error);
         return res.status(500).json({ message: "Không thể đăng nhập lúc này" });
     }
-};
+}
 
-const me = async (req, res) => {
+async function me(req, res) {
     try {
         let name = "";
         if (req.account.docGiaId) {
@@ -195,9 +195,9 @@ const me = async (req, res) => {
         console.error("Không thể đọc phiên đăng nhập:", error);
         return res.status(500).json({ message: "Không thể đọc thông tin tài khoản" });
     }
-};
+}
 
-const logout = async (req, res) => {
+async function logout(req, res) {
     if (!req.session) return res.json({ message: "Đã đăng xuất" });
     req.session.destroy(error => {
         if (error) {
@@ -212,10 +212,10 @@ const logout = async (req, res) => {
         });
         return res.json({ message: "Đã đăng xuất" });
     });
-};
+}
 
 // Hồ sơ của người đang đăng nhập: độc giả trả về DocGia, nhân viên trả về NhanVien.
-const getProfile = async (req, res) => {
+async function getProfile(req, res) {
     try {
         if (req.account.docGiaId) {
             const docGia = await DocGia.findById(req.account.docGiaId).lean();
@@ -232,7 +232,7 @@ const getProfile = async (req, res) => {
         console.error("Không thể đọc hồ sơ:", error);
         return res.status(500).json({ message: "Không thể đọc hồ sơ" });
     }
-};
+}
 
 // Độc giả tự cập nhật hồ sơ cá nhân.
 // Nhân viên/admin có hồ sơ nhân viên tự sửa họ tên, liên hệ, địa chỉ.
@@ -283,7 +283,7 @@ async function updateStaffProfile(req, res) {
     }
 }
 
-const updateProfile = async (req, res) => {
+async function updateProfile(req, res) {
     if (req.account.nhanVienId) {
         return updateStaffProfile(req, res);
     }
@@ -306,9 +306,9 @@ const updateProfile = async (req, res) => {
         console.error("Không thể cập nhật hồ sơ:", error);
         return res.status(400).json({ message: "Không thể cập nhật hồ sơ" });
     }
-};
+}
 
-const changePassword = async (req, res) => {
+async function changePassword(req, res) {
     const matKhauCu = req.body && req.body.matKhauCu;
     const matKhauMoi = req.body && req.body.matKhauMoi;
     if (typeof matKhauCu !== "string" || !matKhauCu) {
@@ -338,10 +338,10 @@ const changePassword = async (req, res) => {
         console.error("Không thể đổi mật khẩu:", error);
         return res.status(500).json({ message: "Không thể đổi mật khẩu" });
     }
-};
+}
 
 // Quên mật khẩu: luôn trả cùng một thông báo để không lộ email nào đã đăng ký.
-const forgotPassword = async (req, res) => {
+async function forgotPassword(req, res) {
     const email = normalizeEmail(req.body && req.body.email);
     if (!email || !isValidEmail(email)) {
         return res.status(400).json({ message: "Hãy nhập email hợp lệ" });
@@ -378,7 +378,7 @@ const forgotPassword = async (req, res) => {
         console.error("Không thể xử lý quên mật khẩu:", error);
         return res.status(500).json({ message: "Không thể gửi email lúc này, vui lòng thử lại sau" });
     }
-};
+}
 
 async function findValidResetToken(token) {
     if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) return null;
@@ -389,7 +389,7 @@ async function findValidResetToken(token) {
     });
 }
 
-const checkResetToken = async (req, res) => {
+async function checkResetToken(req, res) {
     try {
         const record = await findValidResetToken(req.query.token);
         if (!record) {
@@ -399,9 +399,9 @@ const checkResetToken = async (req, res) => {
     } catch (error) {
         return res.status(500).json({ message: "Không thể kiểm tra liên kết", error: error.message });
     }
-};
+}
 
-const resetPassword = async (req, res) => {
+async function resetPassword(req, res) {
     const { token, matKhauMoi } = req.body || {};
     if (!isValidPassword(matKhauMoi)) {
         return res.status(400).json({ message: "Mật khẩu mới phải có từ 8 đến 128 ký tự" });
@@ -432,7 +432,7 @@ const resetPassword = async (req, res) => {
         console.error("Không thể đặt lại mật khẩu:", error);
         return res.status(500).json({ message: "Không thể đặt lại mật khẩu lúc này" });
     }
-};
+}
 
 module.exports = {
     register,
