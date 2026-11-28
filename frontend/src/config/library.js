@@ -1,0 +1,26 @@
+// Thông tin thư viện hiển thị ở Trang chủ và trang Liên hệ. Sửa tại đây khi có thông tin thật.
+export const LIBRARY_INFO = {
+  name: "Thư Viện Xanh",
+  slogan: "Đọc nhiều hơn, hiểu sâu hơn",
+  address: "Số 1, đường Sách, phường Ninh Kiều, TP. Cần Thơ",
+  phone: "0292 3 000 000",
+  email: "lienhe@thuvienxanh.example",
+  hours: [
+    { days: "Thứ Hai – Thứ Sáu", time: "7:30 – 20:00" },
+    { days: "Thứ Bảy", time: "8:00 – 17:00" },
+    { days: "Chủ Nhật, ngày lễ", time: "Nghỉ" }
+  ],
+  rules: [
+    "Mượn tối đa 14 ngày, gia hạn 1 lần thêm 14 ngày khi chưa quá hạn.",
+    "Trả trễ phạt 10.000 đ/ngày; sách hư hỏng nhẹ phạt 15.000 đ, rách phạt bằng giá sách.",
+    "Đặt mượn trực tuyến, nhận sách tại quầy từ ngày hẹn sau khi yêu cầu được duyệt."
+  ]
+};
+
+export const CHU_DE_LIEN_HE = [
+  { value: "hoiDap", label: "Hỏi đáp" },
+  { value: "muonTra", label: "Mượn – trả sách" },
+  { value: "taiKhoan", label: "Tài khoản" },
+  { value: "gopY", label: "Góp ý" },
+  { value: "khac", label: "Khác" }
+];

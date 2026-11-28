@@ -1,0 +1,164 @@
+<script setup>
+import { computed, onMounted, ref, watch } from "vue";
+import { useRoute } from "vue-router";
+import PageHeader from "./PageHeader.vue";
+import LoadState from "./LoadState.vue";
+import EntityForm from "./EntityForm.vue";
+import ConfirmDialog from "./ConfirmDialog.vue";
+import BaseModal from "./BaseModal.vue";
+import { errorMessage } from "../services/api";
+import { notify } from "../stores/toast";
+import { normalizeText } from "../utils/format";
+import { auth } from "../stores/auth";
+
+// Màn hình danh mục dùng chung: bảng + tìm kiếm + thêm/sửa/xem/xóa.
+const props = defineProps({
+  title: { type: String, required: true },
+  itemName: { type: String, required: true }, // "sách", "độc giả"...
+  addLabel: { type: String, required: true },
+  searchPlaceholder: { type: String, default: "Tìm kiếm…" },
+  load: { type: Function, required: true }, // async () => array
+  columns: { type: Array, required: true }, // [{ label, value: item => text, class }]
+  searchText: { type: Function, required: true }, // item => chuỗi để tìm
+  fields: { type: [Array, Function], required: true }, // mảng hoặc (isEdit) => mảng
+  options: { type: Object, default: () => ({}) },
+  toForm: { type: Function, default: item => ({ ...item }) },
+  save: { type: Function, required: true }, // async (values, item|null)
+  remove: { type: Function, default: null }, // async (item) — null thì dùng sự kiện request-delete
+  detailRows: { type: Function, default: null }, // item => [{ label, value }]
+  itemLabel: { type: Function, required: true }
+});
+const emit = defineEmits(["request-delete", "loaded"]);
+
+const items = ref([]);
+const loading = ref(true);
+const loadError = ref("");
+const route = useRoute();
+const search = ref(typeof route.query.q === "string" ? route.query.q : "");
+watch(() => route.query.q, q => { if (typeof q === "string") search.value = q; });
+
+async function reload() {
+  loading.value = true;
+  loadError.value = "";
+  try {
+    items.value = await props.load();
+    emit("loaded", items.value);
+  } catch (e) {
+    loadError.value = errorMessage(e);
+  } finally {
+    loading.value = false;
+  }
+}
+onMounted(reload);
+defineExpose({ reload, items });
+
+const filtered = computed(() => {
+  const q = normalizeText(search.value.trim());
+  if (!q) return items.value;
+  return items.value.filter(item => normalizeText(props.searchText(item)).includes(q));
+});
+
+// Thêm / sửa
+const editing = ref(null); // { item: null | object }
+const formFields = computed(() => typeof props.fields === "function" ? props.fields(!!editing.value?.item) : props.fields);
+const formInitial = computed(() => (editing.value?.item ? props.toForm(editing.value.item) : {}));
+async function submitForm(values) {
+  try {
+    await props.save(values, editing.value.item);
+  } catch (e) {
+    throw new Error(errorMessage(e, `Không thể lưu ${props.itemName}`));
+  }
+}
+function onSaved() {
+  notify(editing.value.item ? `Đã cập nhật ${props.itemName}` : `Đã thêm ${props.itemName}`);
+  editing.value = null;
+  reload();
+}
+
+// Xem chi tiết
+const viewing = ref(null);
+
+// Xóa
+const deleting = ref(null);
+const deleteBusy = ref(false);
+const deleteError = ref("");
+function askDelete(item) {
+  if (!props.remove) return emit("request-delete", item);
+  deleting.value = item;
+  deleteError.value = "";
+}
+async function confirmDelete() {
+  deleteBusy.value = true;
+  deleteError.value = "";
+  try {
+    await props.remove(deleting.value);
+    notify(`Đã xóa ${props.itemName}`);
+    deleting.value = null;
+    reload();
+  } catch (e) {
+    deleteError.value = errorMessage(e, `Không thể xóa ${props.itemName}`);
+  } finally {
+    deleteBusy.value = false;
+  }
+}
+</script>
+
+<template>
+  <div>
+    <PageHeader v-model:search="search" :title="title" :search-placeholder="searchPlaceholder" :action-label="addLabel"
+      @action="editing = { item: null }" />
+    <slot name="notice" />
+    <div class="card">
+      <LoadState :loading="loading" :error="loadError" :empty="!filtered.length"
+        :empty-text="search ? 'Không tìm thấy kết quả phù hợp' : `Chưa có ${itemName} nào`" @retry="reload">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th v-for="c in columns" :key="c.label" scope="col" :class="c.class">{{ c.label }}</th>
+                <th scope="col" class="text-end">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in filtered" :key="item._id">
+                <td v-for="c in columns" :key="c.label" :class="c.class">{{ c.value(item) }}</td>
+                <td class="text-end text-nowrap">
+                  <button v-if="detailRows" type="button" class="btn btn-sm btn-outline-secondary me-1"
+                    :aria-label="`Xem ${itemLabel(item)}`" title="Xem chi tiết" @click="viewing = item">
+                    <i class="bi bi-eye" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-primary me-1"
+                    :aria-label="`Sửa ${itemLabel(item)}`" title="Sửa" @click="editing = { item }">
+                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                  </button>
+                  <!-- Chỉ admin được xóa; thủ thư chỉ xem / thêm / sửa -->
+                  <button v-if="auth.isAdmin" type="button" class="btn btn-sm btn-outline-danger"
+                    :aria-label="`Xóa ${itemLabel(item)}`" title="Xóa" @click="askDelete(item)">
+                    <i class="bi bi-trash" aria-hidden="true"></i>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </LoadState>
+    </div>
+    <div v-if="!loading && !loadError" class="text-muted small mt-2">Hiển thị {{ filtered.length }} / {{ items.length }} {{ itemName }}</div>
+
+    <EntityForm v-if="editing" :title="editing.item ? `Sửa ${itemName}` : addLabel" :fields="formFields"
+      :initial="formInitial" :options="options" :submit="submitForm" @close="editing = null" @saved="onSaved" />
+
+    <BaseModal v-if="viewing" :title="`Chi tiết ${itemName}`" @close="viewing = null">
+      <dl class="row mb-0">
+        <template v-for="r in detailRows(viewing)" :key="r.label">
+          <dt class="col-sm-5 text-muted fw-normal">{{ r.label }}</dt>
+          <dd class="col-sm-7">{{ r.value ?? "—" }}</dd>
+        </template>
+      </dl>
+    </BaseModal>
+
+    <ConfirmDialog v-if="deleting" :title="`Xóa ${itemName}`" danger confirm-label="Xóa" :busy="deleteBusy" :error="deleteError"
+      :message="`Bạn có chắc muốn xóa ${itemLabel(deleting)}? Thao tác này không thể hoàn tác.`"
+      @confirm="confirmDelete" @cancel="deleting = null" />
+  </div>
+</template>

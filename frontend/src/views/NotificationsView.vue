@@ -1,0 +1,79 @@
+<script setup>
+import { onMounted, ref } from "vue";
+import LoadState from "../components/LoadState.vue";
+import { thongBaoService } from "../services/resources";
+import { errorMessage } from "../services/api";
+import { notificationState } from "../stores/notifications";
+
+const items = ref([]);
+const loading = ref(true);
+const loadError = ref("");
+const onlyUnread = ref(false);
+
+const icons = {
+  yeuCauMoi: "bi-send", daDuyet: "bi-check2-circle", tuChoi: "bi-x-circle", daNhanSach: "bi-book",
+  giaHan: "bi-arrow-repeat", sapDenHan: "bi-alarm", quaHan: "bi-exclamation-triangle", traSach: "bi-box-arrow-in-down",
+  thanhToanPhat: "bi-cash-coin", taiKhoan: "bi-person-lock", heThong: "bi-megaphone"
+};
+
+async function load() {
+  loading.value = true;
+  loadError.value = "";
+  try {
+    const data = await thongBaoService.list({ limit: 100, chuaDoc: onlyUnread.value ? "true" : undefined });
+    items.value = data.items;
+    notificationState.unread = data.chuaDoc;
+  } catch (e) {
+    loadError.value = errorMessage(e);
+  } finally {
+    loading.value = false;
+  }
+}
+onMounted(load);
+
+async function markRead(item) {
+  if (item.daDoc) return;
+  try {
+    await thongBaoService.markRead(item._id);
+    item.daDoc = true;
+    notificationState.unread = Math.max(0, notificationState.unread - 1);
+  } catch { /* bỏ qua */ }
+}
+async function markAll() {
+  await thongBaoService.markAllRead();
+  await load();
+}
+const timeLabel = value => new Date(value).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
+</script>
+
+<template>
+  <div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <h1 class="h3 mb-0 me-auto">Thông báo</h1>
+      <div class="form-check me-2">
+        <input id="only-unread" v-model="onlyUnread" class="form-check-input" type="checkbox" @change="load" />
+        <label for="only-unread" class="form-check-label">Chỉ chưa đọc</label>
+      </div>
+      <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="!notificationState.unread" @click="markAll">
+        <i class="bi bi-check2-all me-1" aria-hidden="true"></i>Đánh dấu tất cả đã đọc
+      </button>
+    </div>
+    <div class="card">
+      <LoadState :loading="loading" :error="loadError" :empty="!items.length" empty-text="Không có thông báo" @retry="load">
+        <ul class="list-group list-group-flush">
+          <li v-for="n in items" :key="n._id" class="list-group-item d-flex gap-3" :class="{ 'notification-unread': !n.daDoc }">
+            <i class="bi fs-4 text-primary" :class="icons[n.loai] || 'bi-bell'" aria-hidden="true"></i>
+            <div class="flex-grow-1">
+              <div class="d-flex flex-wrap justify-content-between gap-2">
+                <strong>{{ n.tieuDe }}</strong>
+                <small class="text-muted">{{ timeLabel(n.createdAt) }}</small>
+              </div>
+              <div class="small">{{ n.noiDung }}</div>
+            </div>
+            <button v-if="!n.daDoc" type="button" class="btn btn-sm btn-link align-self-start" @click="markRead(n)">Đã đọc</button>
+          </li>
+        </ul>
+      </LoadState>
+    </div>
+  </div>
+</template>
