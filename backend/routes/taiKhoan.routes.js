@@ -1,0 +1,12 @@
+const express = require("express");
+const taiKhoanController = require("../controllers/taiKhoanController");
+const { requireAuth, authorize } = require("../utils/auth");
+
+const router = express.Router();
+
+router.use(requireAuth, authorize("admin"));
+router.get("/", taiKhoanController.list);
+router.put("/:id/trang-thai", taiKhoanController.setStatus);
+router.put("/:id/mat-khau", taiKhoanController.resetPassword);
+
+module.exports = router;

@@ -12,6 +12,7 @@ const nhaXuatBanRoutes = require("./routes/nhaXuatBan.routes");
 const muonSachRoutes = require("./routes/muonSach.routes");
 const thongBaoRoutes = require("./routes/thongBao.routes");
 const thongKeRoutes = require("./routes/thongKe.routes");
+const taiKhoanRoutes = require("./routes/taiKhoan.routes");
 const { stripMongoOperators } = require("./utils/sanitize");
 const { UPLOAD_ROOT } = require("./utils/upload");
 
@@ -54,7 +55,9 @@ function createApp({ mongoUrl, sessionSecret, sessionStore }) {
         secret: sessionSecret,
         store: sessionStore || MongoStore.create({
             mongoUrl,
-            collectionName: "sessions"
+            collectionName: "sessions",
+            // Phiên không chọn "ghi nhớ" (cookie hết khi đóng trình duyệt) bị xóa ở server sau 1 ngày.
+            ttl: 24 * 60 * 60
         }),
         resave: false,
         saveUninitialized: false,
@@ -86,6 +89,7 @@ function createApp({ mongoUrl, sessionSecret, sessionStore }) {
     app.use("/api/muon-sach", muonSachRoutes);
     app.use("/api/thong-bao", thongBaoRoutes);
     app.use("/api/thong-ke", thongKeRoutes);
+    app.use("/api/tai-khoan", taiKhoanRoutes);
 
     // Ảnh do người dùng tải lên: chỉ phục vụ file tĩnh, cấm trình duyệt đoán kiểu nội dung.
     app.use("/uploads", express.static(UPLOAD_ROOT, {

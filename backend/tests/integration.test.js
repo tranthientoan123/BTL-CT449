@@ -9,6 +9,8 @@ const path = require("path");
 // Ảnh tải lên trong kiểm thử được ghi vào thư mục tạm, không đụng tới backend/uploads.
 const UPLOAD_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "qltv-upload-test-"));
 process.env.UPLOAD_DIR = UPLOAD_DIR;
+process.env.NODE_ENV = "test";
+const { outbox } = require("../utils/mailer");
 
 const session = require("express-session");
 const mongoose = require("mongoose");
@@ -292,6 +294,76 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
 
         assert.equal((await admin.put(`/api/doc-gia/${reader1Id}/trang-thai-tai-khoan`, { active: true })).status, 200);
         assert.equal((await reader1.login("r1@test.local", "password-new")).status, 200);
+    });
+
+    await t.test("ghi nhớ đăng nhập: cookie 30 ngày hoặc cookie phiên", async () => {
+        async function loginCookie(ghiNho) {
+            const response = await fetch(`${baseUrl}/api/auth/login`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ identifier: "admin@test.local", password: "admin-password", ghiNho })
+            });
+            assert.equal(response.status, 200);
+            return response.headers.get("set-cookie");
+        }
+        const remembered = await loginCookie(true);
+        const expires = new Date(/Expires=([^;]+)/i.exec(remembered)[1]);
+        assert.ok(expires - Date.now() > 29 * 24 * 60 * 60 * 1000);
+        assert.doesNotMatch(await loginCookie(false), /Expires=/i);
+    });
+
+    await t.test("nhân viên tự cập nhật hồ sơ, không đổi được chức vụ", async () => {
+        const staff = createClient(baseUrl);
+        assert.equal((await staff.login("nv@test.local", "staff-password")).status, 200);
+        const updated = await staff.put("/api/auth/ho-so", {
+            hoTenNV: "Nhân Viên A Mới", email: "nv@test.local", soDienThoai: "0911111111",
+            diaChi: "Cần Thơ", chucVu: "Giám đốc"
+        });
+        assert.equal(updated.status, 200);
+        assert.equal(updated.data.hoSo.hoTenNV, "Nhân Viên A Mới");
+        assert.notEqual(updated.data.hoSo.chucVu, "Giám đốc");
+        assert.equal((await createClient(baseUrl).login("0911111111", "staff-password")).status, 200);
+        assert.equal((await staff.put("/api/auth/ho-so", { hoTenNV: "X" })).status, 400);
+    });
+
+    await t.test("admin quản lý tài khoản: danh sách, đặt lại mật khẩu, khóa", async () => {
+        assert.equal((await reader2.get("/api/tai-khoan")).status, 403);
+        const all = await admin.get("/api/tai-khoan");
+        assert.equal(all.status, 200);
+        assert.deepEqual(new Set(all.data.map(a => a.vaiTro)), new Set(["admin", "nhanvien", "docgia"]));
+        const me = all.data.find(a => a.laToi);
+        assert.equal((await admin.put(`/api/tai-khoan/${me._id}/trang-thai`, { active: false })).status, 409);
+
+        const readers = await admin.get("/api/tai-khoan?vaiTro=docgia&q=bình");
+        assert.equal(readers.data.length, 1);
+        const target = readers.data[0];
+        const loggedIn = createClient(baseUrl);
+        assert.equal((await loggedIn.login("0900000002", "password2")).status, 200);
+
+        const reset = await admin.put(`/api/tai-khoan/${target._id}/mat-khau`, { matKhauMoi: "admin-set-pass" });
+        assert.equal(reset.status, 200);
+        assert.equal((await loggedIn.get("/api/auth/me")).status, 401, "phiên cũ phải bị đăng xuất");
+        assert.equal((await reader2.login("0900000002", "admin-set-pass")).status, 200);
+    });
+
+    await t.test("quên mật khẩu qua email và đặt lại bằng token dùng một lần", async () => {
+        const unknown = await createClient(baseUrl).post("/api/auth/quen-mat-khau", { email: "khongco@test.local" });
+        const known = await createClient(baseUrl).post("/api/auth/quen-mat-khau", { email: "r1@test.local" });
+        assert.equal(unknown.status, 200);
+        assert.equal(known.data.message, unknown.data.message, "không được lộ email đã đăng ký");
+
+        const mail = outbox.filter(item => item.to === "r1@test.local").at(-1);
+        const token = /token=([a-f0-9]{64})/.exec(mail.text)[1];
+        const guest = createClient(baseUrl);
+        assert.equal((await guest.get(`/api/auth/dat-lai-mat-khau/kiem-tra?token=${token}`)).status, 200);
+        assert.equal((await guest.get("/api/auth/dat-lai-mat-khau/kiem-tra?token=abc")).status, 400);
+        assert.equal((await guest.post("/api/auth/dat-lai-mat-khau", { token, matKhauMoi: "ngan" })).status, 400);
+
+        const done = await guest.post("/api/auth/dat-lai-mat-khau", { token, matKhauMoi: "password-reset1" });
+        assert.equal(done.status, 200);
+        assert.equal((await guest.post("/api/auth/dat-lai-mat-khau", { token, matKhauMoi: "password-reset2" })).status, 400);
+        assert.equal((await reader1.get("/api/auth/me")).status, 401, "phiên trước khi đặt lại phải bị hủy");
+        assert.equal((await reader1.login("r1@test.local", "password-reset1")).status, 200);
     });
 
     await t.test("khóa tài khoản nhân viên", async () => {

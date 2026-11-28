@@ -41,6 +41,17 @@ const taiKhoanSchema = new mongoose.Schema({
     active: {
         type: Boolean,
         default: true
+    },
+
+    // Thời điểm đổi/đặt lại mật khẩu gần nhất: mọi phiên đăng nhập trước thời điểm này bị vô hiệu.
+    matKhauDoiLuc: {
+        type: Date,
+        default: null
+    },
+
+    dangNhapGanNhat: {
+        type: Date,
+        default: null
     }
 }, { timestamps: true });
 

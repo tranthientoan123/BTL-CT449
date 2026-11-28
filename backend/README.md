@@ -54,6 +54,8 @@ Server chạy tại `http://localhost:3000`. Nếu có bản build frontend ở 
 | `SEED_DEMO_PASSWORD` | Không | Mật khẩu chung cho tài khoản demo khi chạy `seed` |
 | `UPLOAD_DIR` | Không | Thư mục lưu ảnh, mặc định `./uploads` |
 | `FRONTEND_DIST` | Không | Thư mục build frontend, mặc định `../frontend/dist` |
+| `APP_URL` | Không | Địa chỉ frontend dùng trong liên kết đặt lại mật khẩu; mặc định lấy theo địa chỉ request |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Không | Cấu hình gửi email. Không đặt `SMTP_HOST` thì email được in ra log server (dùng khi phát triển) |
 
 ## Kiểm thử
 
@@ -78,6 +80,7 @@ Luồng mượn: **gửi yêu cầu → duyệt / từ chối → nhận sách �
   - Đăng nhập sai 5 lần trong 15 phút bị khóa tạm theo IP và tài khoản.
   - Payload chứa toán tử MongoDB (`$...`) bị loại bỏ.
   - Tài khoản bị khóa không đăng nhập được, phiên đang mở cũng bị chặn ngay.
+  - Đổi hoặc đặt lại mật khẩu sẽ đăng xuất mọi phiên khác của tài khoản; quên mật khẩu giới hạn 3 lần / 15 phút.
   - Ảnh tải lên được kiểm tra theo nội dung thật, tối đa 2 MB.
 
 ## API
@@ -87,9 +90,11 @@ Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `m
 | Phương thức & đường dẫn | Quyền | Mô tả |
 |---|---|---|
 | `POST /auth/register` | 🌐 | Độc giả đăng ký (email hoặc số điện thoại, mật khẩu 8–128 ký tự) |
-| `POST /auth/login`, `POST /auth/logout` | 🌐 | Đăng nhập (`identifier` là email hoặc số điện thoại), đăng xuất |
+| `POST /auth/login`, `POST /auth/logout` | 🌐 | Đăng nhập (`identifier` là email hoặc số điện thoại; `ghiNho: true` giữ phiên 30 ngày, ngược lại phiên hết khi đóng trình duyệt), đăng xuất |
+| `POST /auth/quen-mat-khau` | 🌐 | `{ email }`: gửi liên kết đặt lại mật khẩu (hiệu lực 30 phút, dùng một lần); luôn trả cùng thông báo |
+| `GET /auth/dat-lai-mat-khau/kiem-tra?token=` , `POST /auth/dat-lai-mat-khau` | 🌐 | Kiểm tra token; đặt mật khẩu mới `{ token, matKhauMoi }` |
 | `GET /auth/me` | 👤 | Tài khoản đang đăng nhập |
-| `GET /auth/ho-so`, `PUT /auth/ho-so` | 👤 / 📖 | Xem hồ sơ; độc giả tự sửa hồ sơ |
+| `GET /auth/ho-so`, `PUT /auth/ho-so` | 👤 | Xem và tự sửa hồ sơ (độc giả: họ tên, ngày sinh, giới tính, liên hệ, địa chỉ; nhân viên: họ tên, liên hệ, địa chỉ) |
 | `PUT /auth/doi-mat-khau` | 👤 | `{ matKhauCu, matKhauMoi }` |
 | `GET /sach` | 🌐 | Danh sách sách; tham số `q`, `theLoai`, `nhaXuatBanId`, `conSach=true`; thêm `page`, `limit` để phân trang |
 | `GET /sach/the-loai`, `GET /sach/:id` | 🌐 | Danh sách thể loại; chi tiết sách (có `soDangMuon`, `soDatTruoc`, `soCoTheMuon`) |
@@ -111,6 +116,8 @@ Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `m
 | `GET /thong-bao` | 👤 | Thông báo của tôi kèm số chưa đọc (`?chuaDoc=true`, `?limit=`) |
 | `PUT /thong-bao/:id/da-doc`, `PUT /thong-bao/da-doc-tat-ca` | 👤 | Đánh dấu đã đọc |
 | `POST /thong-bao` | 🧑‍💼 | Gửi thông báo `{ nhom: "docgia" \| "nhanvien" \| "tatca", tieuDe, noiDung }` |
+| `GET /tai-khoan` | 🔑 | Mọi tài khoản kèm tên/mã hồ sơ, lần đăng nhập gần nhất; lọc `vaiTro`, `trangThai=hoatDong|khoa`, `q` |
+| `PUT /tai-khoan/:id/trang-thai`, `PUT /tai-khoan/:id/mat-khau` | 🔑 | Khóa/mở khóa `{ active }`; đặt mật khẩu mới `{ matKhauMoi }` |
 | `GET /thong-ke` | 🧑‍💼 | Số liệu dashboard: tổng quan, mượn trả, tiền phạt, 6 tháng gần nhất, top sách, hoạt động gần đây |
 
 Ảnh tải lên được phục vụ tĩnh tại `/uploads/books/<tệp>`.
@@ -120,6 +127,7 @@ Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `m
 | Collection | Nội dung |
 |---|---|
 | `taikhoans` | Tài khoản đăng nhập: email/số điện thoại, mật khẩu đã băm, vai trò, `active`, liên kết `docGiaId`/`nhanVienId` |
+| `datlaimatkhaus` | Token đặt lại mật khẩu (chỉ lưu mã băm, tự xóa sau khi hết hạn) |
 | `docgias`, `nhanviens` | Hồ sơ độc giả, nhân viên |
 | `nhaxuatbans`, `saches` | Nhà xuất bản; sách (gồm thể loại, mô tả, ISBN, ảnh bìa, ảnh phụ...) |
 | `phieumuons`, `chitietmuons` | Phiếu mượn (đầu phiếu theo độc giả) và từng sách trong phiếu (trạng thái, ngày, tiền phạt) |

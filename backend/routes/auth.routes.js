@@ -11,5 +11,8 @@ router.get("/me", requireAuth, authController.me);
 router.get("/ho-so", requireAuth, authController.getProfile);
 router.put("/ho-so", requireAuth, authController.updateProfile);
 router.put("/doi-mat-khau", requireAuth, authController.changePassword);
+router.post("/quen-mat-khau", authController.forgotPassword);
+router.get("/dat-lai-mat-khau/kiem-tra", authController.checkResetToken);
+router.post("/dat-lai-mat-khau", authController.resetPassword);
 
 module.exports = router;

@@ -12,6 +12,7 @@ const models = [
     require("../models/PhieuMuon"),
     require("../models/ChiTietMuon"),
     require("../models/ThongBao"),
+    require("../models/DatLaiMatKhau"),
     require("../models/Counter")
 ];
 

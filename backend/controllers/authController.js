@@ -1,7 +1,10 @@
+const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 const DocGia = require("../models/DocGia");
 const NhanVien = require("../models/NhanVien");
 const TaiKhoan = require("../models/TaiKhoan");
+const DatLaiMatKhau = require("../models/DatLaiMatKhau");
+const { sendMail } = require("../utils/mailer");
 const generateBusinessCode = require("../utils/generateBusinessCode");
 const {
     normalizeEmail,
@@ -15,6 +18,10 @@ const { validateReaderProfile, updateReaderProfile } = require("../utils/readerP
 const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 128;
 const loginLimiter = createLoginLimiter();
+// Giới hạn gửi email quên mật khẩu: 3 lần / 15 phút cho mỗi IP + email.
+const forgotLimiter = createLoginLimiter({ maxAttempts: 3 });
+const REMEMBER_ME_MS = 30 * 24 * 60 * 60 * 1000;
+const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
 
 function isValidPassword(password) {
     return typeof password === "string" &&
@@ -22,11 +29,19 @@ function isValidPassword(password) {
         password.length <= PASSWORD_MAX_LENGTH;
 }
 
-function startSession(req, accountId) {
+function hashToken(token) {
+    return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+// Tạo phiên mới (chống session fixation). ghiNho = true: cookie giữ 30 ngày;
+// ngược lại cookie mất khi đóng trình duyệt.
+function startSession(req, accountId, { ghiNho = false } = {}) {
     return new Promise((resolve, reject) => {
         req.session.regenerate(error => {
             if (error) return reject(error);
             req.session.accountId = String(accountId);
+            req.session.loginAt = Date.now();
+            req.session.cookie.maxAge = ghiNho ? REMEMBER_ME_MS : null;
             req.session.save(saveError => saveError ? reject(saveError) : resolve());
         });
     });
@@ -38,7 +53,8 @@ function publicAccount(account, name) {
         vaiTro: account.vaiTro,
         ten: name,
         email: account.email || null,
-        soDienThoai: account.soDienThoai || null
+        soDienThoai: account.soDienThoai || null,
+        coHoSo: Boolean(account.docGiaId || account.nhanVienId)
     };
 }
 
@@ -142,6 +158,7 @@ const login = async (req, res) => {
             return res.status(403).json({ message: "Tài khoản đã bị khóa. Vui lòng liên hệ thư viện." });
         }
         loginLimiter.reset(req.ip, identifier);
+        await TaiKhoan.updateOne({ _id: account._id }, { $set: { dangNhapGanNhat: new Date() } });
 
         let name = "";
         if (account.docGiaId) {
@@ -152,7 +169,7 @@ const login = async (req, res) => {
             name = nhanVien ? nhanVien.hoTenNV : "";
         }
 
-        await startSession(req, account._id);
+        await startSession(req, account._id, { ghiNho: req.body.ghiNho === true });
         return res.json({
             message: "Đăng nhập thành công",
             account: publicAccount(account, name)
@@ -218,9 +235,60 @@ const getProfile = async (req, res) => {
 };
 
 // Độc giả tự cập nhật hồ sơ cá nhân.
+// Nhân viên/admin có hồ sơ nhân viên tự sửa họ tên, liên hệ, địa chỉ.
+// Chức vụ và vai trò chỉ admin đổi được ở trang quản lý nhân viên.
+async function updateStaffProfile(req, res) {
+    const body = req.body || {};
+    const hoTenNV = typeof body.hoTenNV === "string" ? body.hoTenNV.trim() : "";
+    if (!hoTenNV || hoTenNV.length > 100) {
+        return res.status(400).json({ message: "Họ tên là bắt buộc và tối đa 100 ký tự" });
+    }
+    const email = normalizeEmail(body.email);
+    if (body.email && (!email || !isValidEmail(email))) {
+        return res.status(400).json({ message: "Email không hợp lệ" });
+    }
+    const soDienThoai = normalizePhone(body.soDienThoai);
+    if (body.soDienThoai && !soDienThoai) {
+        return res.status(400).json({ message: "Số điện thoại không hợp lệ" });
+    }
+    if (!email && !soDienThoai) {
+        return res.status(400).json({ message: "Cần giữ lại email hoặc số điện thoại để đăng nhập" });
+    }
+    const diaChi = typeof body.diaChi === "string" ? body.diaChi.trim() : "";
+    if (diaChi.length > 300) {
+        return res.status(400).json({ message: "Địa chỉ tối đa 300 ký tự" });
+    }
+
+    try {
+        const nhanVien = await NhanVien.findById(req.account.nhanVienId);
+        if (!nhanVien) return res.status(404).json({ message: "Không tìm thấy hồ sơ nhân viên" });
+
+        nhanVien.hoTenNV = hoTenNV;
+        nhanVien.email = email || undefined;
+        nhanVien.soDienThoai = body.soDienThoai ? String(body.soDienThoai).trim() : undefined;
+        nhanVien.diaChi = diaChi || undefined;
+        await nhanVien.validate();
+
+        req.account.email = email || undefined;
+        req.account.soDienThoai = soDienThoai || undefined;
+        await req.account.save();
+        await nhanVien.save();
+        return res.json({ message: "Đã cập nhật hồ sơ", hoSo: nhanVien });
+    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({ message: "Email hoặc số điện thoại đã được tài khoản khác sử dụng" });
+        }
+        console.error("Không thể cập nhật hồ sơ nhân viên:", error);
+        return res.status(400).json({ message: "Không thể cập nhật hồ sơ" });
+    }
+}
+
 const updateProfile = async (req, res) => {
+    if (req.account.nhanVienId) {
+        return updateStaffProfile(req, res);
+    }
     if (req.account.vaiTro !== "docgia" || !req.account.docGiaId) {
-        return res.status(403).json({ message: "Chỉ độc giả được tự cập nhật hồ sơ tại đây" });
+        return res.status(403).json({ message: "Tài khoản này không gắn hồ sơ để cập nhật" });
     }
     try {
         const docGia = await DocGia.findById(req.account.docGiaId);
@@ -259,11 +327,110 @@ const changePassword = async (req, res) => {
             return res.status(400).json({ message: "Mật khẩu hiện tại không đúng" });
         }
         account.passwordHash = await bcrypt.hash(matKhauMoi, 12);
+        account.matKhauDoiLuc = new Date();
         await account.save();
+        // Các phiên khác (thiết bị khác) bị đăng xuất; phiên hiện tại được giữ lại.
+        req.session.loginAt = Date.now();
+        await new Promise((resolve, reject) =>
+            req.session.save(error => error ? reject(error) : resolve()));
         return res.json({ message: "Đã đổi mật khẩu" });
     } catch (error) {
         console.error("Không thể đổi mật khẩu:", error);
         return res.status(500).json({ message: "Không thể đổi mật khẩu" });
+    }
+};
+
+// Quên mật khẩu: luôn trả cùng một thông báo để không lộ email nào đã đăng ký.
+const forgotPassword = async (req, res) => {
+    const email = normalizeEmail(req.body && req.body.email);
+    if (!email || !isValidEmail(email)) {
+        return res.status(400).json({ message: "Hãy nhập email hợp lệ" });
+    }
+    const genericMessage = "Nếu email đã đăng ký, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu. Liên kết có hiệu lực trong 30 phút.";
+
+    const retryAfter = forgotLimiter.retryAfter(req.ip, email);
+    if (retryAfter > 0) {
+        res.set("Retry-After", String(retryAfter));
+        return res.status(429).json({ message: `Bạn đã yêu cầu quá nhiều lần. Thử lại sau ${Math.ceil(retryAfter / 60)} phút.` });
+    }
+    forgotLimiter.recordFailure(req.ip, email);
+
+    try {
+        const account = await TaiKhoan.findOne({ email, active: true });
+        if (account) {
+            const token = crypto.randomBytes(32).toString("hex");
+            await DatLaiMatKhau.deleteMany({ taiKhoanId: account._id, daDungLuc: null });
+            await DatLaiMatKhau.create({
+                taiKhoanId: account._id,
+                tokenHash: hashToken(token),
+                hetHan: new Date(Date.now() + RESET_TOKEN_TTL_MS)
+            });
+            const baseUrl = (process.env.APP_URL || `${req.protocol}://${req.get("host")}`).replace(/\/$/, "");
+            const link = `${baseUrl}/dat-lai-mat-khau?token=${token}`;
+            await sendMail({
+                to: email,
+                subject: "Đặt lại mật khẩu – Thư viện",
+                text: `Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu.\n\nMở liên kết sau trong 30 phút để đặt mật khẩu mới:\n${link}\n\nNếu không phải bạn yêu cầu, hãy bỏ qua email này.`
+            });
+        }
+        return res.json({ message: genericMessage });
+    } catch (error) {
+        console.error("Không thể xử lý quên mật khẩu:", error);
+        return res.status(500).json({ message: "Không thể gửi email lúc này, vui lòng thử lại sau" });
+    }
+};
+
+async function findValidResetToken(token) {
+    if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) return null;
+    return DatLaiMatKhau.findOne({
+        tokenHash: hashToken(token),
+        daDungLuc: null,
+        hetHan: { $gt: new Date() }
+    });
+}
+
+const checkResetToken = async (req, res) => {
+    try {
+        const record = await findValidResetToken(req.query.token);
+        if (!record) {
+            return res.status(400).json({ message: "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn" });
+        }
+        return res.json({ hopLe: true });
+    } catch (error) {
+        return res.status(500).json({ message: "Không thể kiểm tra liên kết", error: error.message });
+    }
+};
+
+const resetPassword = async (req, res) => {
+    const { token, matKhauMoi } = req.body || {};
+    if (!isValidPassword(matKhauMoi)) {
+        return res.status(400).json({ message: "Mật khẩu mới phải có từ 8 đến 128 ký tự" });
+    }
+    try {
+        const record = await findValidResetToken(token);
+        if (!record) {
+            return res.status(400).json({ message: "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn" });
+        }
+        // Đánh dấu đã dùng trước (atomic) để một token không dùng được hai lần.
+        const claimed = await DatLaiMatKhau.findOneAndUpdate(
+            { _id: record._id, daDungLuc: null },
+            { $set: { daDungLuc: new Date() } }
+        );
+        if (!claimed) {
+            return res.status(400).json({ message: "Liên kết đặt lại mật khẩu đã được sử dụng" });
+        }
+        const account = await TaiKhoan.findById(record.taiKhoanId);
+        if (!account || !account.active) {
+            return res.status(400).json({ message: "Tài khoản không còn hoạt động" });
+        }
+        account.passwordHash = await bcrypt.hash(matKhauMoi, 12);
+        account.matKhauDoiLuc = new Date();
+        await account.save();
+        await DatLaiMatKhau.deleteMany({ taiKhoanId: account._id, daDungLuc: null });
+        return res.json({ message: "Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới." });
+    } catch (error) {
+        console.error("Không thể đặt lại mật khẩu:", error);
+        return res.status(500).json({ message: "Không thể đặt lại mật khẩu lúc này" });
     }
 };
 
@@ -275,5 +442,8 @@ module.exports = {
     getProfile,
     updateProfile,
     changePassword,
+    forgotPassword,
+    checkResetToken,
+    resetPassword,
     loginLimiter
 };

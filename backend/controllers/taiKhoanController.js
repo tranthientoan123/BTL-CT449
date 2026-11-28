@@ -1,0 +1,126 @@
+const mongoose = require("mongoose");
+const bcrypt = require("bcryptjs");
+const TaiKhoan = require("../models/TaiKhoan");
+const DocGia = require("../models/DocGia");
+const NhanVien = require("../models/NhanVien");
+const { notifyAccounts } = require("../utils/notifications");
+
+const ROLES = ["admin", "nhanvien", "docgia"];
+
+// Danh sách mọi tài khoản kèm tên/mã hồ sơ liên kết.
+// Tham số: vaiTro (admin|nhanvien|docgia), trangThai (hoatDong|khoa), q (email, số điện thoại, họ tên, mã).
+async function list(req, res) {
+    try {
+        const filter = {};
+        if (ROLES.includes(req.query.vaiTro)) filter.vaiTro = req.query.vaiTro;
+        if (req.query.trangThai === "hoatDong") filter.active = true;
+        if (req.query.trangThai === "khoa") filter.active = false;
+
+        const accounts = await TaiKhoan.find(filter).sort({ createdAt: -1, _id: -1 }).lean();
+        const [readers, staff] = await Promise.all([
+            DocGia.find({ _id: { $in: accounts.map(a => a.docGiaId).filter(Boolean) } }).select("maDocGia hoLot ten").lean(),
+            NhanVien.find({ _id: { $in: accounts.map(a => a.nhanVienId).filter(Boolean) } }).select("msnv hoTenNV").lean()
+        ]);
+        const readerById = new Map(readers.map(r => [String(r._id), r]));
+        const staffById = new Map(staff.map(s => [String(s._id), s]));
+
+        let items = accounts.map(account => {
+            const reader = account.docGiaId && readerById.get(String(account.docGiaId));
+            const employee = account.nhanVienId && staffById.get(String(account.nhanVienId));
+            return {
+                _id: account._id,
+                email: account.email || null,
+                soDienThoai: account.soDienThoai || null,
+                vaiTro: account.vaiTro,
+                active: account.active !== false,
+                createdAt: account.createdAt || null,
+                dangNhapGanNhat: account.dangNhapGanNhat || null,
+                hoTen: reader ? `${reader.hoLot} ${reader.ten}`.trim() : employee ? employee.hoTenNV : null,
+                ma: reader ? reader.maDocGia : employee ? employee.msnv : null,
+                laToi: String(account._id) === String(req.account._id)
+            };
+        });
+
+        const q = typeof req.query.q === "string" ? req.query.q.trim().toLowerCase() : "";
+        if (q) {
+            items = items.filter(item =>
+                [item.email, item.soDienThoai, item.hoTen, item.ma]
+                    .some(value => value && value.toLowerCase().includes(q))
+            );
+        }
+        return res.json(items);
+    } catch (error) {
+        return res.status(500).json({ message: "Không thể lấy danh sách tài khoản", error: error.message });
+    }
+}
+
+async function findAccount(req, res) {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+        res.status(404).json({ message: "Không tìm thấy tài khoản" });
+        return null;
+    }
+    const account = await TaiKhoan.findById(req.params.id).select("+passwordHash");
+    if (!account) res.status(404).json({ message: "Không tìm thấy tài khoản" });
+    return account;
+}
+
+// Khóa / mở khóa: không tự khóa mình, không khóa admin cuối cùng đang hoạt động.
+async function setStatus(req, res) {
+    const active = req.body && req.body.active;
+    if (typeof active !== "boolean") {
+        return res.status(400).json({ message: "Trường active phải là true hoặc false" });
+    }
+    try {
+        const account = await findAccount(req, res);
+        if (!account) return;
+        if (!active) {
+            if (String(account._id) === String(req.account._id)) {
+                return res.status(409).json({ message: "Không thể tự khóa tài khoản của mình" });
+            }
+            if (account.vaiTro === "admin" && account.active &&
+                await TaiKhoan.countDocuments({ vaiTro: "admin", active: true }) <= 1) {
+                return res.status(409).json({ message: "Không thể khóa admin duy nhất đang hoạt động" });
+            }
+        }
+        account.active = active;
+        await account.save();
+        if (active) {
+            await notifyAccounts([account._id], {
+                loai: "taiKhoan",
+                tieuDe: "Tài khoản đã được mở khóa",
+                noiDung: "Tài khoản của bạn đã được mở khóa và có thể sử dụng bình thường."
+            });
+        }
+        return res.json({ message: active ? "Đã mở khóa tài khoản" : "Đã khóa tài khoản", active });
+    } catch (error) {
+        return res.status(500).json({ message: "Không thể cập nhật trạng thái tài khoản", error: error.message });
+    }
+}
+
+// Admin đặt mật khẩu mới cho tài khoản (ví dụ người dùng chỉ có số điện thoại, không tự đặt lại qua email được).
+async function resetPassword(req, res) {
+    const matKhauMoi = req.body && req.body.matKhauMoi;
+    if (typeof matKhauMoi !== "string" || matKhauMoi.length < 8 || matKhauMoi.length > 128) {
+        return res.status(400).json({ message: "Mật khẩu mới phải có từ 8 đến 128 ký tự" });
+    }
+    try {
+        const account = await findAccount(req, res);
+        if (!account) return;
+        if (String(account._id) === String(req.account._id)) {
+            return res.status(409).json({ message: "Hãy đổi mật khẩu của chính bạn ở trang Tài khoản" });
+        }
+        account.passwordHash = await bcrypt.hash(matKhauMoi, 12);
+        account.matKhauDoiLuc = new Date();
+        await account.save();
+        await notifyAccounts([account._id], {
+            loai: "taiKhoan",
+            tieuDe: "Mật khẩu đã được đặt lại",
+            noiDung: "Quản trị viên đã đặt lại mật khẩu cho tài khoản của bạn. Hãy đổi mật khẩu sau khi đăng nhập."
+        });
+        return res.json({ message: "Đã đặt lại mật khẩu; các phiên đăng nhập cũ của tài khoản đã bị đăng xuất" });
+    } catch (error) {
+        return res.status(500).json({ message: "Không thể đặt lại mật khẩu", error: error.message });
+    }
+}
+
+module.exports = { list, setStatus, resetPassword };
