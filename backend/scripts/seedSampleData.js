@@ -65,7 +65,7 @@ async function clearBusinessData() {
 function buildLoans(legacyLoans) {
     const headers = [];
     const details = [];
-    for (const loan of legacyLoans) {
+    for (const [index, loan] of legacyLoans.entries()) {
         const sachId = new mongoose.Types.ObjectId(String(loan.sachId));
         const ngayHenTra = addDays(loan.ngayMuon, LOAN_DAYS);
         const soNgayTre = loan.ngayTra ? Math.max(0, daysBetween(ngayHenTra, loan.ngayTra)) : 0;
@@ -73,6 +73,7 @@ function buildLoans(legacyLoans) {
 
         headers.push({
             _id: loan._id,
+            maPhieu: `PM${String(701 + index).padStart(3, "0")}`,
             docGiaId: loan.docGiaId,
             nguonDuLieu: "legacy",
             legacyMuonSachId: loan._id
@@ -159,7 +160,8 @@ async function seed() {
         ["docGia", "DG", readers.map(item => item.maDocGia)],
         ["nhanVien", "NV", employees.map(item => item.msnv)],
         ["sach", "S", books.map(item => item.maSach)],
-        ["nhaXuatBan", "NXB", publishers.map(item => item.maNXB)]
+        ["nhaXuatBan", "NXB", publishers.map(item => item.maNXB)],
+        ["phieuMuon", "PM", headers.map(item => item.maPhieu)]
     ];
     for (const [name, prefix, codes] of counters) {
         await Counter.updateOne(

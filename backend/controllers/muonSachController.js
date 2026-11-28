@@ -4,6 +4,7 @@ const PhieuMuon = require("../models/PhieuMuon");
 const Sach = require("../models/Sach");
 const DocGia = require("../models/DocGia");
 const NhanVien = require("../models/NhanVien");
+const generateBusinessCode = require("../utils/generateBusinessCode");
 const { countReservations } = require("../utils/bookAvailability");
 const { notifyReader, notifyStaff } = require("../utils/notifications");
 
@@ -90,6 +91,7 @@ function toLoanResponse(detail, header) {
     return {
         ...detailData,
         phieuMuonId: headerData._id,
+        maPhieu: headerData.maPhieu || null,
         docGiaId: headerData.docGiaId || null,
         trangThaiDuyet: detailData.trangThaiDuyet ||
             (detailData.legacyMuonSachId ? "daDuyet" : "choDuyet"),
@@ -324,6 +326,7 @@ async function create(req, res) {
         let header;
         try {
             header = await PhieuMuon.create({
+                maPhieu: await generateBusinessCode("phieuMuon", "PM"),
                 docGiaId,
                 nguonDuLieu: "app"
             });

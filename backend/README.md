@@ -165,6 +165,7 @@ npm run migrate:loan-model -- --execute
 npm run migrate:loan-approval -- --execute
 npm run migrate:active-loan-due-dates -- --execute
 npm run migrate:book-publisher-field -- --execute
+npm run migrate:loan-codes -- --execute
 npm run db:indexes
 ```
 

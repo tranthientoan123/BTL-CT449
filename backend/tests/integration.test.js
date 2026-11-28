@@ -188,6 +188,9 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
         const created = await reader1.post("/api/muon-sach", { sachIds: [bookA._id], ngayMuon: dateOnly() });
         assert.equal(created.status, 201);
         loan1 = created.data._id;
+        assert.match(created.data.maPhieu, /^PM\d{3,}$/, "phiếu mới phải có mã PM...");
+        const listed = (await reader1.get("/api/muon-sach")).data.find(item => item._id === loan1);
+        assert.equal(listed.maPhieu, created.data.maPhieu);
         const duplicate = await reader1.post("/api/muon-sach", { sachIds: [bookA._id], ngayMuon: dateOnly() });
         assert.equal(duplicate.status, 409);
         const other = await reader2.post("/api/muon-sach", { sachIds: [bookA._id], ngayMuon: dateOnly() });

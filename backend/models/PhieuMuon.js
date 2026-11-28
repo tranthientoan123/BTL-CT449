@@ -2,6 +2,12 @@ const mongoose = require("mongoose");
 
 const phieuMuonSchema = new mongoose.Schema(
     {
+        // Mã phiếu nghiệp vụ, ví dụ PM711 (cấp tự động khi tạo phiếu).
+        maPhieu: {
+            type: String,
+            trim: true,
+            default: null
+        },
         docGiaId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "DocGia",
@@ -25,5 +31,9 @@ const phieuMuonSchema = new mongoose.Schema(
 );
 
 phieuMuonSchema.index({ docGiaId: 1 });
+phieuMuonSchema.index(
+    { maPhieu: 1 },
+    { unique: true, partialFilterExpression: { maPhieu: { $type: "string" } } }
+);
 
 module.exports = mongoose.model("PhieuMuon", phieuMuonSchema);
