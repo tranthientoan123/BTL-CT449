@@ -1,6 +1,6 @@
 import { startOfDay } from "./format";
 
-// Backend trả sẵn trường trangThai cho mỗi phiếu: choDuyet, tuChoi, choNhanSach, dangMuon, quaHan, daTra.
+// Backend trả sẵn trường trangThai cho mỗi phiếu: choDuyet, tuChoi, choNhanSach, dangMuon, quaHan, daTra, quaHanNhan.
 // Nếu thiếu trangThai thì suy ra theo đúng thứ tự: có ngayTra → Đã trả; có ngayNhan → Đang mượn; còn lại → Chờ nhận.
 export const STATUS = {
   choDuyet: { label: "Chờ duyệt", cls: "badge-purple", icon: "bi-hourglass" },
@@ -8,7 +8,9 @@ export const STATUS = {
   dangMuon: { label: "Đang mượn", cls: "badge-blue", icon: "bi-book" },
   quaHan: { label: "Quá hạn", cls: "badge-red", icon: "bi-exclamation-triangle" },
   daTra: { label: "Đã trả", cls: "badge-green", icon: "bi-check-circle" },
-  tuChoi: { label: "Đã từ chối", cls: "badge-gray", icon: "bi-x-circle" }
+  tuChoi: { label: "Đã từ chối", cls: "badge-gray", icon: "bi-x-circle" },
+  // Đã duyệt nhưng không đến nhận trong 24 giờ giữ chỗ: phiếu tự hủy, phạt 5.000 đ.
+  quaHanNhan: { label: "Quá hạn nhận", cls: "badge-amber", icon: "bi-hourglass-bottom" }
 };
 
 // Trạng thái của phiếu mượn: dùng trạng thái server trả về, nếu không có thì suy ra từ ngày nhận/ngày trả.

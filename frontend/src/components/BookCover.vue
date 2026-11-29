@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from "vue";
+import { assetUrl } from "../services/api";
 
 // Ảnh bìa sách tỉ lệ 2:3. Không có ảnh hoặc ảnh lỗi thì hiện bìa màu với chữ cái đầu của tên sách.
 const props = defineProps({
@@ -27,7 +28,7 @@ const initial = computed(() => (props.title.trim()[0] || "?").toUpperCase());
 
 <template>
   <span class="book-cover" :class="`book-cover-${size}`">
-    <img v-if="src && !broken" :src="src" :alt="title ? `Bìa sách ${title}` : 'Ảnh bìa sách'" loading="lazy" @error="broken = true" />
+    <img v-if="src && !broken" :src="assetUrl(src)" :alt="title ? `Bìa sách ${title}` : 'Ảnh bìa sách'" loading="lazy" @error="broken = true" />
     <span v-else class="book-cover-fallback" :style="fallbackStyle" role="img" :aria-label="title ? `Chưa có ảnh bìa: ${title}` : 'Chưa có ảnh bìa'">
       <span class="book-cover-initial">{{ initial }}</span>
     </span>

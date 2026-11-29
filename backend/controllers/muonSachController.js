@@ -7,6 +7,10 @@ const NhanVien = require("../models/NhanVien");
 const generateBusinessCode = require("../utils/generateBusinessCode");
 const { countReservations } = require("../utils/bookAvailability");
 const { notifyReader, notifyStaff } = require("../utils/notifications");
+const { NO_SHOW_FEE, holdDeadline, formatDateTime, expireHold } = require("../utils/pickupHolds");
+
+// Phiếu đã kết thúc mà không mượn: bị từ chối hoặc quá hạn nhận. Không tính là phiếu đang mở.
+const CLOSED_WITHOUT_LOAN = ["tuChoi", "quaHanNhan"];
 
 const MAX_LOAN_DAYS = 14;
 const LATE_FEE_PER_DAY = 10000;
@@ -41,6 +45,7 @@ function getLoanStatus(detail, today = startOfToday()) {
         (detail.legacyMuonSachId ? "daDuyet" : "choDuyet");
     if (detail.ngayTra) return "daTra";
     if (trangThaiDuyet === "tuChoi") return "tuChoi";
+    if (trangThaiDuyet === "quaHanNhan") return "quaHanNhan";
     if (trangThaiDuyet === "choDuyet") return "choDuyet";
     if (!detail.ngayNhan) return "choNhanSach";
     if (detail.ngayHenTra) {
@@ -119,6 +124,18 @@ function addCalendarDays(date, days) {
     const result = new Date(date);
     result.setDate(result.getDate() + days);
     return result;
+}
+
+// Hạn trả đề xuất khi giao sách: giữ nguyên số ngày mượn độc giả đã chọn (hanTraDuKien − ngayMuon),
+// tính lại từ ngày nhận thực tế để độc giả nhận muộn vẫn được mượn đủ số ngày; tối đa MAX_LOAN_DAYS.
+// Phiếu cũ không có hạn trả dự kiến thì lấy tối đa MAX_LOAN_DAYS ngày.
+function getProposedDueDate(detail, ngayNhan = startOfToday()) {
+    let soNgay = MAX_LOAN_DAYS;
+    if (detail.hanTraDuKien && detail.ngayMuon) {
+        soNgay = calendarDayDistance(detail.ngayMuon, detail.hanTraDuKien);
+    }
+    soNgay = Math.min(Math.max(soNgay, 1), MAX_LOAN_DAYS);
+    return addCalendarDays(ngayNhan, soNgay);
 }
 
 // Hạn trả mới nếu được gia hạn: chỉ khi sách đang mượn, chưa quá hạn và chưa gia hạn lần nào.
@@ -258,6 +275,18 @@ async function create(req, res) {
         });
     }
 
+    // Hạn trả dự kiến (không bắt buộc): sau ngày hẹn nhận, tối đa MAX_LOAN_DAYS ngày; bỏ trống thì lấy tối đa.
+    const hanTraToiDa = addCalendarDays(ngayMuon, MAX_LOAN_DAYS);
+    let hanTraDuKien = hanTraToiDa;
+    if (req.body && req.body.hanTraDuKien) {
+        hanTraDuKien = parseDateOnly(req.body.hanTraDuKien);
+        if (!hanTraDuKien || hanTraDuKien <= ngayMuon || hanTraDuKien > hanTraToiDa) {
+            return res.status(400).json({
+                message: `Hạn trả dự kiến phải sau ngày hẹn nhận và tối đa ${MAX_LOAN_DAYS} ngày`
+            });
+        }
+    }
+
     const sachIds = normalizeRequestedBookIds(req.body);
     if (!sachIds) {
         return res.status(400).json({
@@ -332,7 +361,7 @@ async function create(req, res) {
                 phieuMuonId: { $in: readerHeaders.map(header => header._id) },
                 sachId: { $in: sachIds },
                 ngayTra: null,
-                trangThaiDuyet: { $ne: "tuChoi" }
+                trangThaiDuyet: { $nin: CLOSED_WITHOUT_LOAN }
             }).select("sachId").lean()
             : [];
         if (openDetails.length) {
@@ -359,6 +388,7 @@ async function create(req, res) {
                     ngayMuon,
                     ngayNhan: null,
                     ngayHenTra: null,
+                    hanTraDuKien,
                     ngayTra: null,
                     trangThaiDuyet: "choDuyet"
                 }))
@@ -373,7 +403,7 @@ async function create(req, res) {
                 await notifyStaff({
                     loai: "yeuCauMoi",
                     tieuDe: "Có yêu cầu mượn sách mới",
-                    noiDung: `Độc giả gửi yêu cầu mượn ${details.length} cuốn: ${titles}. Hẹn nhận ngày ${formatDate(ngayMuon)}.`,
+                    noiDung: `Độc giả gửi yêu cầu mượn ${details.length} cuốn: ${titles}. Hẹn nhận ngày ${formatDate(ngayMuon)}, dự kiến trả ngày ${formatDate(hanTraDuKien)}.`,
                     chiTietMuonId: details[0]._id
                 });
             }
@@ -422,6 +452,16 @@ async function confirmPickup(req, res) {
                 message: "Phiếu này không còn ở trạng thái chờ nhận sách"
             });
         }
+        // Hết 24 giờ giữ chỗ: hủy phiếu ngay (không chờ tác vụ nền) và không giao sách.
+        if (
+            detail.trangThaiDuyet === "quaHanNhan" ||
+            (detail.trangThaiDuyet === "daDuyet" && detail.hanGiuCho && detail.hanGiuCho <= new Date())
+        ) {
+            await expireHold(detail._id);
+            return res.status(409).json({
+                message: "Phiếu đã quá thời gian giữ chỗ 24 giờ và bị hủy; độc giả cần gửi yêu cầu mượn mới"
+            });
+        }
         if (detail.trangThaiDuyet !== "daDuyet" && !detail.legacyMuonSachId) {
             return res.status(409).json({
                 message: "Phiếu chưa được duyệt"
@@ -450,9 +490,12 @@ async function confirmPickup(req, res) {
             });
         }
 
-        const ngayHenTra = parseDateOnly(req.body && req.body.ngayHenTra);
         const ngayNhan = startOfToday();
         const hanTraToiDa = addCalendarDays(ngayNhan, MAX_LOAN_DAYS);
+        // Nhân viên không nhập hạn trả thì dùng hạn độc giả đề xuất (getProposedDueDate).
+        const ngayHenTra = req.body && req.body.ngayHenTra
+            ? parseDateOnly(req.body.ngayHenTra)
+            : getProposedDueDate(detail, ngayNhan);
         if (!ngayHenTra || ngayHenTra <= ngayNhan || ngayHenTra > hanTraToiDa) {
             return res.status(400).json({
                 message: "Hạn trả phải là ngày trong tương lai, tối đa 14 ngày kể từ ngày nhận"
@@ -525,7 +568,7 @@ async function approve(req, res) {
         const pending = await ChiTietMuon.findOne({
             _id: req.params.id,
             trangThaiDuyet: "choDuyet"
-        }).select("sachId").lean();
+        }).select("sachId ngayMuon").lean();
         if (!pending) {
             return res.status(409).json({
                 message: "Yêu cầu không tồn tại hoặc đã được xử lý"
@@ -549,7 +592,7 @@ async function approve(req, res) {
 
         const detail = await ChiTietMuon.findOneAndUpdate(
             { _id: req.params.id, trangThaiDuyet: "choDuyet" },
-            { $set: { trangThaiDuyet: "daDuyet", lyDoTuChoi: null } },
+            { $set: { trangThaiDuyet: "daDuyet", lyDoTuChoi: null, hanGiuCho: holdDeadline(pending.ngayMuon) } },
             { returnDocument: "after", runValidators: true }
         );
         if (!detail) {
@@ -561,7 +604,7 @@ async function approve(req, res) {
         await notifyReader(await readerIdOf(detail), {
             loai: "daDuyet",
             tieuDe: "Yêu cầu mượn đã được duyệt",
-            noiDung: `Yêu cầu mượn "${sach.tenSach}" đã được duyệt. Mời bạn đến thư viện nhận sách từ ngày ${formatDate(detail.ngayMuon)}.`,
+            noiDung: `Yêu cầu mượn "${sach.tenSach}" đã được duyệt. Mời bạn đến thư viện nhận sách từ ngày ${formatDate(detail.ngayMuon)}, chậm nhất trước ${formatDateTime(detail.hanGiuCho)}. Quá hạn phiếu sẽ tự hủy và bị phạt ${formatMoney(NO_SHOW_FEE)}.`,
             chiTietMuonId: detail._id
         });
         return res.json(detail);
@@ -950,6 +993,7 @@ module.exports = {
     normalizeRequestedBookIds,
     toLoanResponse,
     getRenewalDate,
+    getProposedDueDate,
     getLoanStatus,
     LATE_FEE_PER_DAY,
     REPAIRABLE_DAMAGE_FEE

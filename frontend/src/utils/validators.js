@@ -7,10 +7,11 @@ export function isEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim());
 }
 
-// Số điện thoại 8–15 chữ số, cho phép khoảng trắng, dấu chấm, gạch và tiền tố +.
+// Số điện thoại 10–11 chữ số (cho phép khoảng trắng, dấu chấm, gạch, ngoặc và đầu số +84), khớp backend.
 export function isPhone(value) {
-  const digits = String(value || "").trim().replace(/[^\d+]/g, "");
-  return /^\+?\d{8,15}$/.test(digits);
+  let phone = String(value || "").trim().replace(/[\s.\-()]/g, "");
+  if (phone.startsWith("+84")) phone = "0" + phone.slice(3);
+  return /^\d{10,11}$/.test(phone);
 }
 
 // Thông báo lỗi của mật khẩu (độ dài), chuỗi rỗng nếu hợp lệ.

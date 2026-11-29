@@ -4,6 +4,7 @@ loadEnv();
 const mongoose = require("mongoose");
 const createApp = require("./app");
 const { startLoanReminderScheduler } = require("./utils/loanReminders");
+const { startPickupHoldScheduler } = require("./utils/pickupHolds");
 
 const MONGODB_URI = mongoUri();
 
@@ -16,6 +17,7 @@ mongoose.connect(MONGODB_URI)
     .then(() => {
         console.log("Đã kết nối MongoDB");
         startLoanReminderScheduler();
+        startPickupHoldScheduler();
     })
     .catch((error) => {
         console.log("Lỗi kết nối MongoDB:", error);

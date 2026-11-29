@@ -31,7 +31,7 @@ async function readerObligations(docGiaId) {
 
 // Điều kiện tìm các phiếu chưa xong do nhân viên này phụ trách.
 function openLoansFilter(nhanVienId) {
-    return { nhanVienId, ngayTra: null, trangThaiDuyet: { $ne: "tuChoi" } };
+    return { nhanVienId, ngayTra: null, trangThaiDuyet: { $nin: ["tuChoi", "quaHanNhan"] } };
 }
 
 // Xóa tài khoản độc giả; không cho xóa khi còn sách chưa trả hoặc còn nợ phạt.

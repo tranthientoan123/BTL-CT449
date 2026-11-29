@@ -15,6 +15,7 @@ const {
 } = require("../utils/auth");
 const { createLoginLimiter } = require("../utils/rateLimit");
 const { validateReaderProfile, updateReaderProfile } = require("../utils/readerProfile");
+const { sessionCookieOptions } = require("../utils/crossOrigin");
 
 const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 128;
@@ -213,12 +214,7 @@ async function logout(req, res) {
             console.error("Không thể kết thúc phiên đăng nhập:", error);
             return res.status(500).json({ message: "Không thể đăng xuất" });
         }
-        res.clearCookie("qtlv.sid", {
-            httpOnly: true,
-            sameSite: "lax",
-            secure: process.env.NODE_ENV === "production",
-            path: "/"
-        });
+        res.clearCookie("qtlv.sid", { ...sessionCookieOptions(), path: "/" });
         return res.json({ message: "Đã đăng xuất" });
     });
 }

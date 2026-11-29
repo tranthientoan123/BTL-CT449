@@ -66,7 +66,7 @@ const infoErrors = computed(() => {
   }
   const phone = info[phoneKey.value] || "";
   if (info.email?.trim() && !isEmail(info.email)) e.email = "Email không hợp lệ";
-  if (phone.trim() && !isPhone(phone)) e[phoneKey.value] = "Số điện thoại gồm 8–15 chữ số";
+  if (phone.trim() && !isPhone(phone)) e[phoneKey.value] = "Số điện thoại gồm 10–11 chữ số";
   if (!info.email?.trim() && !phone.trim()) e.email = "Cần giữ lại email hoặc số điện thoại để đăng nhập";
   return e;
 });

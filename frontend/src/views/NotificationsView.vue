@@ -13,7 +13,7 @@ const onlyUnread = ref(false);
 const icons = {
   yeuCauMoi: "bi-send", daDuyet: "bi-check2-circle", tuChoi: "bi-x-circle", daNhanSach: "bi-book",
   giaHan: "bi-arrow-repeat", sapDenHan: "bi-alarm", quaHan: "bi-exclamation-triangle", traSach: "bi-box-arrow-in-down",
-  thanhToanPhat: "bi-cash-coin", taiKhoan: "bi-person-lock", heThong: "bi-megaphone"
+  thanhToanPhat: "bi-cash-coin", sapHetGiuCho: "bi-hourglass-split", quaHanNhan: "bi-hourglass-bottom", taiKhoan: "bi-person-lock", heThong: "bi-megaphone"
 };
 
 // Tải 100 thông báo gần nhất (có thể chỉ lấy thông báo chưa đọc).

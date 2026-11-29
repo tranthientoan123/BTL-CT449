@@ -6,11 +6,13 @@ function normalizeEmail(value) {
     return value.trim().toLowerCase();
 }
 
-// Chuẩn hóa số điện thoại: chỉ giữ chữ số và dấu +, hợp lệ khi có 8–15 chữ số.
+// Chuẩn hóa số điện thoại: bỏ khoảng trắng, dấu chấm, gạch nối, ngoặc; đầu số +84 đổi thành 0.
+// Hợp lệ khi chỉ còn 10–11 chữ số (yêu cầu FR-A1).
 function normalizePhone(value) {
     if (typeof value !== "string" || !value.trim()) return null;
-    const phone = value.trim().replace(/[^\d+]/g, "");
-    return /^\+?\d{8,15}$/.test(phone) ? phone : null;
+    let phone = value.trim().replace(/[\s.\-()]/g, "");
+    if (phone.startsWith("+84")) phone = "0" + phone.slice(3);
+    return /^\d{10,11}$/.test(phone) ? phone : null;
 }
 
 // Kiểm tra email có dạng ten@mien.duoi.

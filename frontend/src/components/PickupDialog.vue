@@ -4,7 +4,7 @@ import BaseModal from "./BaseModal.vue";
 import { auth } from "../stores/auth";
 import { muonSachService, nhanVienService } from "../services/resources";
 import { errorMessage } from "../services/api";
-import { addDays, fullName, toDateInput } from "../utils/format";
+import { addDays, formatDate, fullName, startOfDay, toDateInput } from "../utils/format";
 
 // Xác nhận giao sách: ghi ngayNhan (hôm nay) và hạn trả (tối đa 14 ngày). Backend tự giảm soQuyen.
 const props = defineProps({ loan: { type: Object, required: true } });
@@ -12,7 +12,15 @@ const emit = defineEmits(["close", "done"]);
 
 const minDue = toDateInput(addDays(new Date(), 1));
 const maxDue = toDateInput(addDays(new Date(), 14));
-const ngayHenTra = ref(maxDue);
+// Mặc định giữ đúng số ngày mượn độc giả đã chọn (hạn trả dự kiến − ngày hẹn nhận), tính từ hôm nay;
+// khớp với cách backend chốt hạn khi không nhập. Phiếu cũ không có hạn dự kiến thì lấy tối đa 14 ngày.
+function proposedDue() {
+  const { ngayMuon, hanTraDuKien } = props.loan;
+  if (!ngayMuon || !hanTraDuKien) return maxDue;
+  const days = Math.round((startOfDay(hanTraDuKien) - startOfDay(ngayMuon)) / 86400000);
+  return toDateInput(addDays(new Date(), Math.min(Math.max(days, 1), 14)));
+}
+const ngayHenTra = ref(proposedDue());
 const nhanVienId = ref(props.loan.nhanVienId?._id || "");
 const nhanViens = ref([]);
 const busy = ref(false);
@@ -52,7 +60,10 @@ async function onConfirm() {
     <div class="mb-3">
       <label for="pickup-due" class="form-label">Hạn trả</label>
       <input id="pickup-due" v-model="ngayHenTra" type="date" class="form-control" :min="minDue" :max="maxDue" required />
-      <div class="form-text">Tối đa 14 ngày kể từ hôm nay.</div>
+      <div class="form-text">
+        Tối đa 14 ngày kể từ hôm nay.
+        <template v-if="loan.hanTraDuKien">Độc giả dự kiến trả ngày {{ formatDate(loan.hanTraDuKien) }} (hẹn nhận {{ formatDate(loan.ngayMuon) }}).</template>
+      </div>
     </div>
     <div v-if="auth.isAdmin" class="mb-3">
       <label for="pickup-nv" class="form-label">Nhân viên giao sách</label>

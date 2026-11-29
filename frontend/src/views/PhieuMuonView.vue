@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import PageHeader from "../components/PageHeader.vue";
 import LoadState from "../components/LoadState.vue";
+import PaginationBar from "../components/PaginationBar.vue";
 import StatusBadge from "../components/StatusBadge.vue";
 import BaseModal from "../components/BaseModal.vue";
 import BookCover from "../components/BookCover.vue";
@@ -15,6 +16,7 @@ import { errorMessage } from "../services/api";
 import { notify } from "../stores/toast";
 import { auth } from "../stores/auth";
 import { formatDate, formatMoney, fullName, normalizeText } from "../utils/format";
+import { usePagination } from "../utils/usePagination";
 import { STATUS, TINH_TRANG_SACH, isBeforePickupDate, loanStatus } from "../utils/loanStatus";
 
 const route = useRoute();
@@ -64,6 +66,9 @@ const filtered = computed(() => {
     return normalizeText(`${l.maPhieu || ""} ${l.docGiaId?.maDocGia} ${fullName(l.docGiaId)} ${l.sachId?.maSach} ${l.sachId?.tenSach} ${l.nhanVienId?.hoTenNV || ""}`).includes(q);
   });
 });
+// Phân trang 10 mục mỗi trang; đổi bộ lọc hoặc từ khóa thì quay về trang 1.
+const { page, pageCount, pageItems, total, from, to, resetPage } = usePagination(filtered, 10);
+watch([search, statusFilter], resetPage);
 
 // Cập nhật một phiếu trong danh sách sau khi API thành công (tải lại để có dữ liệu populate và trạng thái mới).
 async function refreshLoan(id) {
@@ -215,7 +220,7 @@ const phatLabel = { khongCo: "Không có", chuaThanhToan: "Chưa thanh toán", d
               </tr>
             </thead>
             <tbody>
-              <tr v-for="l in filtered" :key="l._id">
+              <tr v-for="l in pageItems" :key="l._id">
                 <td class="loan-code">{{ l.maPhieu || "—" }}</td>
                 <td>
                   <div class="fw-semibold">{{ fullName(l.docGiaId) }}</div>
@@ -233,7 +238,7 @@ const phatLabel = { khongCo: "Không có", chuaThanhToan: "Chưa thanh toán", d
                 <td>{{ l.nhanVienId?.hoTenNV || "—" }}</td>
                 <td>{{ formatDate(l.ngayMuon) }}</td>
                 <td>{{ formatDate(l.ngayNhan) }}</td>
-                <td>{{ formatDate(l.ngayHenTra) }}</td>
+                <td class="text-nowrap"><template v-if="l.ngayHenTra">{{ formatDate(l.ngayHenTra) }}</template><span v-else-if="l.hanTraDuKien" class="text-muted" title="Hạn trả độc giả dự kiến, chốt khi giao sách">Dự kiến {{ formatDate(l.hanTraDuKien) }}</span><template v-else>—</template></td>
                 <td>{{ formatDate(l.ngayTra) }}</td>
                 <td>
                   <StatusBadge :status="loanStatus(l)" />
@@ -280,6 +285,7 @@ const phatLabel = { khongCo: "Không có", chuaThanhToan: "Chưa thanh toán", d
         </div>
       </LoadState>
     </div>
+    <PaginationBar v-if="!loading && !loadError" v-model:page="page" :page-count="pageCount" :total="total" :from="from" :to="to" item-name="phiếu mượn" />
 
     <LoanCreateForm v-if="showCreate" @close="showCreate = false" @created="onCreated" />
     <PickupDialog v-if="pickupLoan" :loan="pickupLoan" @close="pickupLoan = null" @done="onPickupDone" />
@@ -311,8 +317,12 @@ const phatLabel = { khongCo: "Không có", chuaThanhToan: "Chưa thanh toán", d
         <dt class="col-sm-4 text-muted fw-normal">Nhân viên phụ trách</dt><dd class="col-sm-8">{{ viewing.nhanVienId ? `${viewing.nhanVienId.msnv} – ${viewing.nhanVienId.hoTenNV}` : "—" }}</dd>
         <dt class="col-sm-4 text-muted fw-normal">Ngày hẹn nhận</dt><dd class="col-sm-8">{{ formatDate(viewing.ngayMuon) }}</dd>
         <dt class="col-sm-4 text-muted fw-normal">Ngày nhận thực tế</dt><dd class="col-sm-8">{{ formatDate(viewing.ngayNhan) }}</dd>
-        <dt class="col-sm-4 text-muted fw-normal">Hạn trả</dt><dd class="col-sm-8">{{ formatDate(viewing.ngayHenTra) }}<span v-if="viewing.soLanGiaHan"> (đã gia hạn)</span></dd>
+        <dt class="col-sm-4 text-muted fw-normal">Hạn trả</dt><dd class="col-sm-8"><template v-if="viewing.ngayHenTra">{{ formatDate(viewing.ngayHenTra) }}</template><span v-else-if="viewing.hanTraDuKien" class="text-muted" title="Hạn trả độc giả dự kiến, chốt khi giao sách">Dự kiến {{ formatDate(viewing.hanTraDuKien) }}</span><template v-else>—</template><span v-if="viewing.soLanGiaHan"> (đã gia hạn)</span></dd>
         <dt class="col-sm-4 text-muted fw-normal">Ngày trả</dt><dd class="col-sm-8">{{ formatDate(viewing.ngayTra) }}</dd>
+        <template v-if="viewing.trangThaiDuyet === 'quaHanNhan'">
+          <dt class="col-sm-4 text-muted fw-normal">Tiền phạt</dt>
+          <dd class="col-sm-8">{{ formatMoney(viewing.tongTienPhat || 0) }} – không đến nhận sách trong 24 giờ ({{ phatLabel[viewing.trangThaiPhat] || "—" }})</dd>
+        </template>
         <template v-if="viewing.ngayTra">
           <dt class="col-sm-4 text-muted fw-normal">Tình trạng sách</dt><dd class="col-sm-8">{{ tinhTrangLabel(viewing.tinhTrangSach) }}</dd>
           <dt class="col-sm-4 text-muted fw-normal">Tiền phạt</dt>

@@ -39,4 +39,44 @@ function createLoginLimiter({ maxAttempts = 5, windowMs = 15 * 60 * 1000, now = 
     };
 }
 
-module.exports = { createLoginLimiter };
+// Giới hạn chung số request mỗi IP (mặc định 1000 request trong 15 phút) để hạn chế spam/tấn công từ chối dịch vụ.
+// Đếm theo khung thời gian cố định: khung bắt đầu ở request đầu tiên, hết khung thì đếm lại từ 0.
+// Vượt giới hạn trả 429 kèm Retry-After (số giây phải chờ) và các header RateLimit-* để client biết còn bao nhiêu lượt.
+function createRequestLimiter({ max = 1000, windowMs = 15 * 60 * 1000, now = Date.now } = {}) {
+    const hits = new Map();
+    let lastSweep = now();
+
+    // Dọn các IP đã hết khung để bộ nhớ không phình ra khi có nhiều IP khác nhau.
+    function sweep(current) {
+        if (current - lastSweep < windowMs) return;
+        lastSweep = current;
+        for (const [ip, entry] of hits) {
+            if (current - entry.startAt >= windowMs) hits.delete(ip);
+        }
+    }
+
+    return (req, res, next) => {
+        const current = now();
+        sweep(current);
+        let entry = hits.get(req.ip);
+        if (!entry || current - entry.startAt >= windowMs) {
+            entry = { count: 0, startAt: current };
+            hits.set(req.ip, entry);
+        }
+        entry.count += 1;
+
+        const resetSeconds = Math.ceil((entry.startAt + windowMs - current) / 1000);
+        res.set({
+            "RateLimit-Limit": String(max),
+            "RateLimit-Remaining": String(Math.max(0, max - entry.count)),
+            "RateLimit-Reset": String(resetSeconds)
+        });
+        if (entry.count > max) {
+            res.set("Retry-After", String(resetSeconds));
+            return res.status(429).json({ message: "Bạn gửi quá nhiều yêu cầu. Vui lòng thử lại sau ít phút." });
+        }
+        return next();
+    };
+}
+
+module.exports = { createLoginLimiter, createRequestLimiter };

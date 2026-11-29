@@ -65,6 +65,14 @@ function pickBookFields(body, { onlyPresent = false } = {}) {
     return values;
 }
 
+// Id các sách mà số phiếu đã duyệt chưa nhận (đặt trước) đã bằng hoặc vượt số quyển trong kho.
+async function fullyReservedBookIds() {
+    const reservations = await countReservations();
+    if (!reservations.size) return [];
+    const books = await Sach.find({ _id: { $in: [...reservations.keys()] } }).select("soQuyen").lean();
+    return books.filter(book => (book.soQuyen || 0) <= reservations.get(String(book._id))).map(book => book._id);
+}
+
 // Tham số tùy chọn: q (tên/mã sách/tác giả/ISBN), theLoai, nhaXuatBanId, conSach=true, page, limit.
 // Không truyền page: trả về mảng như trước; có page: trả về { items, total, page, limit, totalPages }.
 function buildBookFilter(query) {
@@ -98,6 +106,10 @@ async function getAll(req, res) {
         const filter = buildBookFilter(req.query);
         if (!filter) {
             return res.status(400).json({ message: "Mã nhà xuất bản không hợp lệ" });
+        }
+        // "Còn sách" nghĩa là còn quyển để đặt mượn: bỏ các sách mà mọi quyển trong kho đã có người đặt trước.
+        if (req.query.conSach === "true") {
+            filter._id = { $nin: await fullyReservedBookIds() };
         }
 
         const query = Sach.find(filter)

@@ -28,4 +28,11 @@ api.interceptors.response.use(
   }
 );
 
+// Ảnh do backend lưu có dạng "/uploads/...". Khi API ở tên miền khác (VITE_API_URL là địa chỉ đầy đủ,
+// vd. khi giao diện chạy trên GitHub Pages) thì phải ghép thêm địa chỉ backend, nếu không ảnh sẽ được tìm trên tên miền của giao diện.
+const API_ORIGIN = /^https?:\/\//.test(import.meta.env.VITE_API_URL || "") ? new URL(import.meta.env.VITE_API_URL).origin : "";
+export function assetUrl(path) {
+  return typeof path === "string" && path.startsWith("/uploads/") ? API_ORIGIN + path : path;
+}
+
 export default api;

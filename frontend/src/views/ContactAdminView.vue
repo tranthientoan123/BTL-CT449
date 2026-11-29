@@ -1,7 +1,8 @@
 <script setup>
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import PageHeader from "../components/PageHeader.vue";
 import LoadState from "../components/LoadState.vue";
+import PaginationBar from "../components/PaginationBar.vue";
 import BaseModal from "../components/BaseModal.vue";
 import ConfirmDialog from "../components/ConfirmDialog.vue";
 import { lienHeService } from "../services/resources";
@@ -9,6 +10,7 @@ import { errorMessage } from "../services/api";
 import { notify } from "../stores/toast";
 import { auth } from "../stores/auth";
 import { normalizeText } from "../utils/format";
+import { usePagination } from "../utils/usePagination";
 import { CHU_DE_LIEN_HE } from "../config/library";
 
 const items = ref([]);
@@ -42,6 +44,9 @@ const filtered = computed(() => {
     (!q || normalizeText(`${i.hoTen} ${i.email} ${i.soDienThoai} ${i.tieuDe} ${i.noiDung}`).includes(q))
   );
 });
+// Phân trang 10 mục mỗi trang; đổi bộ lọc hoặc từ khóa thì quay về trang 1.
+const { page, pageCount, pageItems, total, from, to, resetPage } = usePagination(filtered, 10);
+watch([search, statusFilter], resetPage);
 
 // Phản hồi
 const replying = ref(null);
@@ -110,7 +115,7 @@ const timeLabel = value => new Date(value).toLocaleString("vi-VN", { dateStyle: 
     <div class="card">
       <LoadState :loading="loading" :error="loadError" :empty="!filtered.length" empty-text="Không có liên hệ nào" @retry="load">
         <ul class="list-group list-group-flush">
-          <li v-for="m in filtered" :key="m._id" class="list-group-item">
+          <li v-for="m in pageItems" :key="m._id" class="list-group-item">
             <div class="d-flex flex-wrap gap-2 align-items-center">
               <span class="badge text-bg-light border">{{ chuDeLabel(m.chuDe) }}</span>
               <strong class="me-auto">{{ m.tieuDe }}</strong>
@@ -138,6 +143,7 @@ const timeLabel = value => new Date(value).toLocaleString("vi-VN", { dateStyle: 
         </ul>
       </LoadState>
     </div>
+    <PaginationBar v-if="!loading && !loadError" v-model:page="page" :page-count="pageCount" :total="total" :from="from" :to="to" item-name="liên hệ" />
 
     <BaseModal v-if="replying" :title="`Phản hồi: ${replying.tieuDe}`" :close-disabled="replyBusy" @close="replying = null">
       <p class="small text-muted mb-2">Phản hồi được gửi tới độc giả qua mục Thông báo.</p>

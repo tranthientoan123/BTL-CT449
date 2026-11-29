@@ -55,6 +55,8 @@ Server chạy tại `http://localhost:3000`. Nếu có bản build frontend ở 
 | `UPLOAD_DIR` | Không | Thư mục lưu ảnh, mặc định `./uploads` |
 | `FRONTEND_DIST` | Không | Thư mục build frontend, mặc định `../frontend/dist` |
 | `APP_URL` | Không | Địa chỉ frontend dùng trong liên kết đặt lại mật khẩu; mặc định lấy theo địa chỉ request |
+| `CORS_ORIGINS` | Không | Origin của giao diện chạy ở tên miền khác (vd. `https://tranthientoan123.github.io`), cách nhau dấu phẩy. Khi đặt, cookie phiên dùng `SameSite=None; Secure` nên backend phải chạy HTTPS |
+| `API_RATE_LIMIT` | Không | Số request `/api` tối đa mỗi IP trong 15 phút, mặc định 1000 |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Không | Cấu hình gửi email. Không đặt `SMTP_HOST` thì email được in ra log server (dùng khi phát triển) |
 
 ## Kiểm thử
@@ -65,19 +67,30 @@ npm test
 
 Gồm kiểm thử đơn vị và một kiểm thử tích hợp chạy toàn bộ luồng nghiệp vụ qua HTTP. Kiểm thử tích hợp dùng một database tạm và xóa nó khi xong; nếu không kết nối được MongoDB thì kiểm thử này tự bỏ qua. Có thể chỉ định MongoDB khác bằng `MONGODB_TEST_URI`.
 
+### Postman
+
+File [postman/QLTV-API.postman_collection.json](postman/QLTV-API.postman_collection.json) chứa 78 request cho toàn bộ API, chia 11 thư mục theo đúng thứ tự một lượt kiểm thử: đăng ký độc giả thử → quản trị (nhà xuất bản, sách, độc giả, nhân viên, mượn trả, thông báo, thống kê, tài khoản) → chức năng độc giả → xử lý liên hệ và yêu cầu xóa → dọn dữ liệu thử.
+
+1. Trong Postman chọn **Import** rồi chọn file trên.
+2. Ở tab **Variables** của collection, điền `adminIdentifier` và `adminPassword` (tài khoản admin), kiểm tra `baseUrl`.
+3. Chạy cả collection bằng **Run collection**. Mỗi request có test kiểm tra mã trạng thái; request tạo mới tự lưu id vào biến cho request sau. Request có ảnh (`form-data`, trường `anh`) cần chọn file trước khi chạy.
+
+Collection chỉ sửa và xóa dữ liệu do chính nó tạo ra, nên chạy lại nhiều lần được. Khi thêm hoặc đổi API, sửa [scripts/generatePostmanCollection.js](scripts/generatePostmanCollection.js) rồi chạy `npm run postman` để sinh lại file.
+
 ## Quy tắc nghiệp vụ
 
 - **Phân quyền:** chỉ admin được xóa dữ liệu (sách, ảnh sách, độc giả, nhà xuất bản, nhân viên, phiếu mượn, liên hệ, tài khoản) và quản lý tài khoản. Thủ thư được xem, thêm, sửa và xử lý mượn trả nhưng không xóa. Độc giả chỉ hủy được yêu cầu mượn chưa nhận sách của mình.
 - **Xóa tài khoản:** độc giả và nhân viên không tự xóa được tài khoản; họ gửi yêu cầu (xác nhận mật khẩu) và chờ admin duyệt. Khi duyệt: độc giả phải không còn sách chưa trả hoặc nợ phạt, các yêu cầu mượn đang chờ bị hủy, hồ sơ có lịch sử mượn được giữ lại; nhân viên đang phụ trách phiếu phải bàn giao cho nhân viên khác.
 
-Luồng mượn: **gửi yêu cầu → duyệt / từ chối → nhận sách → (gia hạn) → trả sách → thanh toán phạt**.
+Luồng mượn: **gửi yêu cầu → duyệt / từ chối → nhận sách trong 24 giờ (quá hạn thì tự hủy, phạt) → (gia hạn) → trả sách → thanh toán phạt**.
 
-- **Gửi yêu cầu:** độc giả chọn một hoặc nhiều sách và ngày hẹn nhận (không trước hôm nay). Bị từ chối nếu sách đã hết hoặc độc giả đang có yêu cầu/đang mượn chính cuốn đó.
+- **Gửi yêu cầu:** độc giả chọn một hoặc nhiều sách, ngày hẹn nhận (không trước hôm nay) và hạn trả dự kiến (tối đa 14 ngày sau ngày hẹn nhận). Bị từ chối nếu sách đã hết hoặc độc giả đang có yêu cầu/đang mượn chính cuốn đó.
 - **Tồn kho:** `soQuyen` là số quyển đang ở trong kho; giảm khi giao sách, tăng khi trả (trừ sách bị rách). Phiếu đã duyệt nhưng chưa nhận sách được tính là *đặt trước*. Số có thể mượn bằng `soQuyen` trừ số đặt trước.
 - **Duyệt:** chỉ duyệt được khi còn quyển chưa bị đặt trước; nếu không, nhân viên phải từ chối kèm lý do.
-- **Nhận sách:** chỉ từ ngày hẹn trở đi; hạn trả do nhân viên chọn, tối đa 14 ngày.
+- **Giữ chỗ 24 giờ:** phiếu đã duyệt được giữ sách 24 giờ, tính từ 0 giờ ngày hẹn nhận (hoặc từ lúc duyệt nếu duyệt muộn hơn). Còn dưới 6 giờ thì độc giả được nhắc. Quá hạn không đến nhận: phiếu tự hủy (trạng thái *Quá hạn nhận*), quyển sách được nhả cho người khác và độc giả bị phạt 5.000 đ. Tác vụ nền kiểm tra mỗi 15 phút; nhân viên bấm giao sách cho phiếu đã quá hạn cũng bị chặn và phiếu bị hủy ngay.
+- **Nhận sách:** chỉ từ ngày hẹn trở đi; hạn trả mặc định giữ đúng số ngày độc giả đã chọn, nhân viên sửa được, tối đa 14 ngày.
 - **Gia hạn:** độc giả gia hạn 1 lần, thêm 14 ngày, khi sách chưa quá hạn và không có độc giả khác đang chờ cuốn đó vượt quá số quyển trong kho.
-- **Tiền phạt:** 10.000 đ cho mỗi ngày trễ; 15.000 đ nếu hư hại nhẹ; bằng đơn giá nếu sách bị rách. Nhân viên ghi nhận thanh toán; phiếu còn nợ phạt thì không xóa được.
+- **Tiền phạt:** 5.000 đ nếu không đến nhận sách đã đặt trong 24 giờ; 10.000 đ cho mỗi ngày trễ; 15.000 đ nếu hư hại nhẹ; bằng đơn giá nếu sách bị rách. Nhân viên ghi nhận thanh toán; phiếu còn nợ phạt thì không xóa được.
 - **Thông báo:** tự gửi ở mỗi bước. Tác vụ nền chạy khi server khởi động và sau đó mỗi 6 giờ, nhắc sách *sắp đến hạn* (trong 2 ngày) và *quá hạn*; mỗi hạn trả chỉ nhắc một lần.
 - **Bảo mật:**
   - Đăng nhập sai 5 lần trong 15 phút bị khóa tạm theo IP và tài khoản.
@@ -85,6 +98,11 @@ Luồng mượn: **gửi yêu cầu → duyệt / từ chối → nhận sách �
   - Tài khoản bị khóa không đăng nhập được, phiên đang mở cũng bị chặn ngay.
   - Đổi hoặc đặt lại mật khẩu sẽ đăng xuất mọi phiên khác của tài khoản; quên mật khẩu giới hạn 3 lần / 15 phút.
   - Ảnh tải lên được kiểm tra theo nội dung thật, tối đa 2 MB.
+  - Mật khẩu băm bằng bcrypt (cost 12); phiên đăng nhập lưu ở server, cookie `httpOnly` nên JavaScript trên trang không đọc được.
+  - **Chống CSRF:** cookie phiên `SameSite=Lax`, và mọi request POST/PUT/PATCH/DELETE có header `Origin` khác địa chỉ backend (và không nằm trong `CORS_ORIGINS`) bị trả 403.
+  - **Chống XSS:** server xóa thẻ HTML/script trong mọi chuỗi gửi lên trước khi lưu (trừ mật khẩu, token); giao diện không dùng `v-html`, Vue tự mã hóa dữ liệu khi hiển thị; header Content-Security-Policy chỉ cho chạy script của chính trang.
+  - **Header bảo mật** (tương đương Helmet): CSP, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, HSTS khi chạy HTTPS.
+  - **Giới hạn chung:** mỗi IP tối đa 1000 request `/api` trong 15 phút (đổi bằng `API_RATE_LIMIT`), vượt thì trả 429.
 
 ## API
 
@@ -92,7 +110,7 @@ Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `m
 
 | Phương thức & đường dẫn | Quyền | Mô tả |
 |---|---|---|
-| `POST /auth/register` | 🌐 | Độc giả đăng ký (email hoặc số điện thoại, mật khẩu 8–128 ký tự) |
+| `POST /auth/register` | 🌐 | Độc giả đăng ký (email hoặc số điện thoại 10–11 chữ số, mật khẩu 8–128 ký tự) |
 | `POST /auth/login`, `POST /auth/logout` | 🌐 | Đăng nhập (`identifier` là email hoặc số điện thoại; `ghiNho: true` giữ phiên 30 ngày, ngược lại phiên hết khi đóng trình duyệt), đăng xuất |
 | `POST /auth/quen-mat-khau` | 🌐 | `{ email }`: gửi liên kết đặt lại mật khẩu (hiệu lực 30 phút, dùng một lần); luôn trả cùng thông báo |
 | `GET /auth/dat-lai-mat-khau/kiem-tra?token=` , `POST /auth/dat-lai-mat-khau` | 🌐 | Kiểm tra token; đặt mật khẩu mới `{ token, matKhauMoi }` |
@@ -100,7 +118,7 @@ Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `m
 | `GET /auth/ho-so`, `PUT /auth/ho-so` | 👤 | Xem và tự sửa hồ sơ (độc giả: họ tên, ngày sinh, giới tính, liên hệ, địa chỉ; nhân viên: họ tên, liên hệ, địa chỉ) |
 | `PUT /auth/doi-mat-khau` | 👤 | `{ matKhauCu, matKhauMoi }` |
 | `PUT /auth/anh-dai-dien`, `DELETE /auth/anh-dai-dien` | 👤 | Đặt / thay (multipart, trường `anh`, JPEG/PNG/WebP/GIF ≤ 2 MB) hoặc gỡ ảnh đại diện của chính mình; ảnh cũ được xóa khỏi đĩa |
-| `GET /sach` | 🌐 | Danh sách sách; tham số `q`, `theLoai`, `nhaXuatBanId`, `conSach=true`; thêm `page`, `limit` để phân trang |
+| `GET /sach` | 🌐 | Danh sách sách; tham số `q`, `theLoai`, `nhaXuatBanId`, `conSach=true` (chỉ sách còn quyển để đặt mượn); thêm `page`, `limit` để phân trang |
 | `GET /sach/the-loai`, `GET /sach/:id` | 🌐 | Danh sách thể loại; chi tiết sách (có `soDangMuon`, `soDatTruoc`, `soCoTheMuon`) |
 | `POST /sach` | 🧑‍💼 | Thêm sách: multipart/form-data gồm các trường thông tin và **ảnh bìa bắt buộc** (trường `anh`) |
 | `PUT /sach/:id` | 🧑‍💼 | Sửa thông tin sách (JSON, chỉ các trường gửi lên) |
@@ -114,9 +132,9 @@ Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `m
 | `DELETE /doc-gia/:id`, `PUT /doc-gia/:id/trang-thai-tai-khoan` | 🔑 | Xóa độc giả; khóa/mở khóa tài khoản `{ active }` |
 | `/nhan-vien` (CRUD), `PUT /nhan-vien/:id/trang-thai-tai-khoan` | 🔑 | Nhân viên và tài khoản; xóa nhân viên đang phụ trách phiếu cần `replacementNhanVienId` |
 | `GET /muon-sach`, `GET /muon-sach/:id` | 👤 | Phiếu mượn (độc giả chỉ thấy phiếu của mình); có trường `trangThai` tổng hợp |
-| `POST /muon-sach` | 👤 | `{ sachIds: [...], ngayMuon: "YYYY-MM-DD" }`; nhân viên tạo hộ thì thêm `docGiaId` |
+| `POST /muon-sach` | 👤 | `{ sachIds: [...], ngayMuon: "YYYY-MM-DD", hanTraDuKien?: "YYYY-MM-DD" }` (hạn trả dự kiến sau ngày hẹn nhận, tối đa 14 ngày; bỏ trống thì lấy 14 ngày); nhân viên tạo hộ thì thêm `docGiaId` |
 | `PUT /muon-sach/:id/duyet`, `/tu-choi` | 🧑‍💼 | Duyệt; từ chối kèm `{ lyDoTuChoi }` |
-| `PUT /muon-sach/:id/nhan` | 🧑‍💼 | Giao sách `{ ngayHenTra, nhanVienId? }`; admin phải chỉ định `nhanVienId` |
+| `PUT /muon-sach/:id/nhan` | 🧑‍💼 | Giao sách `{ ngayHenTra?, nhanVienId? }`; bỏ trống `ngayHenTra` thì giữ đúng số ngày mượn độc giả đã chọn, tính từ hôm nay; admin phải chỉ định `nhanVienId` |
 | `PUT /muon-sach/:id/gia-han` | 📖 | Gia hạn |
 | `PUT /muon-sach/:id/tra` | 🧑‍💼 | Nhận trả `{ ngayTra, tinhTrangSach: "tot" \| "huHaiNhe" \| "rach" }` |
 | `PUT /muon-sach/:id/thanh-toan-phat` | 🧑‍💼 | Ghi nhận đã thu tiền phạt |
@@ -133,7 +151,7 @@ Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `m
 | `POST /lien-he`, `GET /lien-he/cua-toi` | 📖 | Độc giả gửi liên hệ `{ chuDe, tieuDe, noiDung }` (tối đa 5 tin/giờ), xem liên hệ đã gửi kèm phản hồi |
 | `GET /lien-he`, `PUT /lien-he/:id/phan-hoi` | 🧑‍💼 | Xem (`?trangThai=moi|daPhanHoi`), phản hồi `{ phanHoi }` (gửi thông báo cho độc giả) |
 | `DELETE /lien-he/:id` | 🔑 | Xóa liên hệ |
-| `GET /thong-ke` | 🧑‍💼 | Số liệu dashboard: tổng quan, mượn trả, tiền phạt, 6 tháng gần nhất, top sách, hoạt động gần đây |
+| `GET /thong-ke` | 🧑‍💼 | Số liệu dashboard: tổng quan, mượn trả, tiền phạt, 6 tháng gần nhất, theo thể loại (số đầu sách, lượt mượn), top sách, hoạt động gần đây |
 
 Ảnh tải lên được phục vụ tĩnh tại `/uploads/books/<tệp>` (ảnh sách) và `/uploads/avatars/<tệp>` (ảnh đại diện; bị xóa cùng tài khoản).
 
@@ -185,5 +203,5 @@ tests/            Kiểm thử (node:test)
 
 ## Giới hạn đã biết
 
-- Bộ đếm đăng nhập sai lưu trong bộ nhớ tiến trình, nên bị xóa khi khởi động lại; chạy nhiều instance cần chuyển sang store dùng chung.
+- Bộ đếm đăng nhập sai và bộ đếm giới hạn request lưu trong bộ nhớ tiến trình, nên bị xóa khi khởi động lại; chạy nhiều instance cần chuyển sang store dùng chung.
 - Hai nhân viên duyệt cùng lúc yêu cầu cho cuốn sách cuối cùng có thể cùng được duyệt. Bước giao sách vẫn chặn nên số quyển không bao giờ âm; khi đó nhân viên từ chối phiếu còn lại.

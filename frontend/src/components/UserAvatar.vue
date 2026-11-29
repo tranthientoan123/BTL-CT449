@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from "vue";
+import { assetUrl } from "../services/api";
 
 // Ảnh đại diện tròn; chưa có ảnh (hoặc ảnh lỗi) thì hiện chữ cái đầu của tên.
 const props = defineProps({
@@ -20,6 +21,6 @@ const style = computed(() => ({
 </script>
 
 <template>
-  <img v-if="src && !failed" :src="src" :alt="`Ảnh đại diện ${name}`" class="user-avatar" :style="style" @error="failed = true" />
+  <img v-if="src && !failed" :src="assetUrl(src)" :alt="`Ảnh đại diện ${name}`" class="user-avatar" :style="style" @error="failed = true" />
   <span v-else class="user-avatar user-avatar-initial" :style="style" aria-hidden="true">{{ initial }}</span>
 </template>

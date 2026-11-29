@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const { createLoginLimiter } = require("../utils/rateLimit");
 const { removeOperatorKeys, escapeRegex } = require("../utils/sanitize");
 const { classifyDueDate } = require("../utils/loanReminders");
+const { normalizePhone } = require("../utils/auth");
 const { validateReaderProfile } = require("../utils/readerProfile");
 const { getLoanStatus } = require("../controllers/muonSachController");
 
@@ -25,6 +26,39 @@ test("removeOperatorKeys strips Mongo operators at any depth", () => {
         { email: {}, a: [{ d: 2 }], ok: "x" }
     );
     assert.equal(escapeRegex("a.b*(c)"), "a\\.b\\*\\(c\\)");
+});
+
+test("removeOperatorKeys strips HTML/script tags but keeps passwords and plain comparisons", () => {
+    assert.deepEqual(
+        removeOperatorKeys({
+            tenSach: "<script>alert(1)</script>Dế Mèn",
+            moTa: "<img src=x onerror=alert(1)>Hay <b>lắm</b>",
+            ghiChu: "<scr<script>ipt>x",
+            soSanh: "a < b và 5 > 3",
+            tags: ["<i>a</i>", "b"],
+            password: "<Mat>Khau123",
+            matKhauMoi: "<x>y</x>"
+        }),
+        {
+            tenSach: "alert(1)Dế Mèn",
+            moTa: "Hay lắm",
+            ghiChu: "ipt>x",
+            soSanh: "a < b và 5 > 3",
+            tags: ["a", "b"],
+            password: "<Mat>Khau123",
+            matKhauMoi: "<x>y</x>"
+        }
+    );
+});
+
+test("normalizePhone accepts only 10–11 digit numbers", () => {
+    assert.equal(normalizePhone("0900 000 001"), "0900000001");
+    assert.equal(normalizePhone("090.000.0001"), "0900000001");
+    assert.equal(normalizePhone("+84 900 000 001"), "0900000001");
+    assert.equal(normalizePhone("02923123456"), "02923123456");
+    assert.equal(normalizePhone("123456789"), null);
+    assert.equal(normalizePhone("012345678901"), null);
+    assert.equal(normalizePhone("09abc00001"), null);
 });
 
 test("classifyDueDate distinguishes overdue, due soon and not yet due", () => {
@@ -82,4 +116,12 @@ test("validateReaderProfile requires names and checks gender, email, phone, birt
     assert.equal(ok.values.hoLot, "Lê");
     assert.equal(ok.email, "a@b.vn");
     assert.equal(ok.soDienThoai, "0900000001");
+});
+
+test("holdDeadline: 24 giờ từ 0 giờ ngày hẹn nhận, hoặc từ lúc duyệt nếu duyệt muộn hơn", () => {
+    const { holdDeadline } = require("../utils/pickupHolds");
+    const approvedAt = new Date(2026, 10, 29, 15, 30);
+    assert.equal(holdDeadline(new Date(2026, 11, 2), approvedAt).getTime(), new Date(2026, 11, 3).getTime());
+    assert.equal(holdDeadline(new Date(2026, 10, 29), approvedAt).getTime(), new Date(2026, 10, 30, 15, 30).getTime());
+    assert.equal(holdDeadline(new Date(2026, 10, 27), approvedAt).getTime(), new Date(2026, 10, 30, 15, 30).getTime());
 });

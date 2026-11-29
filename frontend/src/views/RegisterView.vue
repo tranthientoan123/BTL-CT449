@@ -28,7 +28,7 @@ const errors = computed(() => {
     e.email = e.soDienThoai = "Cần ít nhất email hoặc số điện thoại để đăng nhập";
   }
   if (form.email.trim() && !isEmail(form.email)) e.email = "Email không hợp lệ";
-  if (form.soDienThoai.trim() && !isPhone(form.soDienThoai)) e.soDienThoai = "Số điện thoại gồm 8–15 chữ số";
+  if (form.soDienThoai.trim() && !isPhone(form.soDienThoai)) e.soDienThoai = "Số điện thoại gồm 10–11 chữ số";
   const birth = birthDateError(form.ngaySinh);
   if (birth) e.ngaySinh = birth;
   const pw = passwordError(form.password);

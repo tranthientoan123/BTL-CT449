@@ -17,6 +17,9 @@ const yeuCauXoaTaiKhoanRoutes = require("./routes/yeuCauXoaTaiKhoan.routes");
 const lienHeRoutes = require("./routes/lienHe.routes");
 const { stripMongoOperators } = require("./utils/sanitize");
 const { UPLOAD_ROOT } = require("./utils/upload");
+const { allowedOrigins, sessionCookieOptions, corsMiddleware, rejectForeignOrigin } = require("./utils/crossOrigin");
+const { securityHeaders } = require("./utils/securityHeaders");
+const { createRequestLimiter } = require("./utils/rateLimit");
 
 // Bản build frontend (tùy chọn). Mặc định ../frontend/dist khi đặt backend cạnh frontend.
 const FRONTEND_DIST = path.resolve(process.env.FRONTEND_DIST || path.join(__dirname, "../frontend/dist"));
@@ -41,18 +44,34 @@ function hideServerErrorDetails(req, res, next) {
 
 // Tạo ứng dụng Express: cấu hình bảo mật, phiên đăng nhập lưu trong MongoDB, các route API,
 // thư mục ảnh tải lên và (nếu có) giao diện frontend đã build.
-function createApp({ mongoUrl, sessionSecret, sessionStore }) {
+// apiRateLimit: số request tối đa mỗi IP trong 15 phút cho /api (mặc định lấy API_RATE_LIMIT hoặc 1000).
+function createApp({ mongoUrl, sessionSecret, sessionStore, apiRateLimit }) {
     if (typeof sessionSecret !== "string" || sessionSecret.length < 32) {
         throw new Error("SESSION_SECRET phải có ít nhất 32 ký tự ngẫu nhiên");
     }
 
     const app = express();
 
-    if (process.env.NODE_ENV === "production") {
+    // Giao diện ở tên miền khác (CORS_ORIGINS) chỉ hoạt động khi backend chạy HTTPS.
+    const origins = allowedOrigins();
+
+    // Chạy sau proxy HTTPS (Render, Railway...): tin header X-Forwarded-Proto để biết kết nối là HTTPS,
+    // nếu không express-session sẽ không gửi cookie Secure và đăng nhập không giữ được phiên.
+    if (process.env.NODE_ENV === "production" || origins.length) {
         app.set("trust proxy", 1);
     }
 
     app.use(hideServerErrorDetails);
+    // Header bảo mật (CSP, chống nhúng iframe, nosniff, HSTS...) cho mọi phản hồi.
+    app.use(securityHeaders);
+    // Cho phép giao diện ở tên miền khác (nếu có cấu hình) gọi API.
+    if (origins.length) app.use(corsMiddleware(origins));
+    // Chống CSRF: chặn request ghi dữ liệu gửi từ trang web khác.
+    app.use(rejectForeignOrigin(origins));
+    // Giới hạn chung số request mỗi IP cho API.
+    app.use("/api", createRequestLimiter({
+        max: apiRateLimit || Number(process.env.API_RATE_LIMIT) || 1000
+    }));
     app.use(express.json({ limit: "20kb" }));
     app.use(stripMongoOperators);
     app.use(session({
@@ -67,9 +86,7 @@ function createApp({ mongoUrl, sessionSecret, sessionStore }) {
         resave: false,
         saveUninitialized: false,
         cookie: {
-            httpOnly: true,
-            sameSite: "lax",
-            secure: process.env.NODE_ENV === "production",
+            ...sessionCookieOptions(),
             maxAge: 8 * 60 * 60 * 1000
         }
     }));

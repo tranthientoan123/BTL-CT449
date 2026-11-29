@@ -1,11 +1,13 @@
 <script setup>
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import LoadState from "../components/LoadState.vue";
+import PaginationBar from "../components/PaginationBar.vue";
 import BaseModal from "../components/BaseModal.vue";
 import { nhanVienService, yeuCauXoaTaiKhoanService } from "../services/resources";
 import { errorMessage } from "../services/api";
 import { notify } from "../stores/toast";
 import { formatMoney } from "../utils/format";
+import { usePagination } from "../utils/usePagination";
 import { refreshUnread } from "../stores/notifications";
 
 const STATUS = {
@@ -40,6 +42,9 @@ const counts = computed(() => {
   return c;
 });
 const filtered = computed(() => items.value.filter(i => !statusFilter.value || i.trangThai === statusFilter.value));
+// Phân trang 10 mục mỗi trang; đổi bộ lọc hoặc từ khóa thì quay về trang 1.
+const { page, pageCount, pageItems, total, from, to, resetPage } = usePagination(filtered, 10);
+watch(statusFilter, resetPage);
 // Định dạng ngày giờ ngắn kiểu Việt Nam.
 const timeLabel = value => (value ? new Date(value).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : "—");
 // Độc giả còn sách chưa trả hoặc còn nợ phạt thì chưa duyệt xóa được.
@@ -134,7 +139,7 @@ async function confirmReject() {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="i in filtered" :key="i._id">
+              <tr v-for="i in pageItems" :key="i._id">
                 <td>
                   <div class="fw-semibold">{{ i.hoTen || "—" }}</div>
                   <div class="small text-muted">{{ i.vaiTro === "docgia" ? "Độc giả" : "Nhân viên" }} · {{ i.ma || "—" }}</div>
@@ -175,6 +180,7 @@ async function confirmReject() {
         </div>
       </LoadState>
     </div>
+    <PaginationBar v-if="!loading && !loadError" v-model:page="page" :page-count="pageCount" :total="total" :from="from" :to="to" item-name="yêu cầu" />
 
     <BaseModal v-if="approving" title="Duyệt xóa tài khoản" :close-disabled="approveBusy" @close="approving = null">
       <p>Xóa tài khoản của <strong>{{ approving.hoTen || approving.email || approving.soDienThoai }}</strong>

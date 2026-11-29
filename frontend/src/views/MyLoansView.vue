@@ -1,6 +1,7 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 import LoadState from "../components/LoadState.vue";
+import PaginationBar from "../components/PaginationBar.vue";
 import BookCover from "../components/BookCover.vue";
 import StatusBadge from "../components/StatusBadge.vue";
 import ConfirmDialog from "../components/ConfirmDialog.vue";
@@ -8,6 +9,7 @@ import { muonSachService } from "../services/resources";
 import { errorMessage } from "../services/api";
 import { notify } from "../stores/toast";
 import { formatDate, formatMoney } from "../utils/format";
+import { usePagination } from "../utils/usePagination";
 import { STATUS, loanStatus } from "../utils/loanStatus";
 
 const loans = ref([]);
@@ -35,6 +37,9 @@ const counts = computed(() => {
   return c;
 });
 const filtered = computed(() => loans.value.filter(l => !statusFilter.value || loanStatus(l) === statusFilter.value));
+// Phân trang 10 mục mỗi trang; đổi bộ lọc hoặc từ khóa thì quay về trang 1.
+const { page, pageCount, pageItems, total, from, to, resetPage } = usePagination(filtered, 10);
+watch(statusFilter, resetPage);
 const unpaid = computed(() => loans.value
   .filter(l => l.trangThaiPhat === "chuaThanhToan")
   .reduce((sum, l) => sum + (l.tongTienPhat || 0), 0));
@@ -110,7 +115,7 @@ async function confirmCancel() {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="l in filtered" :key="l._id">
+              <tr v-for="l in pageItems" :key="l._id">
                 <td>
                   <div class="book-title-cell align-items-start">
                     <BookCover :src="l.sachId?.anhBia" :title="l.sachId?.tenSach || ''" size="sm" />
@@ -122,7 +127,7 @@ async function confirmCancel() {
                   </div>
                 </td>
                 <td class="text-nowrap">{{ formatDate(l.ngayMuon) }}</td>
-                <td class="text-nowrap">{{ formatDate(l.ngayHenTra) }}</td>
+                <td class="text-nowrap"><template v-if="l.ngayHenTra">{{ formatDate(l.ngayHenTra) }}</template><span v-else-if="l.hanTraDuKien" class="text-muted" title="Hạn trả độc giả dự kiến, chốt khi giao sách">Dự kiến {{ formatDate(l.hanTraDuKien) }}</span><template v-else>—</template></td>
                 <td class="text-nowrap">{{ formatDate(l.ngayTra) }}</td>
                 <td><StatusBadge :status="loanStatus(l)" /></td>
                 <td class="text-nowrap">
@@ -147,7 +152,8 @@ async function confirmCancel() {
         </div>
       </LoadState>
     </div>
-    <p class="small text-muted mt-2">Mỗi sách được gia hạn một lần (thêm 14 ngày) khi chưa quá hạn và không có người khác đang chờ. Phạt trễ hạn 10.000 đ/ngày.</p>
+    <PaginationBar v-if="!loading && !loadError" v-model:page="page" :page-count="pageCount" :total="total" :from="from" :to="to" item-name="phiếu" />
+    <p class="small text-muted mt-2">Mỗi sách được gia hạn một lần (thêm 14 ngày) khi chưa quá hạn và không có người khác đang chờ. Phạt trễ hạn 10.000 đ/ngày. Phiếu đã duyệt cần đến nhận trong 24 giờ, quá hạn phiếu tự hủy và bị phạt 5.000 đ.</p>
 
     <ConfirmDialog v-if="cancelling" title="Hủy yêu cầu mượn" danger confirm-label="Hủy yêu cầu" :busy="cancelBusy" :error="cancelError"
       :message="`Hủy yêu cầu mượn “${cancelling.sachId?.tenSach}”?`" @confirm="confirmCancel" @cancel="cancelling = null" />

@@ -1,7 +1,8 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 import PageHeader from "../components/PageHeader.vue";
 import LoadState from "../components/LoadState.vue";
+import PaginationBar from "../components/PaginationBar.vue";
 import ConfirmDialog from "../components/ConfirmDialog.vue";
 import BaseModal from "../components/BaseModal.vue";
 import PasswordInput from "../components/PasswordInput.vue";
@@ -10,6 +11,7 @@ import { nhanVienService, taiKhoanService } from "../services/resources";
 import { errorMessage } from "../services/api";
 import { notify } from "../stores/toast";
 import { formatDate, normalizeText } from "../utils/format";
+import { usePagination } from "../utils/usePagination";
 import { passwordError } from "../utils/validators";
 
 const ROLES = {
@@ -46,6 +48,9 @@ const filtered = computed(() => {
     (!q || normalizeText(`${a.hoTen || ""} ${a.ma || ""} ${a.email || ""} ${a.soDienThoai || ""}`).includes(q))
   );
 });
+// Phân trang 10 mục mỗi trang; đổi bộ lọc hoặc từ khóa thì quay về trang 1.
+const { page, pageCount, pageItems, total, from, to, resetPage } = usePagination(filtered, 10);
+watch(() => [search.value, filters.vaiTro, filters.trangThai], resetPage);
 const counts = computed(() => ({
   total: accounts.value.length,
   locked: accounts.value.filter(a => !a.active).length
@@ -193,7 +198,7 @@ async function confirmRemove() {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="a in filtered" :key="a._id">
+              <tr v-for="a in pageItems" :key="a._id">
                 <td>
                   <div class="d-flex align-items-center gap-2">
                     <UserAvatar :src="a.anhDaiDien" :name="a.hoTen || a.email || a.soDienThoai || ''" :size="36" />
@@ -235,6 +240,7 @@ async function confirmRemove() {
         </div>
       </LoadState>
     </div>
+    <PaginationBar v-if="!loading && !loadError" v-model:page="page" :page-count="pageCount" :total="total" :from="from" :to="to" item-name="tài khoản" />
 
     <ConfirmDialog v-if="toggling" :title="toggling.active ? 'Khóa tài khoản' : 'Mở khóa tài khoản'" :danger="toggling.active"
       :confirm-label="toggling.active ? 'Khóa' : 'Mở khóa'" :busy="toggleBusy" :error="toggleError"

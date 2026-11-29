@@ -1,14 +1,16 @@
 <script setup>
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import PageHeader from "../components/PageHeader.vue";
 import LoadState from "../components/LoadState.vue";
+import PaginationBar from "../components/PaginationBar.vue";
 import BaseModal from "../components/BaseModal.vue";
 import BookCover from "../components/BookCover.vue";
 import { muonSachService, sachService } from "../services/resources";
-import { errorMessage } from "../services/api";
+import { assetUrl, errorMessage } from "../services/api";
 import { notify } from "../stores/toast";
-import { formatMoney, normalizeText, toDateInput } from "../utils/format";
+import { usePagination } from "../utils/usePagination";
+import { addDays, formatMoney, normalizeText, toDateInput } from "../utils/format";
 
 const router = useRouter();
 const route = useRoute();
@@ -47,6 +49,9 @@ const filtered = computed(() => {
     (!q || normalizeText(`${b.tenSach} ${b.nguonGocTacGia || ""} ${b.maSach} ${b.isbn || ""}`).includes(q))
   );
 });
+// Phân trang 12 mục mỗi trang; đổi bộ lọc hoặc từ khóa thì quay về trang 1.
+const { page, pageCount, pageItems, total, from, to, resetPage } = usePagination(filtered, 12);
+watch([search, category, onlyAvailable], resetPage);
 
 // Giỏ mượn: gửi nhiều sách trong một phiếu.
 const cart = ref([]);
@@ -56,20 +61,38 @@ const inCart = b => cart.value.some(x => x._id === b._id);
 function toggleCart(b) {
   cart.value = inCart(b) ? cart.value.filter(x => x._id !== b._id) : [...cart.value, b];
 }
+const MAX_LOAN_DAYS = 14;
 const pickupDate = ref(toDateInput());
+// Hạn trả dự kiến: sau ngày hẹn nhận 1–14 ngày; mặc định tối đa.
+const dueMin = computed(() => pickupDate.value ? toDateInput(addDays(pickupDate.value, 1)) : "");
+const dueMax = computed(() => pickupDate.value ? toDateInput(addDays(pickupDate.value, MAX_LOAN_DAYS)) : "");
+const dueDate = ref(toDateInput(addDays(new Date(), MAX_LOAN_DAYS)));
+// Đổi ngày hẹn nhận thì kéo hạn trả dự kiến về trong khoảng cho phép.
+watch(pickupDate, () => {
+  if (!pickupDate.value) return;
+  if (!dueDate.value || dueDate.value < dueMin.value || dueDate.value > dueMax.value) dueDate.value = dueMax.value;
+});
 const sending = ref(false);
 const sendError = ref("");
-// Gửi yêu cầu mượn tất cả sách trong giỏ với ngày hẹn nhận đã chọn.
+// Gửi yêu cầu mượn tất cả sách trong giỏ với ngày hẹn nhận và hạn trả dự kiến đã chọn.
 async function submitRequest() {
   if (!cart.value.length) return;
   if (!pickupDate.value || pickupDate.value < toDateInput()) {
     sendError.value = "Ngày hẹn nhận không được trước hôm nay";
     return;
   }
+  if (!dueDate.value || dueDate.value < dueMin.value || dueDate.value > dueMax.value) {
+    sendError.value = `Hạn trả dự kiến phải sau ngày hẹn nhận và tối đa ${MAX_LOAN_DAYS} ngày`;
+    return;
+  }
   sending.value = true;
   sendError.value = "";
   try {
-    await muonSachService.create({ sachIds: cart.value.map(b => b._id), ngayMuon: pickupDate.value });
+    await muonSachService.create({
+      sachIds: cart.value.map(b => b._id),
+      ngayMuon: pickupDate.value,
+      hanTraDuKien: dueDate.value
+    });
     notify(`Đã gửi yêu cầu mượn ${cart.value.length} cuốn. Vui lòng chờ thư viện duyệt.`);
     cart.value = [];
     router.push("/phieu-cua-toi");
@@ -122,6 +145,11 @@ const gallery = computed(() => viewing.value ? [viewing.value.anhBia, ...(viewin
           <label for="pickup" class="form-label small mb-1">Ngày hẹn nhận sách</label>
           <input id="pickup" v-model="pickupDate" type="date" class="form-control" :min="toDateInput()" />
         </div>
+        <div>
+          <label for="due" class="form-label small mb-1">Hạn trả dự kiến</label>
+          <input id="due" v-model="dueDate" type="date" class="form-control" :min="dueMin" :max="dueMax" aria-describedby="due-hint" />
+          <div id="due-hint" class="visually-hidden">Tối đa {{ MAX_LOAN_DAYS }} ngày sau ngày hẹn nhận</div>
+        </div>
         <button type="button" class="btn btn-primary" :disabled="!cart.length || sending" @click="submitRequest">
           <span v-if="sending" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Gửi yêu cầu mượn
         </button>
@@ -131,7 +159,7 @@ const gallery = computed(() => viewing.value ? [viewing.value.anhBia, ...(viewin
 
     <LoadState :loading="loading" :error="loadError" :empty="!filtered.length" empty-text="Không tìm thấy sách phù hợp" @retry="load">
       <div class="row g-3">
-        <div v-for="b in filtered" :key="b._id" class="col-12 col-sm-6 col-lg-4 col-xxl-3">
+        <div v-for="b in pageItems" :key="b._id" class="col-12 col-sm-6 col-lg-4 col-xxl-3">
           <article class="card h-100 book-card">
             <button type="button" class="book-cover-btn" :aria-label="`Xem chi tiết ${b.tenSach}`" @click="openBook(b)">
               <BookCover :src="b.anhBia" :title="b.tenSach" />
@@ -156,17 +184,18 @@ const gallery = computed(() => viewing.value ? [viewing.value.anhBia, ...(viewin
         </div>
       </div>
     </LoadState>
+    <PaginationBar v-if="!loading && !loadError" v-model:page="page" :page-count="pageCount" :total="total" :from="from" :to="to" item-name="sách" />
 
     <BaseModal v-if="viewing" :title="viewing.tenSach" size="lg" @close="viewing = null">
       <div class="row g-3">
         <div class="col-md-5">
           <div class="text-center">
-            <img v-if="activeImage && activeImage !== viewing.anhBia" :src="activeImage" class="img-fluid rounded border" :alt="`Ảnh sách ${viewing.tenSach}`" />
+            <img v-if="activeImage && activeImage !== viewing.anhBia" :src="assetUrl(activeImage)" class="img-fluid rounded border" :alt="`Ảnh sách ${viewing.tenSach}`" />
             <BookCover v-else :src="viewing.anhBia" :title="viewing.tenSach" size="md" />
           </div>
           <div v-if="gallery.length > 1" class="d-flex flex-wrap gap-2 mt-2">
             <button v-for="img in gallery" :key="img" type="button" class="thumb-btn" :class="{ active: img === activeImage }"
-              aria-label="Xem ảnh" @click="activeImage = img"><img :src="img" alt="" /></button>
+              aria-label="Xem ảnh" @click="activeImage = img"><img :src="assetUrl(img)" alt="" /></button>
           </div>
         </div>
         <div class="col-md-7">

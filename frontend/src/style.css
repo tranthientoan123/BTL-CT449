@@ -264,6 +264,7 @@ a.stat-tile:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(28
 .badge-lime { background: var(--tv-lime-soft); color: var(--tv-lime-ink); }
 .badge-lime .dot { background: var(--tv-lime); }
 .badge-red { background: var(--tv-red-soft); color: var(--tv-red-ink); }
+.badge-amber { background: #fdf1d3; color: #7a4f00; }
 .badge-red .dot { background: var(--tv-red); }
 .badge-blue { background: var(--tv-blue-soft); color: var(--tv-blue); }
 .badge-gray { background: #eeedf5; color: var(--tv-muted); }
@@ -304,6 +305,38 @@ a.stat-tile:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(28
 .chart-svg .bar { fill: var(--tv-primary); }
 .chart-svg .bar:hover { fill: var(--tv-primary-hover); }
 .chart-svg .bar-value { fill: var(--tv-ink); font-size: 15px; font-weight: 600; }
+.chart-svg .bar-value-sm { font-size: 13px; }
+/* Biểu đồ cột ghép: màu theo chuỗi số liệu (xanh ngọc, tím) và chú thích phía trên */
+.chart-svg .bar-cyan { fill: var(--tv-primary); }
+.chart-svg .bar-purple { fill: var(--tv-purple); }
+.chart-svg .bar-cyan:hover { fill: var(--tv-primary-hover); }
+.chart-svg .bar-purple:hover { fill: var(--tv-purple-ink); }
+.chart-legend { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; font-size: .875rem; color: var(--tv-muted); margin-bottom: .25rem; }
+.legend-item { display: inline-flex; align-items: center; gap: .45rem; }
+.legend-swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.swatch-cyan { background: var(--tv-primary); }
+.swatch-purple { background: var(--tv-purple); }
+/* Biểu đồ thanh ngang theo thể loại */
+.category-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: .65rem; }
+.category-row { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) 2.5rem; align-items: center; gap: .75rem; }
+.category-name { min-width: 0; font-weight: 500; line-height: 1.25; }
+.category-track { height: 12px; background: var(--tv-head-bg); border-radius: 4px; overflow: hidden; }
+.category-fill { display: block; height: 100%; background: var(--tv-purple); border-radius: 0 4px 4px 0; }
+.category-value { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Thanh phân trang dưới bảng */
+.pagination-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-top: .75rem; }
+.pagination .page-link { color: var(--tv-ink); border-color: var(--tv-border); min-width: 2.25rem; text-align: center; }
+.pagination .page-item.active .page-link { background: var(--tv-primary); border-color: var(--tv-primary); color: var(--tv-ink); font-weight: 600; }
+.pagination .page-link:focus-visible { box-shadow: 0 0 0 3px rgba(31, 209, 198, .35); }
+/* Cho phép phần tử con của flex co lại để chữ dài được cắt bằng dấu … thay vì tràn ra ngoài */
+.min-w-0 { min-width: 0; }
+.rank-list li > .min-w-0, .activity-list li > .min-w-0 { flex: 1 1 auto; }
+/* Danh sách xếp hạng và hoạt động gần đây trên trang tổng quan */
+.rank-list, .activity-list { list-style: none; margin: 0; padding: 0; }
+.rank-list li, .activity-list li { display: flex; align-items: center; gap: .75rem; padding: .55rem 0; border-bottom: 1px solid var(--tv-border); min-width: 0; }
+.rank-list li:last-child, .activity-list li:last-child { border-bottom: 0; }
+.rank-no { width: 1.75rem; height: 1.75rem; flex-shrink: 0; border-radius: 50%; display: inline-grid; place-items: center; font-size: .8rem; font-weight: 700; background: var(--tv-purple-soft); color: var(--tv-purple-ink); }
+.activity-title { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--tv-muted); margin-bottom: .25rem; }
 .todo-item { display: flex; align-items: center; gap: 1rem; padding: .95rem 0; border-bottom: 1px solid var(--tv-border); color: var(--tv-ink); text-decoration: none; }
 .todo-item:last-child { border-bottom: 0; }
 .todo-item:hover .todo-label { text-decoration: underline; }
@@ -313,9 +346,11 @@ a.stat-tile:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(28
 .icon-purple { background: var(--tv-purple-soft); color: var(--tv-purple); }
 .icon-lime { background: var(--tv-lime-soft); color: var(--tv-lime-ink); }
 .icon-red { background: var(--tv-red-soft); color: var(--tv-red); }
+.icon-amber { background: #fdf1d3; color: #9a6400; }
 .text-purple { color: var(--tv-purple) !important; }
 .text-lime { color: var(--tv-lime-ink) !important; }
 .text-red { color: var(--tv-red) !important; }
+.text-amber { color: #8a5a00 !important; }
 .loan-code { font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* ---------------- Độc giả ---------------- */

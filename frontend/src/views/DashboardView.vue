@@ -4,6 +4,8 @@ import LoadState from "../components/LoadState.vue";
 import BookCover from "../components/BookCover.vue";
 import StatusBadge from "../components/StatusBadge.vue";
 import BarChart from "../components/BarChart.vue";
+import GroupedBarChart from "../components/GroupedBarChart.vue";
+import CategoryBars from "../components/CategoryBars.vue";
 import PickupDialog from "../components/PickupDialog.vue";
 import ReturnDialog from "../components/ReturnDialog.vue";
 import { muonSachService, thongKeService } from "../services/resources";
@@ -49,7 +51,8 @@ const tiles = computed(() => stats.value ? [
 const todos = computed(() => stats.value ? [
   { label: "Chờ duyệt", value: stats.value.muonTra.choDuyet, icon: "bi-file-earmark-text-fill", tone: "purple", status: "choDuyet" },
   { label: "Chờ nhận", value: stats.value.muonTra.choNhanSach, icon: "bi-clock-fill", tone: "lime", status: "choNhanSach" },
-  { label: "Quá hạn", value: stats.value.muonTra.quaHan, icon: "bi-exclamation-triangle-fill", tone: "red", status: "quaHan" }
+  { label: "Quá hạn", value: stats.value.muonTra.quaHan, icon: "bi-exclamation-triangle-fill", tone: "red", status: "quaHan" },
+  { label: "Quá hạn nhận sách", value: stats.value.muonTra.quaHanNhan ?? 0, icon: "bi-hourglass-bottom", tone: "amber", status: "quaHanNhan" }
 ] : []);
 
 // Lượt mượn theo ngày giao sách (ngayNhan) trong 7 hoặc 30 ngày gần nhất.
@@ -77,6 +80,41 @@ const chartItems = computed(() => {
   return days;
 });
 const chartTotal = computed(() => chartItems.value.reduce((sum, item) => sum + item.value, 0));
+
+// Xu hướng 6 tháng gần nhất: lượt mượn (giao sách) và lượt trả theo tháng.
+const MONTH_SERIES = [
+  { key: "luotMuon", label: "Lượt mượn", tone: "cyan" },
+  { key: "luotTra", label: "Lượt trả", tone: "purple" }
+];
+const monthItems = computed(() => (stats.value?.theoThang || []).map(m => {
+  const [year, month] = m.thang.split("-");
+  return {
+    label: `T${Number(month)}/${year.slice(2)}`,
+    title: `Tháng ${Number(month)}/${year}`,
+    values: { luotMuon: m.luotMuon, luotTra: m.luotTra }
+  };
+}));
+
+// Thể loại được mượn nhiều nhất: 7 thể loại đầu, phần còn lại gộp thành một dòng để biểu đồ không quá dài.
+const TOP_CATEGORIES = 7;
+const categoryItems = computed(() => {
+  const rows = stats.value?.theoTheLoai || [];
+  const items = rows.slice(0, TOP_CATEGORIES).map(r => ({ label: r.theLoai, value: r.luotMuon, note: `${r.soDauSach} đầu sách` }));
+  const rest = rows.slice(TOP_CATEGORIES);
+  if (rest.length) {
+    items.push({
+      label: `${rest.length} thể loại khác`,
+      value: rest.reduce((sum, r) => sum + r.luotMuon, 0),
+      note: `${rest.reduce((sum, r) => sum + r.soDauSach, 0)} đầu sách`
+    });
+  }
+  return items;
+});
+
+const topBooks = computed(() => (stats.value?.topSach || []).slice(0, 5));
+const activity = computed(() => stats.value?.hoatDongGanDay || { docGiaMoi: [], muonGanDay: [], traGanDay: [] });
+// Thời điểm ngắn gọn cho độc giả mới: giờ:phút ngày/tháng (ngày giao/trả sách chỉ lưu ngày nên hiện ngày).
+const shortTime = value => new Date(value).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
 
 // Phiếu gần đây (backend đã sắp mới nhất trước) và thao tác nhanh.
 const recent = computed(() => loans.value.slice(0, RECENT_COUNT));
@@ -176,6 +214,87 @@ onBeforeUnmount(() => document.removeEventListener("click", closeMenu));
                 </span>
                 <i class="bi bi-chevron-right" aria-hidden="true"></i>
               </router-link>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-xl-7">
+          <section class="card h-100">
+            <div class="card-body">
+              <h2 class="section-title mb-2">Xu hướng mượn trả 6 tháng</h2>
+              <GroupedBarChart :series="MONTH_SERIES" :items="monthItems" aria-label="Số lượt mượn và lượt trả mỗi tháng trong 6 tháng gần nhất" />
+            </div>
+          </section>
+        </div>
+        <div class="col-xl-5">
+          <section class="card h-100">
+            <div class="card-body">
+              <h2 class="section-title mb-1">Thể loại được mượn nhiều</h2>
+              <p class="small text-muted mb-3">Số lượt mượn theo thể loại sách</p>
+              <LoadState :empty="!categoryItems.length" empty-text="Chưa có dữ liệu thể loại">
+                <CategoryBars :items="categoryItems" unit="lượt mượn" aria-label="Số lượt mượn theo thể loại sách" />
+              </LoadState>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-xl-4">
+          <section class="card h-100">
+            <div class="card-body">
+              <h2 class="section-title mb-2">Sách được mượn nhiều nhất</h2>
+              <LoadState :empty="!topBooks.length" empty-text="Chưa có lượt mượn nào">
+                <ol class="rank-list">
+                  <li v-for="(b, i) in topBooks" :key="b.sachId">
+                    <span class="rank-no">{{ i + 1 }}</span>
+                    <BookCover :src="b.anhBia" :title="b.tenSach || ''" size="xs" />
+                    <span class="min-w-0 flex-grow-1">
+                      <span class="d-block fw-semibold text-truncate">{{ b.tenSach || "Sách đã xóa" }}</span>
+                      <span class="d-block small text-muted">{{ b.maSach }}</span>
+                    </span>
+                    <span class="text-nowrap fw-semibold">{{ b.luotMuon }} lượt</span>
+                  </li>
+                </ol>
+              </LoadState>
+            </div>
+          </section>
+        </div>
+        <div class="col-xl-8">
+          <section class="card h-100">
+            <div class="card-body">
+              <h2 class="section-title mb-2">Hoạt động gần đây</h2>
+              <div class="row g-3">
+                <div class="col-md-4">
+                  <div class="activity-title"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>Độc giả mới</div>
+                  <ul class="activity-list">
+                    <li v-for="d in activity.docGiaMoi" :key="d._id">
+                      <span class="min-w-0">
+                        <span class="d-block fw-semibold text-truncate">{{ fullName(d) }}</span>
+                        <span class="d-block small text-muted">{{ d.maDocGia }} · {{ shortTime(d.ngayTao) }}</span>
+                      </span>
+                    </li>
+                    <li v-if="!activity.docGiaMoi.length" class="small text-muted">Chưa có</li>
+                  </ul>
+                </div>
+                <div v-for="col in [{ key: 'muonGanDay', title: 'Giao sách gần đây', icon: 'bi-box-arrow-up-right' }, { key: 'traGanDay', title: 'Trả sách gần đây', icon: 'bi-box-arrow-in-down-left' }]"
+                  :key="col.key" class="col-md-4">
+                  <div class="activity-title"><i class="bi me-1" :class="col.icon" aria-hidden="true"></i>{{ col.title }}</div>
+                  <ul class="activity-list">
+                    <li v-for="a in activity[col.key]" :key="a._id">
+                      <BookCover :src="a.sach?.anhBia" :title="a.sach?.tenSach || ''" size="xs" />
+                      <span class="min-w-0">
+                        <span class="d-block fw-semibold text-truncate">{{ fullName(a.docGia) }}</span>
+                        <span class="d-block small text-muted text-truncate">{{ a.sach?.tenSach || "—" }}</span>
+                        <span class="d-block small text-muted">{{ formatDate(a.ngay) }}</span>
+                      </span>
+                    </li>
+                    <li v-if="!activity[col.key].length" class="small text-muted">Chưa có</li>
+                  </ul>
+                </div>
+              </div>
             </div>
           </section>
         </div>

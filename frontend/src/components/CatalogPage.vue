@@ -5,6 +5,8 @@ import PageHeader from "./PageHeader.vue";
 import LoadState from "./LoadState.vue";
 import EntityForm from "./EntityForm.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
+import PaginationBar from "./PaginationBar.vue";
+import { usePagination } from "../utils/usePagination";
 import BaseModal from "./BaseModal.vue";
 import { errorMessage } from "../services/api";
 import { notify } from "../stores/toast";
@@ -59,23 +61,31 @@ const filtered = computed(() => {
   return items.value.filter(item => normalizeText(props.searchText(item)).includes(q));
 });
 
+// Phân trang 10 dòng mỗi trang; đổi từ khóa tìm kiếm thì quay về trang 1.
+const { page, pageCount, pageItems, total, from, to, resetPage, goToItem } = usePagination(filtered, 10);
+watch(search, resetPage);
+
 // Thêm / sửa
 const editing = ref(null); // { item: null | object }
 const formFields = computed(() => typeof props.fields === "function" ? props.fields(!!editing.value?.item) : props.fields);
 const formInitial = computed(() => (editing.value?.item ? props.toForm(editing.value.item) : {}));
 // Lưu form thêm/sửa; lỗi từ server được đổi thành thông báo dễ hiểu để form hiển thị.
+// Ghi nhớ id của mục vừa thêm để sau khi tải lại thì chuyển tới trang chứa mục đó.
+let savedId = null;
 async function submitForm(values) {
   try {
-    await props.save(values, editing.value.item);
+    const saved = await props.save(values, editing.value.item);
+    savedId = editing.value.item ? null : saved?._id || null;
   } catch (e) {
     throw new Error(errorMessage(e, `Không thể lưu ${props.itemName}`));
   }
 }
-// Lưu thành công: báo cho người dùng, đóng form và tải lại danh sách.
-function onSaved() {
+// Lưu thành công: báo cho người dùng, đóng form, tải lại danh sách và mở trang có mục vừa thêm.
+async function onSaved() {
   notify(editing.value.item ? `Đã cập nhật ${props.itemName}` : `Đã thêm ${props.itemName}`);
   editing.value = null;
-  reload();
+  await reload();
+  if (savedId) goToItem(item => item._id === savedId);
 }
 
 // Xem chi tiết
@@ -125,7 +135,7 @@ async function confirmDelete() {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="item in filtered" :key="item._id">
+              <tr v-for="item in pageItems" :key="item._id">
                 <td v-for="c in columns" :key="c.label" :class="c.class">
                   <slot v-if="c.slot" :name="c.slot" :item="item" />
                   <template v-else>{{ c.value(item) }}</template>
@@ -151,7 +161,8 @@ async function confirmDelete() {
         </div>
       </LoadState>
     </div>
-    <div v-if="!loading && !loadError" class="text-muted small mt-2">Hiển thị {{ filtered.length }} / {{ items.length }} {{ itemName }}</div>
+    <PaginationBar v-if="!loading && !loadError" v-model:page="page" :page-count="pageCount" :total="total" :from="from" :to="to"
+      :item-name="search ? `${itemName} tìm thấy (trên ${items.length})` : itemName" />
 
     <EntityForm v-if="editing" :title="editing.item ? `Sửa ${itemName}` : addLabel" :fields="formFields"
       :initial="formInitial" :options="options" :submit="submitForm" @close="editing = null" @saved="onSaved" />

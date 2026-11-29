@@ -21,6 +21,7 @@ const TaiKhoan = require("../models/TaiKhoan");
 const ChiTietMuon = require("../models/ChiTietMuon");
 const ThongBao = require("../models/ThongBao");
 const { runLoanReminders } = require("../utils/loanReminders");
+const { runPickupHolds } = require("../utils/pickupHolds");
 
 const BASE_URI = (process.env.MONGODB_TEST_URI || "mongodb://127.0.0.1:27017").replace(/\/$/, "");
 const DB_NAME = `QLTV_test_${Date.now()}_${process.pid}`;
@@ -224,8 +225,12 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
     await t.test("gửi yêu cầu: chặn sách hết và yêu cầu trùng", async () => {
         const outOfStock = await reader1.post("/api/muon-sach", { sachIds: [bookB._id], ngayMuon: dateOnly() });
         assert.equal(outOfStock.status, 409);
-        const created = await reader1.post("/api/muon-sach", { sachIds: [bookA._id], ngayMuon: dateOnly() });
+        // Hạn trả dự kiến (FR-C2) phải sau ngày hẹn nhận và tối đa 14 ngày.
+        const tooLong = await reader1.post("/api/muon-sach", { sachIds: [bookA._id], ngayMuon: dateOnly(), hanTraDuKien: dateOnly(15) });
+        assert.equal(tooLong.status, 400);
+        const created = await reader1.post("/api/muon-sach", { sachIds: [bookA._id], ngayMuon: dateOnly(), hanTraDuKien: dateOnly(7) });
         assert.equal(created.status, 201);
+        assert.equal(new Date(created.data.hanTraDuKien).getTime(), localMidnight(7).getTime());
         loan1 = created.data._id;
         assert.match(created.data.maPhieu, /^PM\d{3,}$/, "phiếu mới phải có mã PM...");
         const listed = (await reader1.get("/api/muon-sach")).data.find(item => item._id === loan1);
@@ -242,6 +247,9 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
 
     await t.test("duyệt kiểm tra tồn kho", async () => {
         assert.equal((await admin.put(`/api/muon-sach/${loan1}/duyet`)).status, 200);
+        // Quyển duy nhất của sách A đã được giữ chỗ: bộ lọc "còn sách" không còn trả sách A.
+        const stillAvailable = await reader1.get("/api/sach?conSach=true");
+        assert.ok(!stillAvailable.data.some(book => String(book._id) === String(bookA._id)));
         const noStock = await admin.put(`/api/muon-sach/${loan2}/duyet`);
         assert.equal(noStock.status, 409);
         assert.equal(noStock.data.code, "OUT_OF_STOCK");
@@ -251,11 +259,10 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
     });
 
     await t.test("nhận sách, gia hạn bị chặn khi có người chờ rồi gia hạn được", async () => {
-        const pickup = await admin.put(`/api/muon-sach/${loan1}/nhan`, {
-            ngayHenTra: dateOnly(7),
-            nhanVienId: staffId
-        });
+        // Không nhập hạn trả: dùng hạn trả dự kiến độc giả đã chọn (7 ngày).
+        const pickup = await admin.put(`/api/muon-sach/${loan1}/nhan`, { nhanVienId: staffId });
         assert.equal(pickup.status, 200);
+        assert.equal(new Date(pickup.data.ngayHenTra).getTime(), localMidnight(7).getTime());
 
         const blocked = await reader1.put(`/api/muon-sach/${loan1}/gia-han`);
         assert.equal(blocked.status, 409);
@@ -312,6 +319,65 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
         assert.equal(stats.data.topSach[0].tenSach, "Lập trình Node");
         assert.equal(stats.data.theoThang.length, 6);
         assert.equal(stats.data.hoatDongGanDay.traGanDay.length, 1);
+        // Theo thể loại: tổng số đầu sách bằng số sách, tổng lượt mượn bằng tổng lượt của top sách.
+        const sum = (rows, key) => rows.reduce((total, row) => total + row[key], 0);
+        assert.equal(sum(stats.data.theoTheLoai, "soDauSach"), 2);
+        assert.equal(sum(stats.data.theoTheLoai, "luotMuon"), sum(stats.data.topSach, "luotMuon"));
+        assert.ok(stats.data.topSach[0].anhBia, "top sách có ảnh bìa để hiển thị");
+    });
+
+    await t.test("giữ chỗ 24 giờ: nhắc trước, quá hạn tự hủy, nhả sách và phạt 5.000 đ", async () => {
+        const request = await reader2.post("/api/muon-sach", { sachIds: [bookA._id], ngayMuon: dateOnly() });
+        assert.equal(request.status, 201);
+        const id = request.data._id;
+        const before = Date.now();
+        const approved = await admin.put(`/api/muon-sach/${id}/duyet`);
+        assert.equal(approved.status, 200);
+        const deadline = new Date(approved.data.hanGiuCho).getTime();
+        assert.ok(deadline >= before + 24 * 3600e3 - 1000 && deadline <= Date.now() + 24 * 3600e3, "hạn giữ chỗ = lúc duyệt + 24 giờ");
+        assert.equal((await reader1.get(`/api/sach/${bookA._id}`)).data.soCoTheMuon, 0);
+
+        // Còn dưới 6 giờ: nhắc một lần.
+        await ChiTietMuon.updateOne({ _id: id }, { $set: { hanGiuCho: new Date(Date.now() + 2 * 3600e3) } });
+        assert.equal((await runPickupHolds()).nhacNho, 1);
+        assert.equal((await runPickupHolds()).nhacNho, 0);
+
+        // Quá hạn: phiếu tự hủy, sách được nhả, độc giả bị phạt, có thông báo.
+        await ChiTietMuon.updateOne({ _id: id }, { $set: { hanGiuCho: new Date(Date.now() - 60e3) } });
+        assert.equal((await runPickupHolds()).daHuy, 1);
+        const expired = (await reader2.get(`/api/muon-sach/${id}`)).data;
+        assert.equal(expired.trangThai, "quaHanNhan");
+        assert.equal(expired.tienPhatKhongNhan, 5000);
+        assert.equal(expired.tongTienPhat, 5000);
+        assert.equal(expired.trangThaiPhat, "chuaThanhToan");
+        assert.equal((await reader1.get(`/api/sach/${bookA._id}`)).data.soCoTheMuon, 1);
+        const inbox = (await reader2.get("/api/thong-bao")).data.items;
+        assert.ok(inbox.some(item => item.loai === "sapHetGiuCho"));
+        assert.ok(inbox.some(item => item.loai === "quaHanNhan" && item.noiDung.includes("5.000")));
+        assert.equal((await admin.get("/api/thong-ke")).data.muonTra.quaHanNhan, 1);
+        assert.equal((await admin.put(`/api/muon-sach/${id}/nhan`, { nhanVienId: staffId })).status, 409);
+        // Còn nợ phạt thì không hủy được phiếu; thanh toán xong mới được.
+        assert.equal((await reader2.del(`/api/muon-sach/${id}`)).status, 409);
+
+        // Phiếu quá hạn nhận không chặn độc giả gửi yêu cầu mới cho cùng sách.
+        // Phiếu đã duyệt chưa có hạn giữ chỗ (dữ liệu cũ) được cho thêm 24 giờ thay vì bị phạt ngay.
+        const again = await reader2.post("/api/muon-sach", { sachIds: [bookA._id], ngayMuon: dateOnly() });
+        assert.equal(again.status, 201);
+        assert.equal((await admin.put(`/api/muon-sach/${again.data._id}/duyet`)).status, 200);
+        await ChiTietMuon.updateOne({ _id: again.data._id }, { $set: { hanGiuCho: null } });
+        assert.equal((await runPickupHolds()).daHuy, 0);
+        const backfilled = await ChiTietMuon.findById(again.data._id).lean();
+        assert.ok(backfilled.hanGiuCho > new Date(Date.now() + 23 * 3600e3));
+
+        // Nhân viên giao sách khi đã quá hạn (tác vụ nền chưa kịp chạy): bị chặn và phiếu bị hủy ngay.
+        await ChiTietMuon.updateOne({ _id: again.data._id }, { $set: { hanGiuCho: new Date(Date.now() - 60e3) } });
+        assert.equal((await admin.put(`/api/muon-sach/${again.data._id}/nhan`, { nhanVienId: staffId })).status, 409);
+        assert.equal((await reader2.get(`/api/muon-sach/${again.data._id}`)).data.trangThai, "quaHanNhan");
+
+        for (const loanId of [id, again.data._id]) {
+            assert.equal((await admin.put(`/api/muon-sach/${loanId}/thanh-toan-phat`)).status, 200);
+            assert.equal((await reader2.del(`/api/muon-sach/${loanId}`)).status, 200);
+        }
     });
 
     await t.test("hồ sơ và đổi mật khẩu", async () => {
@@ -551,9 +617,12 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
     await t.test("liên hệ: độc giả gửi, thủ thư phản hồi, chỉ admin xóa", async () => {
         assert.equal((await reader2.post("/api/lien-he", { tieuDe: "Hỏi", noiDung: "ngắn" })).status, 400);
         const sent = await reader2.post("/api/lien-he", {
-            chuDe: "hoiDap", tieuDe: "Giờ mở cửa", noiDung: "Thư viện mở cửa đến mấy giờ vào thứ Bảy?"
+            chuDe: "hoiDap", tieuDe: "<b>Giờ mở cửa</b>", noiDung: "<script>alert(1)</script>Thư viện mở cửa đến mấy giờ vào thứ Bảy?"
         });
         assert.equal(sent.status, 201);
+        // Thẻ HTML/script bị loại bỏ trước khi lưu (AC-5).
+        assert.equal(sent.data.tieuDe, "Giờ mở cửa");
+        assert.equal(sent.data.noiDung, "alert(1)Thư viện mở cửa đến mấy giờ vào thứ Bảy?");
         assert.equal(sent.data.hoTen, "Trần Bình");
         assert.equal((await staff2.post("/api/lien-he", { tieuDe: "x", noiDung: "nhân viên không gửi liên hệ" })).status, 403);
 

@@ -8,6 +8,8 @@ const LOAI_THONG_BAO = [
     "giaHan",
     "sapDenHan",
     "quaHan",
+    "sapHetGiuCho",
+    "quaHanNhan",
     "traSach",
     "thanhToanPhat",
     "taiKhoan",

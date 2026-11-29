@@ -29,6 +29,17 @@ const chiTietMuonSchema = new mongoose.Schema(
             type: Date,
             default: null
         },
+        // Hạn trả độc giả mong muốn khi gửi yêu cầu (FR-C2). Hạn chính thức (ngayHenTra)
+        // được chốt lúc giao sách, mặc định giữ đúng số ngày mượn độc giả đã chọn.
+        hanTraDuKien: {
+            type: Date,
+            default: null
+        },
+        // Hạn chót đến nhận sách (giữ chỗ 24 giờ), ghi lúc duyệt; quá hạn thì phiếu tự hủy.
+        hanGiuCho: {
+            type: Date,
+            default: null
+        },
         ngayTra: {
             type: Date,
             default: null
@@ -44,6 +55,12 @@ const chiTietMuonSchema = new mongoose.Schema(
             min: 0
         },
         tienPhatHuHai: {
+            type: Number,
+            default: 0,
+            min: 0
+        },
+        // Phạt vì không đến nhận sách đã đặt trước trong thời gian giữ chỗ.
+        tienPhatKhongNhan: {
             type: Number,
             default: 0,
             min: 0
@@ -69,7 +86,8 @@ const chiTietMuonSchema = new mongoose.Schema(
         },
         trangThaiDuyet: {
             type: String,
-            enum: ["choDuyet", "daDuyet", "tuChoi"],
+            // quaHanNhan: đã duyệt nhưng độc giả không đến nhận trong thời gian giữ chỗ (tự hủy, có phạt).
+            enum: ["choDuyet", "daDuyet", "tuChoi", "quaHanNhan"],
             default: "choDuyet"
         },
         lyDoTuChoi: {

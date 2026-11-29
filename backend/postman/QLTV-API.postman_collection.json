@@ -1,0 +1,3024 @@
+{
+  "info": {
+    "name": "Thư Viện – API quản lý mượn sách",
+    "description": "Bộ request cho toàn bộ API của backend (Express + MongoDB).\n\nCách dùng:\n1. Chạy backend (`npm run dev`), kiểm tra biến `baseUrl` (mặc định http://localhost:3000/api).\n2. Điền `adminIdentifier` / `adminPassword` (tài khoản admin) trong tab Variables của collection.\n3. Chạy cả collection bằng Runner, hoặc chạy từng request theo thứ tự thư mục.\n   Postman tự lưu cookie phiên sau mỗi lần đăng nhập và gửi kèm các request sau.\n4. Request tạo mới tự lưu id vào biến (`sachMoiId`, `phieuId`...) để các request sau dùng lại.\n\nAn toàn dữ liệu: collection chỉ sửa / xóa những gì nó tự tạo (sách, nhà xuất bản, độc giả, nhân viên thử\nvà tài khoản độc giả thử `testReaderEmail`). Thư mục cuối dọn sạch dữ liệu thử; chạy lại nhiều lần được.\n\nQuyền: 🌐 công khai, 👤 đã đăng nhập, 📖 độc giả, 🧑‍💼 nhân viên và admin, 🔑 chỉ admin.\nRequest có ảnh dùng form-data: chọn file ảnh ở trường `anh` (không chọn thì server trả 400).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const d = new Date();",
+          "const pad = n => String(n).padStart(2, \"0\");",
+          "pm.collectionVariables.set(\"ngayHomNay\", `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`);",
+          "const due = new Date(d); due.setDate(due.getDate() + 14);",
+          "pm.collectionVariables.set(\"hanTra14Ngay\", `${due.getFullYear()}-${pad(due.getMonth() + 1)}-${pad(due.getDate())}`);"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api"
+    },
+    {
+      "key": "adminIdentifier",
+      "value": "admin@example.com"
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "testReaderEmail",
+      "value": "doc.gia.thu.postman@example.com"
+    },
+    {
+      "key": "testReaderPassword",
+      "value": "MatKhau@123"
+    },
+    {
+      "key": "sachId",
+      "value": ""
+    },
+    {
+      "key": "sachMoiId",
+      "value": ""
+    },
+    {
+      "key": "nhaXuatBanMoiId",
+      "value": ""
+    },
+    {
+      "key": "docGiaMoiId",
+      "value": ""
+    },
+    {
+      "key": "nhanVienMoiId",
+      "value": ""
+    },
+    {
+      "key": "phieuId",
+      "value": ""
+    },
+    {
+      "key": "phieuDocGiaId",
+      "value": ""
+    },
+    {
+      "key": "thongBaoId",
+      "value": ""
+    },
+    {
+      "key": "taiKhoanId",
+      "value": ""
+    },
+    {
+      "key": "lienHeId",
+      "value": ""
+    },
+    {
+      "key": "yeuCauId",
+      "value": ""
+    },
+    {
+      "key": "resetToken",
+      "value": ""
+    },
+    {
+      "key": "ngayHomNay",
+      "value": ""
+    },
+    {
+      "key": "hanTra14Ngay",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Đăng ký và đăng nhập",
+      "description": "Tạo tài khoản độc giả thử, rồi đăng nhập admin cho các thư mục quản trị.",
+      "item": [
+        {
+          "name": "Đăng ký độc giả thử",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 201 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([201,409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "description": "🌐 Cần email hoặc số điện thoại; mật khẩu 8–128 ký tự. Đăng ký xong được đăng nhập luôn (409 nếu email đã có).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hoLot\": \"Độc giả\",\n  \"ten\": \"Postman\",\n  \"email\": \"{{testReaderEmail}}\",\n  \"password\": \"{{testReaderPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Tài khoản đang đăng nhập",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 401\", () => pm.expect(pm.response.code).to.be.oneOf([200,401]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Quên mật khẩu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/quen-mat-khau",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "quen-mat-khau"
+              ]
+            },
+            "description": "🌐 Luôn trả cùng một thông báo; liên kết đặt lại gửi qua email (in ra log server nếu chưa cấu hình SMTP).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testReaderEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Kiểm tra token đặt lại mật khẩu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 400\", () => pm.expect(pm.response.code).to.be.oneOf([200,400]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/dat-lai-mat-khau/kiem-tra?token={{resetToken}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "dat-lai-mat-khau",
+                "kiem-tra"
+              ],
+              "query": [
+                {
+                  "key": "token",
+                  "value": "{{resetToken}}"
+                }
+              ]
+            },
+            "description": "🌐 Dán token từ liên kết trong email vào biến `resetToken`; token sai hoặc hết hạn trả 400."
+          }
+        },
+        {
+          "name": "Đặt lại mật khẩu bằng token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 400\", () => pm.expect(pm.response.code).to.be.oneOf([200,400]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/dat-lai-mat-khau",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "dat-lai-mat-khau"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"matKhauMoi\": \"{{testReaderPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Đăng nhập admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "🌐 `identifier` là email hoặc số điện thoại. Sai 5 lần trong 15 phút bị khóa tạm (429).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{adminIdentifier}}\",\n  \"password\": \"{{adminPassword}}\",\n  \"ghiNho\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Xem hồ sơ của tôi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/ho-so",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "ho-so"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Nhà xuất bản",
+      "description": "🌐 đọc, 🧑‍💼 thêm/sửa, 🔑 xóa (ở thư mục dọn dữ liệu).",
+      "item": [
+        {
+          "name": "Danh sách",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/nha-xuat-ban",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nha-xuat-ban"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Thêm",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 201\", () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "try {",
+                  "    const value = pm.response.json()._id;",
+                  "    if (value) pm.collectionVariables.set(\"nhaXuatBanMoiId\", value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/nha-xuat-ban",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nha-xuat-ban"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenNXB\": \"Nhà xuất bản Thử Postman\",\n  \"diaChi\": \"Cần Thơ\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Chi tiết",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/nha-xuat-ban/{{nhaXuatBanMoiId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nha-xuat-ban",
+                "{{nhaXuatBanMoiId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sửa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/nha-xuat-ban/{{nhaXuatBanMoiId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nha-xuat-ban",
+                "{{nhaXuatBanMoiId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenNXB\": \"Nhà xuất bản Thử Postman\",\n  \"diaChi\": \"Ninh Kiều, Cần Thơ\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Sách",
+      "description": "🌐 xem, 🧑‍💼 thêm/sửa/ảnh, 🔑 xóa (ở thư mục dọn dữ liệu).",
+      "item": [
+        {
+          "name": "Danh sách (toàn bộ)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sach",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sach"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sách còn cho mượn",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "try {",
+                  "    const value = pm.response.json()[0]._id;",
+                  "    if (value) pm.collectionVariables.set(\"sachId\", value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sach?conSach=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sach"
+              ],
+              "query": [
+                {
+                  "key": "conSach",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "🌐 Lưu sách đầu tiên còn quyển vào biến `sachId` để thư mục Mượn trả dùng."
+          }
+        },
+        {
+          "name": "Danh sách có lọc và phân trang",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sach?q=&theLoai=Văn học Việt Nam&conSach=true&page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sach"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "theLoai",
+                  "value": "Văn học Việt Nam"
+                },
+                {
+                  "key": "conSach",
+                  "value": "true"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "🌐 Có `page` thì trả `{ items, total, page, limit, totalPages }`."
+          }
+        },
+        {
+          "name": "Danh sách thể loại",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sach/the-loai",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sach",
+                "the-loai"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Thể loại đang có sách",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sach/the-loai?coSach=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sach",
+                "the-loai"
+              ],
+              "query": [
+                {
+                  "key": "coSach",
+                  "value": "true"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Chi tiết",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sach/{{sachId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sach",
+                "{{sachId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Thêm sách (kèm ảnh bìa)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 201 hoặc 400\", () => pm.expect(pm.response.code).to.be.oneOf([201,400]));",
+                  "try {",
+                  "    const value = pm.response.json()._id;",
+                  "    if (value) pm.collectionVariables.set(\"sachMoiId\", value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sach",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sach"
+              ]
+            },
+            "description": "🧑‍💼 multipart/form-data; ảnh bìa (trường `anh`) là bắt buộc — chưa chọn file thì trả 400.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "tenSach",
+                  "type": "text",
+                  "value": "Sách thử Postman"
+                },
+                {
+                  "key": "nhaXuatBanId",
+                  "type": "text",
+                  "value": "{{nhaXuatBanMoiId}}"
+                },
+                {
+                  "key": "donGia",
+                  "type": "text",
+                  "value": "85000"
+                },
+                {
+                  "key": "soQuyen",
+                  "type": "text",
+                  "value": "5"
+                },
+                {
+                  "key": "nguonGocTacGia",
+                  "type": "text",
+                  "value": "Tác giả thử"
+                },
+                {
+                  "key": "namXuatBan",
+                  "type": "text",
+                  "value": "2024"
+                },
+                {
+                  "key": "theLoai",
+                  "type": "text",
+                  "value": "Văn học Việt Nam"
+                },
+                {
+                  "key": "anh",
+                  "type": "file",
+                  "src": [],
+                  "description": "Chọn một ảnh JPEG/PNG/WebP/GIF tối đa 2 MB"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sửa thông tin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404\", () => pm.expect(pm.response.code).to.be.oneOf([200,404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sach/{{sachMoiId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sach",
+                "{{sachMoiId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"donGia\": 90000,\n  \"viTri\": \"Tầng 2, Kệ A\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Thay ảnh bìa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 400 hoặc 404\", () => pm.expect(pm.response.code).to.be.oneOf([200,400,404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sach/{{sachMoiId}}/anh-bia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sach",
+                "{{sachMoiId}}",
+                "anh-bia"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "anh",
+                  "type": "file",
+                  "src": [],
+                  "description": "Chọn một ảnh JPEG/PNG/WebP/GIF tối đa 2 MB"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Thêm ảnh phụ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 201 hoặc 400 hoặc 404\", () => pm.expect(pm.response.code).to.be.oneOf([200,201,400,404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sach/{{sachMoiId}}/anh-phu",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sach",
+                "{{sachMoiId}}",
+                "anh-phu"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "anh",
+                  "type": "file",
+                  "src": [],
+                  "description": "Chọn một ảnh JPEG/PNG/WebP/GIF tối đa 2 MB"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Xóa ảnh phụ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404\", () => pm.expect(pm.response.code).to.be.oneOf([200,404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sach/{{sachMoiId}}/anh-phu/ten-tep.jpg",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sach",
+                "{{sachMoiId}}",
+                "anh-phu",
+                "ten-tep.jpg"
+              ]
+            },
+            "description": "🔑 Thay `ten-tep.jpg` bằng tên tệp trong mảng `anhPhu` của sách."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Độc giả",
+      "description": "🧑‍💼 xem/thêm/sửa, 🔑 khóa tài khoản và xóa.",
+      "item": [
+        {
+          "name": "Danh sách",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/doc-gia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "doc-gia"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Thêm",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 201 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([201,409]));",
+                  "try {",
+                  "    const value = pm.response.json()._id;",
+                  "    if (value) pm.collectionVariables.set(\"docGiaMoiId\", value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/doc-gia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "doc-gia"
+              ]
+            },
+            "description": "🧑‍💼 `phai`: Nam / Nữ / Khác.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hoLot\": \"Trần Thị\",\n  \"ten\": \"Postman\",\n  \"ngaySinh\": \"2004-05-20\",\n  \"phai\": \"Nữ\",\n  \"diaChi\": \"Cần Thơ\",\n  \"email\": \"tran.postman@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Chi tiết",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/doc-gia/{{docGiaMoiId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "doc-gia",
+                "{{docGiaMoiId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sửa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/doc-gia/{{docGiaMoiId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "doc-gia",
+                "{{docGiaMoiId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hoLot\": \"Trần Thị\",\n  \"ten\": \"Postman\",\n  \"diaChi\": \"Ninh Kiều, Cần Thơ\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Khóa / mở khóa tài khoản",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([200,404,409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/doc-gia/{{docGiaMoiId}}/trang-thai-tai-khoan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "doc-gia",
+                "{{docGiaMoiId}}",
+                "trang-thai-tai-khoan"
+              ]
+            },
+            "description": "🔑 `{ active: false }` để khóa. Độc giả do nhân viên thêm chưa có tài khoản thì trả lỗi.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Nhân viên",
+      "description": "🔑 chỉ admin.",
+      "item": [
+        {
+          "name": "Danh sách",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/nhan-vien",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nhan-vien"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Thêm (kèm tài khoản)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 201 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([201,409]));",
+                  "try {",
+                  "    const value = pm.response.json()._id;",
+                  "    if (value) pm.collectionVariables.set(\"nhanVienMoiId\", value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/nhan-vien",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nhan-vien"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hoTenNV\": \"Nhân viên Postman\",\n  \"chucVu\": \"Thủ thư\",\n  \"soDienThoai\": \"0999000111\",\n  \"email\": \"nv.postman@example.com\",\n  \"diaChi\": \"Cần Thơ\",\n  \"password\": \"ThuThu@2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Chi tiết",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/nhan-vien/{{nhanVienMoiId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nhan-vien",
+                "{{nhanVienMoiId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sửa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/nhan-vien/{{nhanVienMoiId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nhan-vien",
+                "{{nhanVienMoiId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hoTenNV\": \"Nhân viên Postman\",\n  \"chucVu\": \"Thủ thư trưởng\",\n  \"soDienThoai\": \"0999000111\",\n  \"email\": \"nv.postman@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Khóa / mở khóa tài khoản",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/nhan-vien/{{nhanVienMoiId}}/trang-thai-tai-khoan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nhan-vien",
+                "{{nhanVienMoiId}}",
+                "trang-thai-tai-khoan"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Mượn trả (nhân viên)",
+      "description": "Quy trình đầy đủ: lập phiếu → duyệt → giao sách → nhận trả → thu phạt. Số quyển trong kho trở lại như cũ.",
+      "item": [
+        {
+          "name": "Danh sách phiếu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/muon-sach",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "muon-sach"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Lập phiếu hộ độc giả",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 201 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([201,409]));",
+                  "try {",
+                  "    const value = pm.response.json()._id;",
+                  "    if (value) pm.collectionVariables.set(\"phieuId\", value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/muon-sach",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "muon-sach"
+              ]
+            },
+            "description": "👤 Độc giả tự gửi thì bỏ `docGiaId`. `ngayMuon` là ngày hẹn nhận sách, `hanTraDuKien` (không bắt buộc) là hạn trả mong muốn, tối đa 14 ngày sau ngày hẹn nhận.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"docGiaId\": \"{{docGiaMoiId}}\",\n  \"sachIds\": [\n    \"{{sachId}}\"\n  ],\n  \"ngayMuon\": \"{{ngayHomNay}}\",\n  \"hanTraDuKien\": \"{{hanTra14Ngay}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Chi tiết phiếu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/muon-sach/{{phieuId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "muon-sach",
+                "{{phieuId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Duyệt",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([200,409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/muon-sach/{{phieuId}}/duyet",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "muon-sach",
+                "{{phieuId}}",
+                "duyet"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Từ chối",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([200,409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/muon-sach/{{phieuId}}/tu-choi",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "muon-sach",
+                "{{phieuId}}",
+                "tu-choi"
+              ]
+            },
+            "description": "🧑‍💼 Chỉ từ chối được yêu cầu đang chờ duyệt; phiếu vừa duyệt ở bước trên sẽ trả 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lyDoTuChoi\": \"Sách đang được bảo trì\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Giao sách",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([200,409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/muon-sach/{{phieuId}}/nhan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "muon-sach",
+                "{{phieuId}}",
+                "nhan"
+              ]
+            },
+            "description": "🧑‍💼 Hạn trả tối đa 14 ngày kể từ hôm nay; admin phải chỉ định `nhanVienId` chịu trách nhiệm.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ngayHenTra\": \"{{hanTra14Ngay}}\",\n  \"nhanVienId\": \"{{nhanVienMoiId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Nhận trả sách",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([200,409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/muon-sach/{{phieuId}}/tra",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "muon-sach",
+                "{{phieuId}}",
+                "tra"
+              ]
+            },
+            "description": "🧑‍💼 `tinhTrangSach`: tot / huHaiNhe (phạt 15.000 đ) / rach (phạt bằng đơn giá).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ngayTra\": \"{{ngayHomNay}}\",\n  \"tinhTrangSach\": \"tot\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ghi nhận đã thu phạt",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([200,409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/muon-sach/{{phieuId}}/thanh-toan-phat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "muon-sach",
+                "{{phieuId}}",
+                "thanh-toan-phat"
+              ]
+            },
+            "description": "🧑‍💼 Phiếu không có tiền phạt trả 409."
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Thông báo và thống kê",
+      "description": "👤 thông báo của tài khoản đang đăng nhập; 🧑‍💼 gửi thông báo chung, xem thống kê.",
+      "item": [
+        {
+          "name": "Thông báo của tôi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "try {",
+                  "    const value = pm.response.json().items[0]._id;",
+                  "    if (value) pm.collectionVariables.set(\"thongBaoId\", value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/thong-bao?limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "thong-bao"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Chỉ thông báo chưa đọc",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/thong-bao?chuaDoc=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "thong-bao"
+              ],
+              "query": [
+                {
+                  "key": "chuaDoc",
+                  "value": "true"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Đánh dấu đã đọc",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404\", () => pm.expect(pm.response.code).to.be.oneOf([200,404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/thong-bao/{{thongBaoId}}/da-doc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "thong-bao",
+                "{{thongBaoId}}",
+                "da-doc"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Đánh dấu tất cả đã đọc",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/thong-bao/da-doc-tat-ca",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "thong-bao",
+                "da-doc-tat-ca"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Gửi thông báo cho nhân viên",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 201\", () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/thong-bao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "thong-bao"
+              ]
+            },
+            "description": "🧑‍💼 `nhom`: docgia / nhanvien / tatca.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nhom\": \"nhanvien\",\n  \"tieuDe\": \"Thông báo thử\",\n  \"noiDung\": \"Thông báo gửi từ Postman để kiểm thử.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Thống kê tổng quan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/thong-ke",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "thong-ke"
+              ]
+            },
+            "description": "🧑‍💼 Tổng quan, mượn trả, tiền phạt, 6 tháng gần nhất, theo thể loại, top sách, hoạt động gần đây."
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Quản lý tài khoản",
+      "description": "🔑 chỉ admin; thao tác trên tài khoản độc giả thử.",
+      "item": [
+        {
+          "name": "Danh sách tài khoản",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "try {",
+                  "    const value = pm.response.json()[0]._id;",
+                  "    if (value) pm.collectionVariables.set(\"taiKhoanId\", value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tai-khoan?vaiTro=docgia&q={{testReaderEmail}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tai-khoan"
+              ],
+              "query": [
+                {
+                  "key": "vaiTro",
+                  "value": "docgia"
+                },
+                {
+                  "key": "q",
+                  "value": "{{testReaderEmail}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Khóa / mở khóa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404\", () => pm.expect(pm.response.code).to.be.oneOf([200,404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tai-khoan/{{taiKhoanId}}/trang-thai",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tai-khoan",
+                "{{taiKhoanId}}",
+                "trang-thai"
+              ]
+            },
+            "description": "🔑 `{ active: false }` để khóa.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Đặt mật khẩu mới",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404\", () => pm.expect(pm.response.code).to.be.oneOf([200,404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tai-khoan/{{taiKhoanId}}/mat-khau",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tai-khoan",
+                "{{taiKhoanId}}",
+                "mat-khau"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"matKhauMoi\": \"{{testReaderPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Chức năng độc giả",
+      "description": "📖 đăng nhập bằng tài khoản độc giả thử.",
+      "item": [
+        {
+          "name": "Đăng nhập độc giả thử",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{testReaderEmail}}\",\n  \"password\": \"{{testReaderPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sửa hồ sơ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/ho-so",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "ho-so"
+              ]
+            },
+            "description": "👤 Gửi đủ hồ sơ; tài khoản phải giữ lại email hoặc số điện thoại để đăng nhập.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hoLot\": \"Độc giả\",\n  \"ten\": \"Postman\",\n  \"phai\": \"Nam\",\n  \"diaChi\": \"Cần Thơ\",\n  \"email\": \"{{testReaderEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Đổi mật khẩu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 400\", () => pm.expect(pm.response.code).to.be.oneOf([200,400]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/doi-mat-khau",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "doi-mat-khau"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"matKhauCu\": \"{{testReaderPassword}}\",\n  \"matKhauMoi\": \"{{testReaderPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Đặt ảnh đại diện",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 400\", () => pm.expect(pm.response.code).to.be.oneOf([200,400]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/anh-dai-dien",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "anh-dai-dien"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "anh",
+                  "type": "file",
+                  "src": [],
+                  "description": "Chọn một ảnh JPEG/PNG/WebP/GIF tối đa 2 MB"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Gỡ ảnh đại diện",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/anh-dai-dien",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "anh-dai-dien"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Gửi yêu cầu mượn",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 201 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([201,409]));",
+                  "try {",
+                  "    const value = pm.response.json()._id;",
+                  "    if (value) pm.collectionVariables.set(\"phieuDocGiaId\", value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/muon-sach",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "muon-sach"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sachIds\": [\n    \"{{sachId}}\"\n  ],\n  \"ngayMuon\": \"{{ngayHomNay}}\",\n  \"hanTraDuKien\": \"{{hanTra14Ngay}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Phiếu của tôi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/muon-sach",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "muon-sach"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Gia hạn",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([200,409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/muon-sach/{{phieuDocGiaId}}/gia-han",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "muon-sach",
+                "{{phieuDocGiaId}}",
+                "gia-han"
+              ]
+            },
+            "description": "📖 Chỉ gia hạn được sách đang mượn, chưa quá hạn, một lần (+14 ngày); yêu cầu chưa nhận sách trả 409."
+          }
+        },
+        {
+          "name": "Hủy yêu cầu mượn",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([200,404,409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/muon-sach/{{phieuDocGiaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "muon-sach",
+                "{{phieuDocGiaId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Gửi liên hệ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 201 hoặc 429\", () => pm.expect(pm.response.code).to.be.oneOf([201,429]));",
+                  "try {",
+                  "    const value = pm.response.json()._id;",
+                  "    if (value) pm.collectionVariables.set(\"lienHeId\", value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/lien-he",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lien-he"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chuDe\": \"hoiDap\",\n  \"tieuDe\": \"Giờ mở cửa\",\n  \"noiDung\": \"Thư viện có mở cửa chủ nhật không?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Liên hệ của tôi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/lien-he/cua-toi",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lien-he",
+                "cua-toi"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Gửi yêu cầu xóa tài khoản",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 201 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([201,409]));",
+                  "try {",
+                  "    const value = pm.response.json()._id;",
+                  "    if (value) pm.collectionVariables.set(\"yeuCauId\", value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/yeu-cau-xoa-tai-khoan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "yeu-cau-xoa-tai-khoan"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"matKhau\": \"{{testReaderPassword}}\",\n  \"lyDo\": \"Tài khoản kiểm thử\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Yêu cầu của tôi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/yeu-cau-xoa-tai-khoan/cua-toi",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "yeu-cau-xoa-tai-khoan",
+                "cua-toi"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Rút lại yêu cầu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404\", () => pm.expect(pm.response.code).to.be.oneOf([200,404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/yeu-cau-xoa-tai-khoan/cua-toi",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "yeu-cau-xoa-tai-khoan",
+                "cua-toi"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Gửi lại yêu cầu xóa tài khoản",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 201 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([201,409]));",
+                  "try {",
+                  "    const value = pm.response.json()._id;",
+                  "    if (value) pm.collectionVariables.set(\"yeuCauId\", value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/yeu-cau-xoa-tai-khoan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "yeu-cau-xoa-tai-khoan"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"matKhau\": \"{{testReaderPassword}}\",\n  \"lyDo\": \"Tài khoản kiểm thử\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Xử lý liên hệ và yêu cầu xóa",
+      "description": "🧑‍💼 phản hồi liên hệ; 🔑 duyệt yêu cầu xóa (xóa luôn tài khoản độc giả thử).",
+      "item": [
+        {
+          "name": "Đăng nhập lại admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{adminIdentifier}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Danh sách liên hệ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/lien-he?trangThai=moi",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lien-he"
+              ],
+              "query": [
+                {
+                  "key": "trangThai",
+                  "value": "moi"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Phản hồi liên hệ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404\", () => pm.expect(pm.response.code).to.be.oneOf([200,404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/lien-he/{{lienHeId}}/phan-hoi",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lien-he",
+                "{{lienHeId}}",
+                "phan-hoi"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phanHoi\": \"Thư viện mở cửa 8:00–17:00 cả chủ nhật.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Danh sách yêu cầu xóa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/yeu-cau-xoa-tai-khoan?trangThai=choDuyet",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "yeu-cau-xoa-tai-khoan"
+              ],
+              "query": [
+                {
+                  "key": "trangThai",
+                  "value": "choDuyet"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Duyệt yêu cầu xóa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([200,404,409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/yeu-cau-xoa-tai-khoan/{{yeuCauId}}/duyet",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "yeu-cau-xoa-tai-khoan",
+                "{{yeuCauId}}",
+                "duyet"
+              ]
+            },
+            "description": "🔑 Xóa tài khoản người gửi. Nhân viên còn phụ trách phiếu cần `replacementNhanVienId`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Từ chối yêu cầu xóa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([200,404,409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/yeu-cau-xoa-tai-khoan/{{yeuCauId}}/tu-choi",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "yeu-cau-xoa-tai-khoan",
+                "{{yeuCauId}}",
+                "tu-choi"
+              ]
+            },
+            "description": "🔑 Bắt buộc có lý do. Yêu cầu đã duyệt ở bước trên sẽ trả lỗi.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lyDo\": \"Còn sách chưa trả\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Dọn dữ liệu thử",
+      "description": "🔑 xóa những gì collection đã tạo, rồi đăng xuất.",
+      "item": [
+        {
+          "name": "Xóa phiếu mượn",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([200,404,409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/muon-sach/{{phieuId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "muon-sach",
+                "{{phieuId}}"
+              ]
+            },
+            "description": "🔑 Chỉ xóa phiếu chưa giao sách hoặc đã trả xong (không còn nợ phạt)."
+          }
+        },
+        {
+          "name": "Xóa sách thử",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([200,404,409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sach/{{sachMoiId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sach",
+                "{{sachMoiId}}"
+              ]
+            },
+            "description": "🔑 Không xóa được sách đã có trong lịch sử mượn (409)."
+          }
+        },
+        {
+          "name": "Xóa nhà xuất bản thử",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([200,404,409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/nha-xuat-ban/{{nhaXuatBanMoiId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nha-xuat-ban",
+                "{{nhaXuatBanMoiId}}"
+              ]
+            },
+            "description": "🔑 Không xóa được khi còn sách thuộc nhà xuất bản này (409)."
+          }
+        },
+        {
+          "name": "Xóa độc giả thử",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([200,404,409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/doc-gia/{{docGiaMoiId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "doc-gia",
+                "{{docGiaMoiId}}"
+              ]
+            },
+            "description": "🔑 Không xóa được độc giả đã có lịch sử mượn (409)."
+          }
+        },
+        {
+          "name": "Xóa nhân viên thử",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([200,404,409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/nhan-vien/{{nhanVienMoiId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nhan-vien",
+                "{{nhanVienMoiId}}"
+              ]
+            },
+            "description": "🔑 Nhân viên còn phụ trách phiếu chưa xong cần `replacementNhanVienId` (409 nếu thiếu).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"replacementNhanVienId\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Xóa liên hệ thử",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404\", () => pm.expect(pm.response.code).to.be.oneOf([200,404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/lien-he/{{lienHeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lien-he",
+                "{{lienHeId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Xóa tài khoản độc giả thử",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404\", () => pm.expect(pm.response.code).to.be.oneOf([200,404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tai-khoan/{{taiKhoanId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tai-khoan",
+                "{{taiKhoanId}}"
+              ]
+            },
+            "description": "🔑 Đã bị xóa khi duyệt yêu cầu xóa thì trả 404."
+          }
+        },
+        {
+          "name": "Đăng xuất",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

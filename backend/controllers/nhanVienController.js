@@ -217,7 +217,7 @@ async function remove(req, res) {
         const filterPhieuChuaTra = {
             nhanVienId: nhanVien._id,
             ngayTra: null,
-            trangThaiDuyet: { $ne: "tuChoi" }
+            trangThaiDuyet: { $nin: ["tuChoi", "quaHanNhan"] }
         };
 
         const soPhieuChuaTra =
