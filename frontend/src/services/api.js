@@ -11,6 +11,11 @@ const api = axios.create({
 export function errorMessage(error, fallback = "Có lỗi xảy ra, vui lòng thử lại") {
   if (error?.response?.data?.message) return error.response.data.message;
   if (error?.request && !error?.response) return "Không kết nối được máy chủ. Hãy kiểm tra backend đang chạy.";
+  // Có phản hồi nhưng không phải từ backend (vd. GitHub Pages trả 404/405 vì không có API):
+  // giao diện đang chạy mà không trỏ tới backend nào.
+  if ([404, 405, 502, 503, 504].includes(error?.response?.status) && typeof error.response.data !== "object") {
+    return "Không tìm thấy máy chủ API. Bản giao diện này chưa được kết nối với backend.";
+  }
   return fallback;
 }
 
