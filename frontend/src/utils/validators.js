@@ -1,6 +1,6 @@
 // Quy tắc kiểm tra phía giao diện, khớp với backend để báo lỗi ngay khi nhập.
-export const PASSWORD_MIN = 8;
-export const PASSWORD_MAX = 128;
+const PASSWORD_MIN = 8;
+const PASSWORD_MAX = 128;
 
 // Kiểm tra email có dạng ten@mien.duoi.
 export function isEmail(value) {

@@ -7,7 +7,7 @@ import { auth } from "../stores/auth";
 import { muonSachService, sachService, thongBaoService } from "../services/resources";
 import { errorMessage } from "../services/api";
 import { formatDate, formatMoney, startOfDay } from "../utils/format";
-import { loanStatus } from "../utils/loanStatus";
+import { availableCopies, loanStatus } from "../utils/loanStatus";
 import { LIBRARY_INFO } from "../config/library";
 
 const loans = ref([]);
@@ -69,8 +69,6 @@ const categories = computed(() => {
   for (const b of books.value) if (b.theLoai) counts[b.theLoai] = (counts[b.theLoai] || 0) + 1;
   return Object.entries(counts).sort((a, b) => b[1] - a[1]);
 });
-// Số quyển còn có thể mượn của một sách.
-const available = b => b.soCoTheMuon ?? b.soQuyen ?? 0;
 </script>
 
 <template>
@@ -104,9 +102,9 @@ const available = b => b.soCoTheMuon ?? b.soQuyen ?? 0;
       <div class="row g-3">
         <div class="col-lg-8">
           <div class="card mb-3">
-            <div class="card-header bg-white d-flex align-items-center">
-              <h2 class="h6 mb-0 me-auto"><i class="bi bi-alarm me-1" aria-hidden="true"></i>Sắp đến hạn trả</h2>
-              <router-link to="/phieu-cua-toi" class="small">Xem tất cả</router-link>
+            <div class="card-body d-flex flex-wrap align-items-center gap-2 pb-2">
+              <h2 class="section-title me-auto"><i class="bi bi-alarm me-2" aria-hidden="true"></i>Sắp đến hạn trả</h2>
+              <router-link to="/phieu-cua-toi" class="fw-semibold text-decoration-none">Xem tất cả <i class="bi bi-arrow-right" aria-hidden="true"></i></router-link>
             </div>
             <ul v-if="dueSoon.length" class="list-group list-group-flush">
               <li v-for="l in dueSoon" :key="l._id" class="list-group-item d-flex flex-wrap align-items-center gap-2">
@@ -123,9 +121,9 @@ const available = b => b.soCoTheMuon ?? b.soQuyen ?? 0;
           </div>
 
           <div class="card">
-            <div class="card-header bg-white d-flex align-items-center">
-              <h2 class="h6 mb-0 me-auto"><i class="bi bi-stars me-1" aria-hidden="true"></i>Sách mới</h2>
-              <router-link to="/tra-cuu" class="small">Xem kho sách</router-link>
+            <div class="card-body d-flex flex-wrap align-items-center gap-2 pb-2">
+              <h2 class="section-title me-auto"><i class="bi bi-stars me-2" aria-hidden="true"></i>Sách mới</h2>
+              <router-link to="/tra-cuu" class="fw-semibold text-decoration-none">Xem kho sách <i class="bi bi-arrow-right" aria-hidden="true"></i></router-link>
             </div>
             <div class="card-body">
               <div class="row g-3">
@@ -136,8 +134,8 @@ const available = b => b.soCoTheMuon ?? b.soQuyen ?? 0;
                     </div>
                     <div class="small fw-semibold">{{ b.tenSach }}</div>
                     <div class="small text-muted">{{ b.nguonGocTacGia || "—" }}</div>
-                    <div class="small" :class="available(b) > 0 ? 'text-success' : 'text-danger'">
-                      {{ available(b) > 0 ? `Còn ${available(b)} cuốn` : "Đã hết" }}
+                    <div class="small" :class="availableCopies(b) > 0 ? 'text-success' : 'text-danger'">
+                      {{ availableCopies(b) > 0 ? `Còn ${availableCopies(b)} cuốn` : "Đã hết" }}
                     </div>
                   </router-link>
                 </div>
@@ -155,9 +153,9 @@ const available = b => b.soCoTheMuon ?? b.soQuyen ?? 0;
 
         <div class="col-lg-4">
           <div class="card mb-3">
-            <div class="card-header bg-white d-flex align-items-center">
-              <h2 class="h6 mb-0 me-auto"><i class="bi bi-bell me-1" aria-hidden="true"></i>Thông báo gần đây</h2>
-              <router-link to="/thong-bao" class="small">Tất cả</router-link>
+            <div class="card-body d-flex flex-wrap align-items-center gap-2 pb-2">
+              <h2 class="section-title me-auto"><i class="bi bi-bell me-2" aria-hidden="true"></i>Thông báo</h2>
+              <router-link to="/thong-bao" class="fw-semibold text-decoration-none">Xem tất cả <i class="bi bi-arrow-right" aria-hidden="true"></i></router-link>
             </div>
             <ul v-if="notices.length" class="list-group list-group-flush">
               <li v-for="n in notices" :key="n._id" class="list-group-item small" :class="{ 'notification-unread': !n.daDoc }">
@@ -168,7 +166,9 @@ const available = b => b.soCoTheMuon ?? b.soQuyen ?? 0;
             <div v-else class="card-body small text-muted">Chưa có thông báo.</div>
           </div>
           <div class="card">
-            <div class="card-header bg-white"><h2 class="h6 mb-0"><i class="bi bi-clock me-1" aria-hidden="true"></i>Giờ mở cửa</h2></div>
+            <div class="card-body d-flex flex-wrap align-items-center gap-2 pb-2">
+              <h2 class="section-title me-auto"><i class="bi bi-clock me-2" aria-hidden="true"></i>Giờ mở cửa</h2>
+            </div>
             <ul class="list-group list-group-flush small">
               <li v-for="h in LIBRARY_INFO.hours" :key="h.days" class="list-group-item d-flex justify-content-between">
                 <span>{{ h.days }}</span><span class="fw-semibold">{{ h.time }}</span>
@@ -176,7 +176,7 @@ const available = b => b.soCoTheMuon ?? b.soQuyen ?? 0;
             </ul>
             <div class="card-body small">
               <div class="mb-1"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>{{ LIBRARY_INFO.address }}</div>
-              <router-link to="/lien-he">Liên hệ với chúng tôi <i class="bi bi-arrow-right" aria-hidden="true"></i></router-link>
+              <router-link to="/lien-he" class="fw-semibold text-decoration-none">Liên hệ với chúng tôi <i class="bi bi-arrow-right" aria-hidden="true"></i></router-link>
             </div>
           </div>
         </div>

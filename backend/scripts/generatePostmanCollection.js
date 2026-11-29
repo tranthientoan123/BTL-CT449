@@ -66,7 +66,7 @@ const collection = {
             "An toàn dữ liệu: collection chỉ sửa / xóa những gì nó tự tạo (sách, nhà xuất bản, độc giả, nhân viên thử",
             "và tài khoản độc giả thử `testReaderEmail`). Thư mục cuối dọn sạch dữ liệu thử; chạy lại nhiều lần được.",
             "",
-            "Quyền: 🌐 công khai, 👤 đã đăng nhập, 📖 độc giả, 🧑‍💼 nhân viên và admin, 🔑 chỉ admin.",
+            "Mô tả mỗi request ghi quyền gọi trong ngoặc vuông: [Công khai], [Đã đăng nhập], [Độc giả], [Nhân viên, admin], [Admin].",
             "Request có ảnh dùng form-data: chọn file ảnh ở trường `anh` (không chọn thì server trả 400)."
         ].join("\n"),
         schema: "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
@@ -100,41 +100,41 @@ const collection = {
             req("Đăng ký độc giả thử", "POST", "/auth/register", {
                 body: { hoLot: "Độc giả", ten: "Postman", email: "{{testReaderEmail}}", password: "{{testReaderPassword}}" },
                 expect: [201, 409],
-                description: "🌐 Cần email hoặc số điện thoại; mật khẩu 8–128 ký tự. Đăng ký xong được đăng nhập luôn (409 nếu email đã có)."
+                description: "[Công khai] Cần email hoặc số điện thoại; mật khẩu 8–128 ký tự. Đăng ký xong được đăng nhập luôn (409 nếu email đã có)."
             }),
             req("Tài khoản đang đăng nhập", "GET", "/auth/me", { expect: [200, 401] }),
             req("Quên mật khẩu", "POST", "/auth/quen-mat-khau", {
                 body: { email: "{{testReaderEmail}}" },
-                description: "🌐 Luôn trả cùng một thông báo; liên kết đặt lại gửi qua email (in ra log server nếu chưa cấu hình SMTP)."
+                description: "[Công khai] Luôn trả cùng một thông báo; liên kết đặt lại gửi qua email (in ra log server nếu chưa cấu hình SMTP)."
             }),
             req("Kiểm tra token đặt lại mật khẩu", "GET", "/auth/dat-lai-mat-khau/kiem-tra", {
                 query: { token: "{{resetToken}}" }, expect: [200, 400],
-                description: "🌐 Dán token từ liên kết trong email vào biến `resetToken`; token sai hoặc hết hạn trả 400."
+                description: "[Công khai] Dán token từ liên kết trong email vào biến `resetToken`; token sai hoặc hết hạn trả 400."
             }),
             req("Đặt lại mật khẩu bằng token", "POST", "/auth/dat-lai-mat-khau", {
                 body: { token: "{{resetToken}}", matKhauMoi: "{{testReaderPassword}}" }, expect: [200, 400]
             }),
             req("Đăng nhập admin", "POST", "/auth/login", {
                 body: { identifier: "{{adminIdentifier}}", password: "{{adminPassword}}", ghiNho: false },
-                description: "🌐 `identifier` là email hoặc số điện thoại. Sai 5 lần trong 15 phút bị khóa tạm (429)."
+                description: "[Công khai] `identifier` là email hoặc số điện thoại. Sai 5 lần trong 15 phút bị khóa tạm (429)."
             }),
             req("Xem hồ sơ của tôi", "GET", "/auth/ho-so")
         ]),
-        folder("2. Nhà xuất bản", "🌐 đọc, 🧑‍💼 thêm/sửa, 🔑 xóa (ở thư mục dọn dữ liệu).", [
+        folder("2. Nhà xuất bản", "Xem: công khai. Thêm, sửa: nhân viên và admin. Xóa: admin (ở thư mục dọn dữ liệu).", [
             req("Danh sách", "GET", "/nha-xuat-ban"),
             req("Thêm", "POST", "/nha-xuat-ban", { body: { tenNXB: "Nhà xuất bản Thử Postman", diaChi: "Cần Thơ" }, expect: [201], save: { nhaXuatBanMoiId: "._id" } }),
             req("Chi tiết", "GET", "/nha-xuat-ban/{{nhaXuatBanMoiId}}"),
             req("Sửa", "PUT", "/nha-xuat-ban/{{nhaXuatBanMoiId}}", { body: { tenNXB: "Nhà xuất bản Thử Postman", diaChi: "Ninh Kiều, Cần Thơ" } })
         ]),
-        folder("3. Sách", "🌐 xem, 🧑‍💼 thêm/sửa/ảnh, 🔑 xóa (ở thư mục dọn dữ liệu).", [
+        folder("3. Sách", "Xem: công khai. Thêm, sửa, ảnh: nhân viên và admin. Xóa: admin (ở thư mục dọn dữ liệu).", [
             req("Danh sách (toàn bộ)", "GET", "/sach"),
             req("Sách còn cho mượn", "GET", "/sach", {
                 query: { conSach: "true" }, save: { sachId: "[0]._id" },
-                description: "🌐 Lưu sách đầu tiên còn quyển vào biến `sachId` để thư mục Mượn trả dùng."
+                description: "[Công khai] Lưu sách đầu tiên còn quyển vào biến `sachId` để thư mục Mượn trả dùng."
             }),
             req("Danh sách có lọc và phân trang", "GET", "/sach", {
                 query: { q: "", theLoai: "Văn học Việt Nam", conSach: "true", page: 1, limit: 20 },
-                description: "🌐 Có `page` thì trả `{ items, total, page, limit, totalPages }`."
+                description: "[Công khai] Có `page` thì trả `{ items, total, page, limit, totalPages }`."
             }),
             req("Danh sách thể loại", "GET", "/sach/the-loai"),
             req("Thể loại đang có sách", "GET", "/sach/the-loai", { query: { coSach: "true" } }),
@@ -146,85 +146,80 @@ const collection = {
                 ],
                 expect: [201, 400],
                 save: { sachMoiId: "._id" },
-                description: "🧑‍💼 multipart/form-data; ảnh bìa (trường `anh`) là bắt buộc — chưa chọn file thì trả 400."
+                description: "[Nhân viên, admin] multipart/form-data; ảnh bìa (trường `anh`) là bắt buộc — chưa chọn file thì trả 400."
             }),
             req("Sửa thông tin", "PUT", "/sach/{{sachMoiId}}", { body: { donGia: 90000, viTri: "Tầng 2, Kệ A" }, expect: [200, 404] }),
             req("Thay ảnh bìa", "PUT", "/sach/{{sachMoiId}}/anh-bia", { form: [["anh", null]], expect: [200, 400, 404] }),
             req("Thêm ảnh phụ", "POST", "/sach/{{sachMoiId}}/anh-phu", { form: [["anh", null]], expect: [200, 201, 400, 404] }),
-            req("Xóa ảnh phụ", "DELETE", "/sach/{{sachMoiId}}/anh-phu/ten-tep.jpg", { expect: [200, 404], description: "🔑 Thay `ten-tep.jpg` bằng tên tệp trong mảng `anhPhu` của sách." })
+            req("Xóa ảnh phụ", "DELETE", "/sach/{{sachMoiId}}/anh-phu/ten-tep.jpg", { expect: [200, 404], description: "[Admin] Thay `ten-tep.jpg` bằng tên tệp trong mảng `anhPhu` của sách." })
         ]),
-        folder("4. Độc giả", "🧑‍💼 xem/thêm/sửa, 🔑 khóa tài khoản và xóa.", [
+        folder("4. Độc giả", "Xem, thêm, sửa: nhân viên và admin. Xóa: admin. Khóa tài khoản ở thư mục Quản lý tài khoản.", [
             req("Danh sách", "GET", "/doc-gia"),
             req("Thêm", "POST", "/doc-gia", {
                 body: { hoLot: "Trần Thị", ten: "Postman", ngaySinh: "2004-05-20", phai: "Nữ", diaChi: "Cần Thơ", email: "tran.postman@example.com" },
                 expect: [201, 409], save: { docGiaMoiId: "._id" },
-                description: "🧑‍💼 `phai`: Nam / Nữ / Khác."
+                description: "[Nhân viên, admin] `phai`: Nam / Nữ / Khác."
             }),
             req("Chi tiết", "GET", "/doc-gia/{{docGiaMoiId}}"),
-            req("Sửa", "PUT", "/doc-gia/{{docGiaMoiId}}", { body: { hoLot: "Trần Thị", ten: "Postman", diaChi: "Ninh Kiều, Cần Thơ" } }),
-            req("Khóa / mở khóa tài khoản", "PUT", "/doc-gia/{{docGiaMoiId}}/trang-thai-tai-khoan", {
-                body: { active: true }, expect: [200, 404, 409],
-                description: "🔑 `{ active: false }` để khóa. Độc giả do nhân viên thêm chưa có tài khoản thì trả lỗi."
-            })
+            req("Sửa", "PUT", "/doc-gia/{{docGiaMoiId}}", { body: { hoLot: "Trần Thị", ten: "Postman", diaChi: "Ninh Kiều, Cần Thơ" } })
         ]),
-        folder("5. Nhân viên", "🔑 chỉ admin.", [
+        folder("5. Nhân viên", "Chỉ admin.", [
             req("Danh sách", "GET", "/nhan-vien"),
             req("Thêm (kèm tài khoản)", "POST", "/nhan-vien", {
                 body: { hoTenNV: "Nhân viên Postman", chucVu: "Thủ thư", soDienThoai: "0999000111", email: "nv.postman@example.com", diaChi: "Cần Thơ", password: "ThuThu@2026" },
                 expect: [201, 409], save: { nhanVienMoiId: "._id" }
             }),
             req("Chi tiết", "GET", "/nhan-vien/{{nhanVienMoiId}}"),
-            req("Sửa", "PUT", "/nhan-vien/{{nhanVienMoiId}}", { body: { hoTenNV: "Nhân viên Postman", chucVu: "Thủ thư trưởng", soDienThoai: "0999000111", email: "nv.postman@example.com" } }),
-            req("Khóa / mở khóa tài khoản", "PUT", "/nhan-vien/{{nhanVienMoiId}}/trang-thai-tai-khoan", { body: { active: true } })
+            req("Sửa", "PUT", "/nhan-vien/{{nhanVienMoiId}}", { body: { hoTenNV: "Nhân viên Postman", chucVu: "Thủ thư trưởng", soDienThoai: "0999000111", email: "nv.postman@example.com" } })
         ]),
         folder("6. Mượn trả (nhân viên)", "Quy trình đầy đủ: lập phiếu → duyệt → giao sách → nhận trả → thu phạt. Số quyển trong kho trở lại như cũ.", [
             req("Danh sách phiếu", "GET", "/muon-sach"),
             req("Lập phiếu hộ độc giả", "POST", "/muon-sach", {
                 body: { docGiaId: "{{docGiaMoiId}}", sachIds: ["{{sachId}}"], ngayMuon: today, hanTraDuKien: "{{hanTra14Ngay}}" },
                 expect: [201, 409], save: { phieuId: "._id" },
-                description: "👤 Độc giả tự gửi thì bỏ `docGiaId`. `ngayMuon` là ngày hẹn nhận sách, `hanTraDuKien` (không bắt buộc) là hạn trả mong muốn, tối đa 14 ngày sau ngày hẹn nhận."
+                description: "[Đã đăng nhập] Độc giả tự gửi thì bỏ `docGiaId`. `ngayMuon` là ngày hẹn nhận sách, `hanTraDuKien` (không bắt buộc) là hạn trả mong muốn, tối đa 14 ngày sau ngày hẹn nhận."
             }),
             req("Chi tiết phiếu", "GET", "/muon-sach/{{phieuId}}"),
             req("Duyệt", "PUT", "/muon-sach/{{phieuId}}/duyet", { expect: [200, 409] }),
             req("Từ chối", "PUT", "/muon-sach/{{phieuId}}/tu-choi", {
                 body: { lyDoTuChoi: "Sách đang được bảo trì" }, expect: [200, 409],
-                description: "🧑‍💼 Chỉ từ chối được yêu cầu đang chờ duyệt; phiếu vừa duyệt ở bước trên sẽ trả 409."
+                description: "[Nhân viên, admin] Chỉ từ chối được yêu cầu đang chờ duyệt; phiếu vừa duyệt ở bước trên sẽ trả 409."
             }),
             req("Giao sách", "PUT", "/muon-sach/{{phieuId}}/nhan", {
                 body: { ngayHenTra: "{{hanTra14Ngay}}", nhanVienId: "{{nhanVienMoiId}}" }, expect: [200, 409],
-                description: "🧑‍💼 Hạn trả tối đa 14 ngày kể từ hôm nay; admin phải chỉ định `nhanVienId` chịu trách nhiệm."
+                description: "[Nhân viên, admin] Hạn trả tối đa 14 ngày kể từ hôm nay; admin phải chỉ định `nhanVienId` chịu trách nhiệm."
             }),
             req("Nhận trả sách", "PUT", "/muon-sach/{{phieuId}}/tra", {
                 body: { ngayTra: today, tinhTrangSach: "tot" }, expect: [200, 409],
-                description: "🧑‍💼 `tinhTrangSach`: tot / huHaiNhe (phạt 15.000 đ) / rach (phạt bằng đơn giá)."
+                description: "[Nhân viên, admin] `tinhTrangSach`: tot / huHaiNhe (phạt 15.000 đ) / rach (phạt bằng đơn giá)."
             }),
             req("Ghi nhận đã thu phạt", "PUT", "/muon-sach/{{phieuId}}/thanh-toan-phat", {
-                expect: [200, 409], description: "🧑‍💼 Phiếu không có tiền phạt trả 409."
+                expect: [200, 409], description: "[Nhân viên, admin] Phiếu không có tiền phạt trả 409."
             })
         ]),
-        folder("7. Thông báo và thống kê", "👤 thông báo của tài khoản đang đăng nhập; 🧑‍💼 gửi thông báo chung, xem thống kê.", [
+        folder("7. Thông báo và thống kê", "Thông báo của tài khoản đang đăng nhập (mọi vai trò). Gửi thông báo chung, xem thống kê: nhân viên và admin.", [
             req("Thông báo của tôi", "GET", "/thong-bao", { query: { limit: 20 }, save: { thongBaoId: ".items[0]._id" } }),
             req("Chỉ thông báo chưa đọc", "GET", "/thong-bao", { query: { chuaDoc: "true" } }),
             req("Đánh dấu đã đọc", "PUT", "/thong-bao/{{thongBaoId}}/da-doc", { expect: [200, 404] }),
             req("Đánh dấu tất cả đã đọc", "PUT", "/thong-bao/da-doc-tat-ca"),
             req("Gửi thông báo cho nhân viên", "POST", "/thong-bao", {
                 body: { nhom: "nhanvien", tieuDe: "Thông báo thử", noiDung: "Thông báo gửi từ Postman để kiểm thử." }, expect: [201],
-                description: "🧑‍💼 `nhom`: docgia / nhanvien / tatca."
+                description: "[Nhân viên, admin] `nhom`: docgia / nhanvien / tatca."
             }),
             req("Thống kê tổng quan", "GET", "/thong-ke", {
-                description: "🧑‍💼 Tổng quan, mượn trả, tiền phạt, 6 tháng gần nhất, theo thể loại, top sách, hoạt động gần đây."
+                description: "[Nhân viên, admin] Tổng quan, mượn trả, tiền phạt, 6 tháng gần nhất, theo thể loại, top sách, hoạt động gần đây."
             })
         ]),
-        folder("8. Quản lý tài khoản", "🔑 chỉ admin; thao tác trên tài khoản độc giả thử.", [
+        folder("8. Quản lý tài khoản", "Chỉ admin; thao tác trên tài khoản độc giả thử.", [
             req("Danh sách tài khoản", "GET", "/tai-khoan", { query: { vaiTro: "docgia", q: "{{testReaderEmail}}" }, save: { taiKhoanId: "[0]._id" } }),
-            req("Khóa / mở khóa", "PUT", "/tai-khoan/{{taiKhoanId}}/trang-thai", { body: { active: true }, expect: [200, 404], description: "🔑 `{ active: false }` để khóa." }),
+            req("Khóa / mở khóa", "PUT", "/tai-khoan/{{taiKhoanId}}/trang-thai", { body: { active: true }, expect: [200, 404], description: "[Admin] `{ active: false }` để khóa." }),
             req("Đặt mật khẩu mới", "PUT", "/tai-khoan/{{taiKhoanId}}/mat-khau", { body: { matKhauMoi: "{{testReaderPassword}}" }, expect: [200, 404] })
         ]),
-        folder("9. Chức năng độc giả", "📖 đăng nhập bằng tài khoản độc giả thử.", [
+        folder("9. Chức năng độc giả", "Đăng nhập bằng tài khoản độc giả thử.", [
             req("Đăng nhập độc giả thử", "POST", "/auth/login", { body: { identifier: "{{testReaderEmail}}", password: "{{testReaderPassword}}" } }),
             req("Sửa hồ sơ", "PUT", "/auth/ho-so", {
                 body: { hoLot: "Độc giả", ten: "Postman", phai: "Nam", diaChi: "Cần Thơ", email: "{{testReaderEmail}}" },
-                description: "👤 Gửi đủ hồ sơ; tài khoản phải giữ lại email hoặc số điện thoại để đăng nhập."
+                description: "[Đã đăng nhập] Gửi đủ hồ sơ; tài khoản phải giữ lại email hoặc số điện thoại để đăng nhập."
             }),
             req("Đổi mật khẩu", "PUT", "/auth/doi-mat-khau", { body: { matKhauCu: "{{testReaderPassword}}", matKhauMoi: "{{testReaderPassword}}" }, expect: [200, 400] }),
             req("Đặt ảnh đại diện", "PUT", "/auth/anh-dai-dien", { form: [["anh", null]], expect: [200, 400] }),
@@ -232,7 +227,7 @@ const collection = {
             req("Gửi yêu cầu mượn", "POST", "/muon-sach", { body: { sachIds: ["{{sachId}}"], ngayMuon: today, hanTraDuKien: "{{hanTra14Ngay}}" }, expect: [201, 409], save: { phieuDocGiaId: "._id" } }),
             req("Phiếu của tôi", "GET", "/muon-sach"),
             req("Gia hạn", "PUT", "/muon-sach/{{phieuDocGiaId}}/gia-han", {
-                expect: [200, 409], description: "📖 Chỉ gia hạn được sách đang mượn, chưa quá hạn, một lần (+14 ngày); yêu cầu chưa nhận sách trả 409."
+                expect: [200, 409], description: "[Độc giả] Chỉ gia hạn được sách đang mượn, chưa quá hạn, một lần (+14 ngày); yêu cầu chưa nhận sách trả 409."
             }),
             req("Hủy yêu cầu mượn", "DELETE", "/muon-sach/{{phieuDocGiaId}}", { expect: [200, 404, 409] }),
             req("Gửi liên hệ", "POST", "/lien-he", { body: { chuDe: "hoiDap", tieuDe: "Giờ mở cửa", noiDung: "Thư viện có mở cửa chủ nhật không?" }, expect: [201, 429], save: { lienHeId: "._id" } }),
@@ -242,31 +237,31 @@ const collection = {
             req("Rút lại yêu cầu", "DELETE", "/yeu-cau-xoa-tai-khoan/cua-toi", { expect: [200, 404] }),
             req("Gửi lại yêu cầu xóa tài khoản", "POST", "/yeu-cau-xoa-tai-khoan", { body: { matKhau: "{{testReaderPassword}}", lyDo: "Tài khoản kiểm thử" }, expect: [201, 409], save: { yeuCauId: "._id" } })
         ]),
-        folder("10. Xử lý liên hệ và yêu cầu xóa", "🧑‍💼 phản hồi liên hệ; 🔑 duyệt yêu cầu xóa (xóa luôn tài khoản độc giả thử).", [
+        folder("10. Xử lý liên hệ và yêu cầu xóa", "Phản hồi liên hệ: nhân viên và admin. Duyệt yêu cầu xóa: admin (xóa luôn tài khoản độc giả thử).", [
             req("Đăng nhập lại admin", "POST", "/auth/login", { body: { identifier: "{{adminIdentifier}}", password: "{{adminPassword}}" } }),
             req("Danh sách liên hệ", "GET", "/lien-he", { query: { trangThai: "moi" } }),
             req("Phản hồi liên hệ", "PUT", "/lien-he/{{lienHeId}}/phan-hoi", { body: { phanHoi: "Thư viện mở cửa 8:00–17:00 cả chủ nhật." }, expect: [200, 404] }),
             req("Danh sách yêu cầu xóa", "GET", "/yeu-cau-xoa-tai-khoan", { query: { trangThai: "choDuyet" } }),
             req("Duyệt yêu cầu xóa", "PUT", "/yeu-cau-xoa-tai-khoan/{{yeuCauId}}/duyet", {
                 body: {}, expect: [200, 404, 409],
-                description: "🔑 Xóa tài khoản người gửi. Nhân viên còn phụ trách phiếu cần `replacementNhanVienId`."
+                description: "[Admin] Xóa tài khoản người gửi. Nhân viên còn phụ trách phiếu cần `replacementNhanVienId`."
             }),
             req("Từ chối yêu cầu xóa", "PUT", "/yeu-cau-xoa-tai-khoan/{{yeuCauId}}/tu-choi", {
                 body: { lyDo: "Còn sách chưa trả" }, expect: [200, 404, 409],
-                description: "🔑 Bắt buộc có lý do. Yêu cầu đã duyệt ở bước trên sẽ trả lỗi."
+                description: "[Admin] Bắt buộc có lý do. Yêu cầu đã duyệt ở bước trên sẽ trả lỗi."
             })
         ]),
-        folder("11. Dọn dữ liệu thử", "🔑 xóa những gì collection đã tạo, rồi đăng xuất.", [
-            req("Xóa phiếu mượn", "DELETE", "/muon-sach/{{phieuId}}", { expect: [200, 404, 409], description: "🔑 Chỉ xóa phiếu chưa giao sách hoặc đã trả xong (không còn nợ phạt)." }),
-            req("Xóa sách thử", "DELETE", "/sach/{{sachMoiId}}", { expect: [200, 404, 409], description: "🔑 Không xóa được sách đã có trong lịch sử mượn (409)." }),
-            req("Xóa nhà xuất bản thử", "DELETE", "/nha-xuat-ban/{{nhaXuatBanMoiId}}", { expect: [200, 404, 409], description: "🔑 Không xóa được khi còn sách thuộc nhà xuất bản này (409)." }),
-            req("Xóa độc giả thử", "DELETE", "/doc-gia/{{docGiaMoiId}}", { expect: [200, 404, 409], description: "🔑 Không xóa được độc giả đã có lịch sử mượn (409)." }),
+        folder("11. Dọn dữ liệu thử", "Chỉ admin: xóa những gì collection đã tạo, rồi đăng xuất.", [
+            req("Xóa phiếu mượn", "DELETE", "/muon-sach/{{phieuId}}", { expect: [200, 404, 409], description: "[Admin] Chỉ xóa phiếu chưa giao sách hoặc đã trả xong (không còn nợ phạt)." }),
+            req("Xóa sách thử", "DELETE", "/sach/{{sachMoiId}}", { expect: [200, 404, 409], description: "[Admin] Không xóa được sách đã có trong lịch sử mượn (409)." }),
+            req("Xóa nhà xuất bản thử", "DELETE", "/nha-xuat-ban/{{nhaXuatBanMoiId}}", { expect: [200, 404, 409], description: "[Admin] Không xóa được khi còn sách thuộc nhà xuất bản này (409)." }),
+            req("Xóa độc giả thử", "DELETE", "/doc-gia/{{docGiaMoiId}}", { expect: [200, 404, 409], description: "[Admin] Không xóa được độc giả đã có lịch sử mượn (409)." }),
             req("Xóa nhân viên thử", "DELETE", "/nhan-vien/{{nhanVienMoiId}}", {
                 body: { replacementNhanVienId: "" }, expect: [200, 404, 409],
-                description: "🔑 Nhân viên còn phụ trách phiếu chưa xong cần `replacementNhanVienId` (409 nếu thiếu)."
+                description: "[Admin] Nhân viên còn phụ trách phiếu chưa xong cần `replacementNhanVienId` (409 nếu thiếu)."
             }),
             req("Xóa liên hệ thử", "DELETE", "/lien-he/{{lienHeId}}", { expect: [200, 404] }),
-            req("Xóa tài khoản độc giả thử", "DELETE", "/tai-khoan/{{taiKhoanId}}", { expect: [200, 404], description: "🔑 Đã bị xóa khi duyệt yêu cầu xóa thì trả 404." }),
+            req("Xóa tài khoản độc giả thử", "DELETE", "/tai-khoan/{{taiKhoanId}}", { expect: [200, 404], description: "[Admin] Đã bị xóa khi duyệt yêu cầu xóa thì trả 404." }),
             req("Đăng xuất", "POST", "/auth/logout")
         ])
     ]

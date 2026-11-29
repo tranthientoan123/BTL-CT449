@@ -74,4 +74,3 @@ thongBaoSchema.index(
 );
 
 module.exports = mongoose.model("ThongBao", thongBaoSchema);
-module.exports.LOAI_THONG_BAO = LOAI_THONG_BAO;

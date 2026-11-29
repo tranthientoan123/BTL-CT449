@@ -403,6 +403,5 @@ module.exports = {
     remove,
     setCover,
     addExtraImages,
-    removeExtraImage,
-    pickBookFields
+    removeExtraImage
 };

@@ -24,3 +24,6 @@ export const CHU_DE_LIEN_HE = [
   { value: "gopY", label: "Góp ý" },
   { value: "khac", label: "Khác" }
 ];
+
+// Nhãn tiếng Việt của chủ đề liên hệ.
+export const chuDeLabel = value => CHU_DE_LIEN_HE.find(c => c.value === value)?.label || "Khác";

@@ -48,4 +48,4 @@ function escapeRegex(value) {
     return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-module.exports = { removeOperatorKeys, stripMongoOperators, stripHtml, escapeRegex };
+module.exports = { removeOperatorKeys, stripMongoOperators, escapeRegex };

@@ -106,52 +106,52 @@ Luồng mượn: **gửi yêu cầu → duyệt / từ chối → nhận sách t
 
 ## API
 
-Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `multipart/form-data`, trường `anh`). Cột **Quyền** cho biết ai được gọi API: *Công khai* (không cần đăng nhập), *Đã đăng nhập* (mọi vai trò), *Độc giả*, *Nhân viên, admin* (thủ thư và admin), *Admin* (chỉ admin). Gọi khi chưa đăng nhập trả 401, sai vai trò trả 403.
+Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `multipart/form-data`, trường `anh`). Cột **Quyền** cho biết ai được gọi API: _Công khai_ (không cần đăng nhập), _Đã đăng nhập_ (mọi vai trò), _Độc giả_, _Nhân viên, admin_ (thủ thư và admin), _Admin_ (chỉ admin). Gọi khi chưa đăng nhập trả 401, sai vai trò trả 403.
 
-| Phương thức & đường dẫn | Quyền | Mô tả |
-| --- | --- | --- |
-| `POST /auth/register` | Công khai | Độc giả đăng ký (email hoặc số điện thoại 10–11 chữ số, mật khẩu 8–128 ký tự) |
-| `POST /auth/login`, `POST /auth/logout` | Công khai | Đăng nhập (`identifier` là email hoặc số điện thoại; `ghiNho: true` giữ phiên 30 ngày, ngược lại phiên hết khi đóng trình duyệt), đăng xuất |
-| `POST /auth/quen-mat-khau` | Công khai | `{ email }`: gửi liên kết đặt lại mật khẩu (hiệu lực 30 phút, dùng một lần); luôn trả cùng thông báo |
-| `GET /auth/dat-lai-mat-khau/kiem-tra?token=` , `POST /auth/dat-lai-mat-khau` | Công khai | Kiểm tra token; đặt mật khẩu mới `{ token, matKhauMoi }` |
-| `GET /auth/me` | Đã đăng nhập | Tài khoản đang đăng nhập |
-| `GET /auth/ho-so`, `PUT /auth/ho-so` | Đã đăng nhập | Xem và tự sửa hồ sơ (độc giả: họ tên, ngày sinh, giới tính, liên hệ, địa chỉ; nhân viên: họ tên, liên hệ, địa chỉ) |
-| `PUT /auth/doi-mat-khau` | Đã đăng nhập | `{ matKhauCu, matKhauMoi }` |
-| `PUT /auth/anh-dai-dien`, `DELETE /auth/anh-dai-dien` | Đã đăng nhập | Đặt / thay (multipart, trường `anh`, JPEG/PNG/WebP/GIF ≤ 2 MB) hoặc gỡ ảnh đại diện của chính mình; ảnh cũ được xóa khỏi đĩa |
-| `GET /sach` | Công khai | Danh sách sách; tham số `q`, `theLoai`, `nhaXuatBanId`, `conSach=true` (chỉ sách còn quyển để đặt mượn); thêm `page`, `limit` để phân trang |
-| `GET /sach/the-loai`, `GET /sach/:id` | Công khai | Danh sách thể loại; chi tiết sách (có `soDangMuon`, `soDatTruoc`, `soCoTheMuon`) |
-| `POST /sach` | Nhân viên, admin | Thêm sách: multipart/form-data gồm các trường thông tin và **ảnh bìa bắt buộc** (trường `anh`) |
-| `PUT /sach/:id` | Nhân viên, admin | Sửa thông tin sách (JSON, chỉ các trường gửi lên) |
-| `DELETE /sach/:id` | Admin | Xóa sách |
-| `PUT /sach/:id/anh-bia` | Nhân viên, admin | Thay ảnh bìa (sách luôn phải có ảnh bìa nên không có API xóa) |
-| `POST /sach/:id/anh-phu` | Nhân viên, admin | Thêm ảnh phụ (tối đa 5) |
-| `DELETE /sach/:id/anh-phu/:tenTep` | Admin | Xóa ảnh phụ |
-| `GET`/`POST /nha-xuat-ban`, `GET`/`PUT /nha-xuat-ban/:id` | Công khai (xem); nhân viên, admin (thêm, sửa) | Nhà xuất bản |
-| `DELETE /nha-xuat-ban/:id` | Admin | Xóa nhà xuất bản |
-| `GET`/`POST /doc-gia`, `GET`/`PUT /doc-gia/:id` | Nhân viên, admin | Độc giả, kèm số sách đang mượn, tiền phạt còn nợ, trạng thái tài khoản |
-| `DELETE /doc-gia/:id`, `PUT /doc-gia/:id/trang-thai-tai-khoan` | Admin | Xóa độc giả; khóa/mở khóa tài khoản `{ active }` |
-| `/nhan-vien` (CRUD), `PUT /nhan-vien/:id/trang-thai-tai-khoan` | Admin | Nhân viên và tài khoản; xóa nhân viên đang phụ trách phiếu cần `replacementNhanVienId` |
-| `GET /muon-sach`, `GET /muon-sach/:id` | Đã đăng nhập | Phiếu mượn (độc giả chỉ thấy phiếu của mình); có trường `trangThai` tổng hợp |
-| `POST /muon-sach` | Đã đăng nhập | `{ sachIds: [...], ngayMuon: "YYYY-MM-DD", hanTraDuKien?: "YYYY-MM-DD" }` (hạn trả dự kiến sau ngày hẹn nhận, tối đa 14 ngày; bỏ trống thì lấy 14 ngày); nhân viên tạo hộ thì thêm `docGiaId` |
-| `PUT /muon-sach/:id/duyet`, `/tu-choi` | Nhân viên, admin | Duyệt; từ chối kèm `{ lyDoTuChoi }` |
-| `PUT /muon-sach/:id/nhan` | Nhân viên, admin | Giao sách `{ ngayHenTra?, nhanVienId? }`; bỏ trống `ngayHenTra` thì giữ đúng số ngày mượn độc giả đã chọn, tính từ hôm nay; admin phải chỉ định `nhanVienId` |
-| `PUT /muon-sach/:id/gia-han` | Độc giả | Gia hạn |
-| `PUT /muon-sach/:id/tra` | Nhân viên, admin | Nhận trả `{ ngayTra, tinhTrangSach: "tot" \| "huHaiNhe" \| "rach" }` |
-| `PUT /muon-sach/:id/thanh-toan-phat` | Nhân viên, admin | Ghi nhận đã thu tiền phạt |
-| `DELETE /muon-sach/:id` | Admin; độc giả (phiếu của mình) | Admin xóa phiếu chưa giao sách hoặc đã trả xong (không còn nợ phạt); độc giả hủy yêu cầu chưa nhận sách của mình. Thủ thư không có quyền xóa |
-| `GET /thong-bao` | Đã đăng nhập | Thông báo của tôi kèm số chưa đọc (`?chuaDoc=true`, `?limit=`) |
-| `PUT /thong-bao/:id/da-doc`, `PUT /thong-bao/da-doc-tat-ca` | Đã đăng nhập | Đánh dấu đã đọc |
-| `POST /thong-bao` | Nhân viên, admin | Gửi thông báo `{ nhom: "docgia" \| "nhanvien" \| "tatca", tieuDe, noiDung }` |
-| `GET /tai-khoan` | Admin | Mọi tài khoản kèm tên/mã hồ sơ, lần đăng nhập gần nhất; lọc `vaiTro`, `trangThai=hoatDong\|khoa`, `q` |
-| `PUT /tai-khoan/:id/trang-thai`, `PUT /tai-khoan/:id/mat-khau` | Admin | Khóa/mở khóa `{ active }`; đặt mật khẩu mới `{ matKhauMoi }` |
-| `DELETE /tai-khoan/:id` | Admin | Xóa tài khoản kèm hồ sơ (cùng ràng buộc như duyệt yêu cầu xóa; nhân viên còn phụ trách phiếu cần `replacementNhanVienId`) |
-| `POST /yeu-cau-xoa-tai-khoan` | Độc giả, nhân viên | Gửi yêu cầu xóa tài khoản của chính mình `{ matKhau, lyDo? }`; độc giả phải trả hết sách và thanh toán phạt |
-| `GET`/`DELETE /yeu-cau-xoa-tai-khoan/cua-toi` | Đã đăng nhập | Xem / rút lại yêu cầu đang chờ |
-| `GET /yeu-cau-xoa-tai-khoan`, `PUT /yeu-cau-xoa-tai-khoan/:id/duyet`, `/tu-choi` | Admin | Danh sách (`?trangThai=`), duyệt (xóa tài khoản; `replacementNhanVienId` khi cần bàn giao phiếu), từ chối `{ lyDo }` |
-| `POST /lien-he`, `GET /lien-he/cua-toi` | Độc giả | Độc giả gửi liên hệ `{ chuDe, tieuDe, noiDung }` (tối đa 5 tin/giờ), xem liên hệ đã gửi kèm phản hồi |
-| `GET /lien-he`, `PUT /lien-he/:id/phan-hoi` | Nhân viên, admin | Xem (`?trangThai=moi\|daPhanHoi`), phản hồi `{ phanHoi }` (gửi thông báo cho độc giả) |
-| `DELETE /lien-he/:id` | Admin | Xóa liên hệ |
-| `GET /thong-ke` | Nhân viên, admin | Số liệu dashboard: tổng quan, mượn trả, tiền phạt, 6 tháng gần nhất, theo thể loại (số đầu sách, lượt mượn), top sách, hoạt động gần đây |
+| Phương thức & đường dẫn                                                          | Quyền                                         | Mô tả                                                                                                                                                                                         |
+| -------------------------------------------------------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/register`                                                            | Công khai                                     | Độc giả đăng ký (email hoặc số điện thoại 10–11 chữ số, mật khẩu 8–128 ký tự)                                                                                                                 |
+| `POST /auth/login`, `POST /auth/logout`                                          | Công khai                                     | Đăng nhập (`identifier` là email hoặc số điện thoại; `ghiNho: true` giữ phiên 30 ngày, ngược lại phiên hết khi đóng trình duyệt), đăng xuất                                                   |
+| `POST /auth/quen-mat-khau`                                                       | Công khai                                     | `{ email }`: gửi liên kết đặt lại mật khẩu (hiệu lực 30 phút, dùng một lần); luôn trả cùng thông báo                                                                                          |
+| `GET /auth/dat-lai-mat-khau/kiem-tra?token=` , `POST /auth/dat-lai-mat-khau`     | Công khai                                     | Kiểm tra token; đặt mật khẩu mới `{ token, matKhauMoi }`                                                                                                                                      |
+| `GET /auth/me`                                                                   | Đã đăng nhập                                  | Tài khoản đang đăng nhập                                                                                                                                                                      |
+| `GET /auth/ho-so`, `PUT /auth/ho-so`                                             | Đã đăng nhập                                  | Xem và tự sửa hồ sơ (độc giả: họ tên, ngày sinh, giới tính, liên hệ, địa chỉ; nhân viên: họ tên, liên hệ, địa chỉ)                                                                            |
+| `PUT /auth/doi-mat-khau`                                                         | Đã đăng nhập                                  | `{ matKhauCu, matKhauMoi }`                                                                                                                                                                   |
+| `PUT /auth/anh-dai-dien`, `DELETE /auth/anh-dai-dien`                            | Đã đăng nhập                                  | Đặt / thay (multipart, trường `anh`, JPEG/PNG/WebP/GIF ≤ 2 MB) hoặc gỡ ảnh đại diện của chính mình; ảnh cũ được xóa khỏi đĩa                                                                  |
+| `GET /sach`                                                                      | Công khai                                     | Danh sách sách; tham số `q`, `theLoai`, `nhaXuatBanId`, `conSach=true` (chỉ sách còn quyển để đặt mượn); thêm `page`, `limit` để phân trang                                                   |
+| `GET /sach/the-loai`, `GET /sach/:id`                                            | Công khai                                     | Danh sách thể loại; chi tiết sách (có `soDangMuon`, `soDatTruoc`, `soCoTheMuon`)                                                                                                              |
+| `POST /sach`                                                                     | Nhân viên, admin                              | Thêm sách: multipart/form-data gồm các trường thông tin và **ảnh bìa bắt buộc** (trường `anh`)                                                                                                |
+| `PUT /sach/:id`                                                                  | Nhân viên, admin                              | Sửa thông tin sách (JSON, chỉ các trường gửi lên)                                                                                                                                             |
+| `DELETE /sach/:id`                                                               | Admin                                         | Xóa sách                                                                                                                                                                                      |
+| `PUT /sach/:id/anh-bia`                                                          | Nhân viên, admin                              | Thay ảnh bìa (sách luôn phải có ảnh bìa nên không có API xóa)                                                                                                                                 |
+| `POST /sach/:id/anh-phu`                                                         | Nhân viên, admin                              | Thêm ảnh phụ (tối đa 5)                                                                                                                                                                       |
+| `DELETE /sach/:id/anh-phu/:tenTep`                                               | Admin                                         | Xóa ảnh phụ                                                                                                                                                                                   |
+| `GET`/`POST /nha-xuat-ban`, `GET`/`PUT /nha-xuat-ban/:id`                        | Công khai (xem); nhân viên, admin (thêm, sửa) | Nhà xuất bản                                                                                                                                                                                  |
+| `DELETE /nha-xuat-ban/:id`                                                       | Admin                                         | Xóa nhà xuất bản                                                                                                                                                                              |
+| `GET`/`POST /doc-gia`, `GET`/`PUT /doc-gia/:id`                                  | Nhân viên, admin                              | Độc giả, kèm số sách đang mượn, tiền phạt còn nợ, trạng thái tài khoản                                                                                                                        |
+| `DELETE /doc-gia/:id` | Admin | Xóa độc giả |
+| `/nhan-vien` (CRUD) | Admin                                         | Nhân viên và tài khoản; xóa nhân viên đang phụ trách phiếu cần `replacementNhanVienId`                                                                                                        |
+| `GET /muon-sach`, `GET /muon-sach/:id`                                           | Đã đăng nhập                                  | Phiếu mượn (độc giả chỉ thấy phiếu của mình); có trường `trangThai` tổng hợp                                                                                                                  |
+| `POST /muon-sach`                                                                | Đã đăng nhập                                  | `{ sachIds: [...], ngayMuon: "YYYY-MM-DD", hanTraDuKien?: "YYYY-MM-DD" }` (hạn trả dự kiến sau ngày hẹn nhận, tối đa 14 ngày; bỏ trống thì lấy 14 ngày); nhân viên tạo hộ thì thêm `docGiaId` |
+| `PUT /muon-sach/:id/duyet`, `/tu-choi`                                           | Nhân viên, admin                              | Duyệt; từ chối kèm `{ lyDoTuChoi }`                                                                                                                                                           |
+| `PUT /muon-sach/:id/nhan`                                                        | Nhân viên, admin                              | Giao sách `{ ngayHenTra?, nhanVienId? }`; bỏ trống `ngayHenTra` thì giữ đúng số ngày mượn độc giả đã chọn, tính từ hôm nay; admin phải chỉ định `nhanVienId`                                  |
+| `PUT /muon-sach/:id/gia-han`                                                     | Độc giả                                       | Gia hạn                                                                                                                                                                                       |
+| `PUT /muon-sach/:id/tra`                                                         | Nhân viên, admin                              | Nhận trả `{ ngayTra, tinhTrangSach: "tot" \| "huHaiNhe" \| "rach" }`                                                                                                                          |
+| `PUT /muon-sach/:id/thanh-toan-phat`                                             | Nhân viên, admin                              | Ghi nhận đã thu tiền phạt                                                                                                                                                                     |
+| `DELETE /muon-sach/:id`                                                          | Admin; độc giả (phiếu của mình)               | Admin xóa phiếu chưa giao sách hoặc đã trả xong (không còn nợ phạt); độc giả hủy yêu cầu chưa nhận sách của mình. Thủ thư không có quyền xóa                                                  |
+| `GET /thong-bao`                                                                 | Đã đăng nhập                                  | Thông báo của tôi kèm số chưa đọc (`?chuaDoc=true`, `?limit=`)                                                                                                                                |
+| `PUT /thong-bao/:id/da-doc`, `PUT /thong-bao/da-doc-tat-ca`                      | Đã đăng nhập                                  | Đánh dấu đã đọc                                                                                                                                                                               |
+| `POST /thong-bao`                                                                | Nhân viên, admin                              | Gửi thông báo `{ nhom: "docgia" \| "nhanvien" \| "tatca", tieuDe, noiDung }`                                                                                                                  |
+| `GET /tai-khoan`                                                                 | Admin                                         | Mọi tài khoản kèm tên/mã hồ sơ, lần đăng nhập gần nhất; lọc `vaiTro`, `trangThai=hoatDong\|khoa`, `q`                                                                                         |
+| `PUT /tai-khoan/:id/trang-thai`, `PUT /tai-khoan/:id/mat-khau`                   | Admin                                         | Khóa/mở khóa `{ active }`; đặt mật khẩu mới `{ matKhauMoi }`                                                                                                                                  |
+| `DELETE /tai-khoan/:id`                                                          | Admin                                         | Xóa tài khoản kèm hồ sơ (cùng ràng buộc như duyệt yêu cầu xóa; nhân viên còn phụ trách phiếu cần `replacementNhanVienId`)                                                                     |
+| `POST /yeu-cau-xoa-tai-khoan`                                                    | Độc giả, nhân viên                            | Gửi yêu cầu xóa tài khoản của chính mình `{ matKhau, lyDo? }`; độc giả phải trả hết sách và thanh toán phạt                                                                                   |
+| `GET`/`DELETE /yeu-cau-xoa-tai-khoan/cua-toi`                                    | Đã đăng nhập                                  | Xem / rút lại yêu cầu đang chờ                                                                                                                                                                |
+| `GET /yeu-cau-xoa-tai-khoan`, `PUT /yeu-cau-xoa-tai-khoan/:id/duyet`, `/tu-choi` | Admin                                         | Danh sách (`?trangThai=`), duyệt (xóa tài khoản; `replacementNhanVienId` khi cần bàn giao phiếu), từ chối `{ lyDo }`                                                                          |
+| `POST /lien-he`, `GET /lien-he/cua-toi`                                          | Độc giả                                       | Độc giả gửi liên hệ `{ chuDe, tieuDe, noiDung }` (tối đa 5 tin/giờ), xem liên hệ đã gửi kèm phản hồi                                                                                          |
+| `GET /lien-he`, `PUT /lien-he/:id/phan-hoi`                                      | Nhân viên, admin                              | Xem (`?trangThai=moi\|daPhanHoi`), phản hồi `{ phanHoi }` (gửi thông báo cho độc giả)                                                                                                         |
+| `DELETE /lien-he/:id`                                                            | Admin                                         | Xóa liên hệ                                                                                                                                                                                   |
+| `GET /thong-ke`                                                                  | Nhân viên, admin                              | Số liệu dashboard: tổng quan, mượn trả, tiền phạt, 6 tháng gần nhất, theo thể loại (số đầu sách, lượt mượn), top sách, hoạt động gần đây                                                      |
 
 Ảnh tải lên được phục vụ tĩnh tại `/uploads/books/<tệp>` (ảnh sách) và `/uploads/avatars/<tệp>` (ảnh đại diện; bị xóa cùng tài khoản).
 
@@ -172,31 +172,16 @@ Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `m
 
 `npm run db:indexes` tạo đủ index cho mọi collection; an toàn khi chạy lại.
 
-## Nâng cấp database cũ
-
-Database tạo từ phiên bản cũ, dùng collection `theodoimuonsaches` và mật khẩu lưu trong `nhanviens`, chạy lần lượt các lệnh sau. Mỗi lệnh có `--execute` đều chạy thử (dry-run) trước khi thêm cờ này:
-
-```bash
-npm run migrate:employee-accounts
-npm run migrate:legacy-pickup-dates
-npm run migrate:loan-model -- --execute
-npm run migrate:loan-approval -- --execute
-npm run migrate:active-loan-due-dates -- --execute
-npm run migrate:book-publisher-field -- --execute
-npm run migrate:loan-codes -- --execute
-npm run db:indexes
-```
-
 ## Cấu trúc thư mục
 
 ```
 app.js            Tạo Express app (middleware, route)
-server.js         Kết nối MongoDB, khởi động server và tác vụ nhắc hạn
+server.js         Kết nối MongoDB, khởi động server và các tác vụ nền (nhắc hạn trả, giữ chỗ 24 giờ)
 controllers/      Xử lý nghiệp vụ cho từng nhóm API
 models/           Schema Mongoose
 routes/           Khai báo route và phân quyền
 utils/            Xác thực, thông báo, nhắc hạn, upload ảnh, giới hạn đăng nhập...
-scripts/          Seed dữ liệu, tạo admin, tạo index, migration
+scripts/          Seed dữ liệu, tạo admin, tạo index, sinh Postman collection
 seed-data/        Dữ liệu mẫu
 tests/            Kiểm thử (node:test)
 ```

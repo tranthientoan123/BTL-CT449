@@ -68,11 +68,11 @@ async function clearBusinessData() {
     ]);
 }
 
-// Chuyển phiếu mượn mẫu kiểu cũ thành phiếu mượn + chi tiết mượn theo mô hình hiện tại.
-function buildLoans(legacyLoans) {
+// Dữ liệu mẫu TheoDoiMuonSach.json ghi mỗi lượt mượn một dòng; tách thành phiếu mượn + chi tiết mượn.
+function buildLoans(sampleLoans) {
     const headers = [];
     const details = [];
-    for (const [index, loan] of legacyLoans.entries()) {
+    for (const [index, loan] of sampleLoans.entries()) {
         const sachId = new mongoose.Types.ObjectId(String(loan.sachId));
         const ngayHenTra = addDays(loan.ngayMuon, LOAN_DAYS);
         const soNgayTre = loan.ngayTra ? Math.max(0, daysBetween(ngayHenTra, loan.ngayTra)) : 0;
@@ -81,9 +81,7 @@ function buildLoans(legacyLoans) {
         headers.push({
             _id: loan._id,
             maPhieu: `PM${String(701 + index).padStart(3, "0")}`,
-            docGiaId: loan.docGiaId,
-            nguonDuLieu: "legacy",
-            legacyMuonSachId: loan._id
+            docGiaId: loan.docGiaId
         });
         details.push({
             _id: loan._id,
@@ -100,8 +98,7 @@ function buildLoans(legacyLoans) {
             tongTienPhat: tienPhatTre,
             trangThaiPhat: tienPhatTre > 0 ? "chuaThanhToan" : "khongCo",
             trangThaiDuyet: "daDuyet",
-            soLanGiaHan: 0,
-            legacyMuonSachId: loan._id
+            soLanGiaHan: 0
         });
     }
     return { headers, details };

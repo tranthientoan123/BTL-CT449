@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Thư Viện – API quản lý mượn sách",
-    "description": "Bộ request cho toàn bộ API của backend (Express + MongoDB).\n\nCách dùng:\n1. Chạy backend (`npm run dev`), kiểm tra biến `baseUrl` (mặc định http://localhost:3000/api).\n2. Điền `adminIdentifier` / `adminPassword` (tài khoản admin) trong tab Variables của collection.\n3. Chạy cả collection bằng Runner, hoặc chạy từng request theo thứ tự thư mục.\n   Postman tự lưu cookie phiên sau mỗi lần đăng nhập và gửi kèm các request sau.\n4. Request tạo mới tự lưu id vào biến (`sachMoiId`, `phieuId`...) để các request sau dùng lại.\n\nAn toàn dữ liệu: collection chỉ sửa / xóa những gì nó tự tạo (sách, nhà xuất bản, độc giả, nhân viên thử\nvà tài khoản độc giả thử `testReaderEmail`). Thư mục cuối dọn sạch dữ liệu thử; chạy lại nhiều lần được.\n\nQuyền: 🌐 công khai, 👤 đã đăng nhập, 📖 độc giả, 🧑‍💼 nhân viên và admin, 🔑 chỉ admin.\nRequest có ảnh dùng form-data: chọn file ảnh ở trường `anh` (không chọn thì server trả 400).",
+    "description": "Bộ request cho toàn bộ API của backend (Express + MongoDB).\n\nCách dùng:\n1. Chạy backend (`npm run dev`), kiểm tra biến `baseUrl` (mặc định http://localhost:3000/api).\n2. Điền `adminIdentifier` / `adminPassword` (tài khoản admin) trong tab Variables của collection.\n3. Chạy cả collection bằng Runner, hoặc chạy từng request theo thứ tự thư mục.\n   Postman tự lưu cookie phiên sau mỗi lần đăng nhập và gửi kèm các request sau.\n4. Request tạo mới tự lưu id vào biến (`sachMoiId`, `phieuId`...) để các request sau dùng lại.\n\nAn toàn dữ liệu: collection chỉ sửa / xóa những gì nó tự tạo (sách, nhà xuất bản, độc giả, nhân viên thử\nvà tài khoản độc giả thử `testReaderEmail`). Thư mục cuối dọn sạch dữ liệu thử; chạy lại nhiều lần được.\n\nMô tả mỗi request ghi quyền gọi trong ngoặc vuông: [Công khai], [Đã đăng nhập], [Độc giả], [Nhân viên, admin], [Admin].\nRequest có ảnh dùng form-data: chọn file ảnh ở trường `anh` (không chọn thì server trả 400).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -133,7 +133,7 @@
                 "register"
               ]
             },
-            "description": "🌐 Cần email hoặc số điện thoại; mật khẩu 8–128 ký tự. Đăng ký xong được đăng nhập luôn (409 nếu email đã có).",
+            "description": "[Công khai] Cần email hoặc số điện thoại; mật khẩu 8–128 ký tự. Đăng ký xong được đăng nhập luôn (409 nếu email đã có).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"hoLot\": \"Độc giả\",\n  \"ten\": \"Postman\",\n  \"email\": \"{{testReaderEmail}}\",\n  \"password\": \"{{testReaderPassword}}\"\n}",
@@ -204,7 +204,7 @@
                 "quen-mat-khau"
               ]
             },
-            "description": "🌐 Luôn trả cùng một thông báo; liên kết đặt lại gửi qua email (in ra log server nếu chưa cấu hình SMTP).",
+            "description": "[Công khai] Luôn trả cùng một thông báo; liên kết đặt lại gửi qua email (in ra log server nếu chưa cấu hình SMTP).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{testReaderEmail}}\"\n}",
@@ -249,7 +249,7 @@
                 }
               ]
             },
-            "description": "🌐 Dán token từ liên kết trong email vào biến `resetToken`; token sai hoặc hết hạn trả 400."
+            "description": "[Công khai] Dán token từ liên kết trong email vào biến `resetToken`; token sai hoặc hết hạn trả 400."
           }
         },
         {
@@ -325,7 +325,7 @@
                 "login"
               ]
             },
-            "description": "🌐 `identifier` là email hoặc số điện thoại. Sai 5 lần trong 15 phút bị khóa tạm (429).",
+            "description": "[Công khai] `identifier` là email hoặc số điện thoại. Sai 5 lần trong 15 phút bị khóa tạm (429).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"identifier\": \"{{adminIdentifier}}\",\n  \"password\": \"{{adminPassword}}\",\n  \"ghiNho\": false\n}",
@@ -369,7 +369,7 @@
     },
     {
       "name": "2. Nhà xuất bản",
-      "description": "🌐 đọc, 🧑‍💼 thêm/sửa, 🔑 xóa (ở thư mục dọn dữ liệu).",
+      "description": "Xem: công khai. Thêm, sửa: nhân viên và admin. Xóa: admin (ở thư mục dọn dữ liệu).",
       "item": [
         {
           "name": "Danh sách",
@@ -517,7 +517,7 @@
     },
     {
       "name": "3. Sách",
-      "description": "🌐 xem, 🧑‍💼 thêm/sửa/ảnh, 🔑 xóa (ở thư mục dọn dữ liệu).",
+      "description": "Xem: công khai. Thêm, sửa, ảnh: nhân viên và admin. Xóa: admin (ở thư mục dọn dữ liệu).",
       "item": [
         {
           "name": "Danh sách (toàn bộ)",
@@ -581,7 +581,7 @@
                 }
               ]
             },
-            "description": "🌐 Lưu sách đầu tiên còn quyển vào biến `sachId` để thư mục Mượn trả dùng."
+            "description": "[Công khai] Lưu sách đầu tiên còn quyển vào biến `sachId` để thư mục Mượn trả dùng."
           }
         },
         {
@@ -631,7 +631,7 @@
                 }
               ]
             },
-            "description": "🌐 Có `page` thì trả `{ items, total, page, limit, totalPages }`."
+            "description": "[Công khai] Có `page` thì trả `{ items, total, page, limit, totalPages }`."
           }
         },
         {
@@ -753,7 +753,7 @@
                 "sach"
               ]
             },
-            "description": "🧑‍💼 multipart/form-data; ảnh bìa (trường `anh`) là bắt buộc — chưa chọn file thì trả 400.",
+            "description": "[Nhân viên, admin] multipart/form-data; ảnh bìa (trường `anh`) là bắt buộc — chưa chọn file thì trả 400.",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -952,14 +952,14 @@
                 "ten-tep.jpg"
               ]
             },
-            "description": "🔑 Thay `ten-tep.jpg` bằng tên tệp trong mảng `anhPhu` của sách."
+            "description": "[Admin] Thay `ten-tep.jpg` bằng tên tệp trong mảng `anhPhu` của sách."
           }
         }
       ]
     },
     {
       "name": "4. Độc giả",
-      "description": "🧑‍💼 xem/thêm/sửa, 🔑 khóa tài khoản và xóa.",
+      "description": "Xem, thêm, sửa: nhân viên và admin. Xóa: admin. Khóa tài khoản ở thư mục Quản lý tài khoản.",
       "item": [
         {
           "name": "Danh sách",
@@ -1022,7 +1022,7 @@
                 "doc-gia"
               ]
             },
-            "description": "🧑‍💼 `phai`: Nam / Nữ / Khác.",
+            "description": "[Nhân viên, admin] `phai`: Nam / Nữ / Khác.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"hoLot\": \"Trần Thị\",\n  \"ten\": \"Postman\",\n  \"ngaySinh\": \"2004-05-20\",\n  \"phai\": \"Nữ\",\n  \"diaChi\": \"Cần Thơ\",\n  \"email\": \"tran.postman@example.com\"\n}",
@@ -1103,56 +1103,12 @@
               }
             }
           }
-        },
-        {
-          "name": "Khóa / mở khóa tài khoản",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Mã trạng thái 200 hoặc 404 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([200,404,409]));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/doc-gia/{{docGiaMoiId}}/trang-thai-tai-khoan",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "doc-gia",
-                "{{docGiaMoiId}}",
-                "trang-thai-tai-khoan"
-              ]
-            },
-            "description": "🔑 `{ active: false }` để khóa. Độc giả do nhân viên thêm chưa có tài khoản thì trả lỗi.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"active\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
         }
       ]
     },
     {
       "name": "5. Nhân viên",
-      "description": "🔑 chỉ admin.",
+      "description": "Chỉ admin.",
       "item": [
         {
           "name": "Danh sách",
@@ -1295,49 +1251,6 @@
               }
             }
           }
-        },
-        {
-          "name": "Khóa / mở khóa tài khoản",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/nhan-vien/{{nhanVienMoiId}}/trang-thai-tai-khoan",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "nhan-vien",
-                "{{nhanVienMoiId}}",
-                "trang-thai-tai-khoan"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"active\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
         }
       ]
     },
@@ -1406,7 +1319,7 @@
                 "muon-sach"
               ]
             },
-            "description": "👤 Độc giả tự gửi thì bỏ `docGiaId`. `ngayMuon` là ngày hẹn nhận sách, `hanTraDuKien` (không bắt buộc) là hạn trả mong muốn, tối đa 14 ngày sau ngày hẹn nhận.",
+            "description": "[Đã đăng nhập] Độc giả tự gửi thì bỏ `docGiaId`. `ngayMuon` là ngày hẹn nhận sách, `hanTraDuKien` (không bắt buộc) là hạn trả mong muốn, tối đa 14 ngày sau ngày hẹn nhận.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"docGiaId\": \"{{docGiaMoiId}}\",\n  \"sachIds\": [\n    \"{{sachId}}\"\n  ],\n  \"ngayMuon\": \"{{ngayHomNay}}\",\n  \"hanTraDuKien\": \"{{hanTra14Ngay}}\"\n}",
@@ -1507,7 +1420,7 @@
                 "tu-choi"
               ]
             },
-            "description": "🧑‍💼 Chỉ từ chối được yêu cầu đang chờ duyệt; phiếu vừa duyệt ở bước trên sẽ trả 409.",
+            "description": "[Nhân viên, admin] Chỉ từ chối được yêu cầu đang chờ duyệt; phiếu vừa duyệt ở bước trên sẽ trả 409.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"lyDoTuChoi\": \"Sách đang được bảo trì\"\n}",
@@ -1551,7 +1464,7 @@
                 "nhan"
               ]
             },
-            "description": "🧑‍💼 Hạn trả tối đa 14 ngày kể từ hôm nay; admin phải chỉ định `nhanVienId` chịu trách nhiệm.",
+            "description": "[Nhân viên, admin] Hạn trả tối đa 14 ngày kể từ hôm nay; admin phải chỉ định `nhanVienId` chịu trách nhiệm.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"ngayHenTra\": \"{{hanTra14Ngay}}\",\n  \"nhanVienId\": \"{{nhanVienMoiId}}\"\n}",
@@ -1595,7 +1508,7 @@
                 "tra"
               ]
             },
-            "description": "🧑‍💼 `tinhTrangSach`: tot / huHaiNhe (phạt 15.000 đ) / rach (phạt bằng đơn giá).",
+            "description": "[Nhân viên, admin] `tinhTrangSach`: tot / huHaiNhe (phạt 15.000 đ) / rach (phạt bằng đơn giá).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"ngayTra\": \"{{ngayHomNay}}\",\n  \"tinhTrangSach\": \"tot\"\n}",
@@ -1634,14 +1547,14 @@
                 "thanh-toan-phat"
               ]
             },
-            "description": "🧑‍💼 Phiếu không có tiền phạt trả 409."
+            "description": "[Nhân viên, admin] Phiếu không có tiền phạt trả 409."
           }
         }
       ]
     },
     {
       "name": "7. Thông báo và thống kê",
-      "description": "👤 thông báo của tài khoản đang đăng nhập; 🧑‍💼 gửi thông báo chung, xem thống kê.",
+      "description": "Thông báo của tài khoản đang đăng nhập (mọi vai trò). Gửi thông báo chung, xem thống kê: nhân viên và admin.",
       "item": [
         {
           "name": "Thông báo của tôi",
@@ -1800,7 +1713,7 @@
                 "thong-bao"
               ]
             },
-            "description": "🧑‍💼 `nhom`: docgia / nhanvien / tatca.",
+            "description": "[Nhân viên, admin] `nhom`: docgia / nhanvien / tatca.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nhom\": \"nhanvien\",\n  \"tieuDe\": \"Thông báo thử\",\n  \"noiDung\": \"Thông báo gửi từ Postman để kiểm thử.\"\n}",
@@ -1837,14 +1750,14 @@
                 "thong-ke"
               ]
             },
-            "description": "🧑‍💼 Tổng quan, mượn trả, tiền phạt, 6 tháng gần nhất, theo thể loại, top sách, hoạt động gần đây."
+            "description": "[Nhân viên, admin] Tổng quan, mượn trả, tiền phạt, 6 tháng gần nhất, theo thể loại, top sách, hoạt động gần đây."
           }
         }
       ]
     },
     {
       "name": "8. Quản lý tài khoản",
-      "description": "🔑 chỉ admin; thao tác trên tài khoản độc giả thử.",
+      "description": "Chỉ admin; thao tác trên tài khoản độc giả thử.",
       "item": [
         {
           "name": "Danh sách tài khoản",
@@ -1919,7 +1832,7 @@
                 "trang-thai"
               ]
             },
-            "description": "🔑 `{ active: false }` để khóa.",
+            "description": "[Admin] `{ active: false }` để khóa.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"active\": true\n}",
@@ -1978,7 +1891,7 @@
     },
     {
       "name": "9. Chức năng độc giả",
-      "description": "📖 đăng nhập bằng tài khoản độc giả thử.",
+      "description": "Đăng nhập bằng tài khoản độc giả thử.",
       "item": [
         {
           "name": "Đăng nhập độc giả thử",
@@ -2053,7 +1966,7 @@
                 "ho-so"
               ]
             },
-            "description": "👤 Gửi đủ hồ sơ; tài khoản phải giữ lại email hoặc số điện thoại để đăng nhập.",
+            "description": "[Đã đăng nhập] Gửi đủ hồ sơ; tài khoản phải giữ lại email hoặc số điện thoại để đăng nhập.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"hoLot\": \"Độc giả\",\n  \"ten\": \"Postman\",\n  \"phai\": \"Nam\",\n  \"diaChi\": \"Cần Thơ\",\n  \"email\": \"{{testReaderEmail}}\"\n}",
@@ -2273,7 +2186,7 @@
                 "gia-han"
               ]
             },
-            "description": "📖 Chỉ gia hạn được sách đang mượn, chưa quá hạn, một lần (+14 ngày); yêu cầu chưa nhận sách trả 409."
+            "description": "[Độc giả] Chỉ gia hạn được sách đang mượn, chưa quá hạn, một lần (+14 ngày); yêu cầu chưa nhận sách trả 409."
           }
         },
         {
@@ -2527,7 +2440,7 @@
     },
     {
       "name": "10. Xử lý liên hệ và yêu cầu xóa",
-      "description": "🧑‍💼 phản hồi liên hệ; 🔑 duyệt yêu cầu xóa (xóa luôn tài khoản độc giả thử).",
+      "description": "Phản hồi liên hệ: nhân viên và admin. Duyệt yêu cầu xóa: admin (xóa luôn tài khoản độc giả thử).",
       "item": [
         {
           "name": "Đăng nhập lại admin",
@@ -2712,7 +2625,7 @@
                 "duyet"
               ]
             },
-            "description": "🔑 Xóa tài khoản người gửi. Nhân viên còn phụ trách phiếu cần `replacementNhanVienId`.",
+            "description": "[Admin] Xóa tài khoản người gửi. Nhân viên còn phụ trách phiếu cần `replacementNhanVienId`.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -2756,7 +2669,7 @@
                 "tu-choi"
               ]
             },
-            "description": "🔑 Bắt buộc có lý do. Yêu cầu đã duyệt ở bước trên sẽ trả lỗi.",
+            "description": "[Admin] Bắt buộc có lý do. Yêu cầu đã duyệt ở bước trên sẽ trả lỗi.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"lyDo\": \"Còn sách chưa trả\"\n}",
@@ -2772,7 +2685,7 @@
     },
     {
       "name": "11. Dọn dữ liệu thử",
-      "description": "🔑 xóa những gì collection đã tạo, rồi đăng xuất.",
+      "description": "Chỉ admin: xóa những gì collection đã tạo, rồi đăng xuất.",
       "item": [
         {
           "name": "Xóa phiếu mượn",
@@ -2800,7 +2713,7 @@
                 "{{phieuId}}"
               ]
             },
-            "description": "🔑 Chỉ xóa phiếu chưa giao sách hoặc đã trả xong (không còn nợ phạt)."
+            "description": "[Admin] Chỉ xóa phiếu chưa giao sách hoặc đã trả xong (không còn nợ phạt)."
           }
         },
         {
@@ -2829,7 +2742,7 @@
                 "{{sachMoiId}}"
               ]
             },
-            "description": "🔑 Không xóa được sách đã có trong lịch sử mượn (409)."
+            "description": "[Admin] Không xóa được sách đã có trong lịch sử mượn (409)."
           }
         },
         {
@@ -2858,7 +2771,7 @@
                 "{{nhaXuatBanMoiId}}"
               ]
             },
-            "description": "🔑 Không xóa được khi còn sách thuộc nhà xuất bản này (409)."
+            "description": "[Admin] Không xóa được khi còn sách thuộc nhà xuất bản này (409)."
           }
         },
         {
@@ -2887,7 +2800,7 @@
                 "{{docGiaMoiId}}"
               ]
             },
-            "description": "🔑 Không xóa được độc giả đã có lịch sử mượn (409)."
+            "description": "[Admin] Không xóa được độc giả đã có lịch sử mượn (409)."
           }
         },
         {
@@ -2921,7 +2834,7 @@
                 "{{nhanVienMoiId}}"
               ]
             },
-            "description": "🔑 Nhân viên còn phụ trách phiếu chưa xong cần `replacementNhanVienId` (409 nếu thiếu).",
+            "description": "[Admin] Nhân viên còn phụ trách phiếu chưa xong cần `replacementNhanVienId` (409 nếu thiếu).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"replacementNhanVienId\": \"\"\n}",
@@ -2987,7 +2900,7 @@
                 "{{taiKhoanId}}"
               ]
             },
-            "description": "🔑 Đã bị xóa khi duyệt yêu cầu xóa thì trả 404."
+            "description": "[Admin] Đã bị xóa khi duyệt yêu cầu xóa thì trả 404."
           }
         },
         {

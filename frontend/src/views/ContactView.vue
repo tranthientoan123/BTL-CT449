@@ -5,7 +5,8 @@ import { lienHeService } from "../services/resources";
 import { errorMessage } from "../services/api";
 import { notify } from "../stores/toast";
 import { auth } from "../stores/auth";
-import { CHU_DE_LIEN_HE, LIBRARY_INFO } from "../config/library";
+import { CHU_DE_LIEN_HE, chuDeLabel, LIBRARY_INFO } from "../config/library";
+import { formatDateTime } from "../utils/format";
 
 const form = reactive({ chuDe: "hoiDap", tieuDe: "", noiDung: "" });
 const submitted = ref(false);
@@ -53,8 +54,6 @@ async function onSubmit() {
   }
 }
 // Tên chủ đề liên hệ và thời gian gửi để hiển thị.
-const chuDeLabel = value => CHU_DE_LIEN_HE.find(c => c.value === value)?.label || "Khác";
-const timeLabel = value => new Date(value).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
 </script>
 
 <template>
@@ -133,11 +132,11 @@ const timeLabel = value => new Date(value).toLocaleString("vi-VN", { dateStyle: 
                   <span class="status-badge" :class="m.trangThai === 'daPhanHoi' ? 'badge-green' : 'badge-purple'">
                     {{ m.trangThai === "daPhanHoi" ? "Đã phản hồi" : "Đang chờ" }}
                   </span>
-                  <small class="text-muted">{{ timeLabel(m.createdAt) }}</small>
+                  <small class="text-muted">{{ formatDateTime(m.createdAt) }}</small>
                 </div>
                 <p class="small mb-1 mt-2" style="white-space: pre-line">{{ m.noiDung }}</p>
                 <div v-if="m.phanHoi" class="reply-box small mt-2">
-                  <div class="fw-semibold mb-1"><i class="bi bi-reply me-1" aria-hidden="true"></i>Thư viện phản hồi ({{ timeLabel(m.ngayPhanHoi) }})</div>
+                  <div class="fw-semibold mb-1"><i class="bi bi-reply me-1" aria-hidden="true"></i>Thư viện phản hồi ({{ formatDateTime(m.ngayPhanHoi) }})</div>
                   <div style="white-space: pre-line">{{ m.phanHoi }}</div>
                 </div>
               </li>

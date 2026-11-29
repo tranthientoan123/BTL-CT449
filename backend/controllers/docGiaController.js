@@ -6,7 +6,6 @@ const TaiKhoan = require("../models/TaiKhoan");
 const { deleteAccountRecord } = require("../utils/accountDeletion");
 const generateBusinessCode = require("../utils/generateBusinessCode");
 const { validateReaderProfile, updateReaderProfile } = require("../utils/readerProfile");
-const { notifyReader } = require("../utils/notifications");
 
 // Tổng hợp cho từng độc giả: trạng thái tài khoản, số sách đang mượn, tiền phạt chưa thanh toán.
 async function readerSummaries(docGiaIds) {
@@ -140,47 +139,6 @@ async function update(req, res) {
     }
 }
 
-// Khóa hoặc mở khóa tài khoản đăng nhập của độc giả (body: { active: boolean }).
-async function setAccountStatus(req, res) {
-    const active = req.body && req.body.active;
-    if (typeof active !== "boolean") {
-        return res.status(400).json({ message: "Trường active phải là true hoặc false" });
-    }
-    if (!mongoose.isValidObjectId(req.params.id)) {
-        return res.status(404).json({ message: "Không tìm thấy độc giả" });
-    }
-
-    try {
-        const docGia = await DocGia.findById(req.params.id).select("_id");
-        if (!docGia) {
-            return res.status(404).json({ message: "Không tìm thấy độc giả" });
-        }
-        const result = await TaiKhoan.updateMany(
-            { docGiaId: docGia._id },
-            { $set: { active } }
-        );
-        if (result.matchedCount === 0) {
-            return res.status(409).json({ message: "Độc giả này chưa có tài khoản đăng nhập" });
-        }
-        if (active) {
-            await notifyReader(docGia._id, {
-                loai: "taiKhoan",
-                tieuDe: "Tài khoản đã được mở khóa",
-                noiDung: "Tài khoản của bạn đã được thư viện mở khóa và có thể sử dụng bình thường."
-            });
-        }
-        return res.json({
-            message: active ? "Đã mở khóa tài khoản độc giả" : "Đã khóa tài khoản độc giả",
-            active
-        });
-    } catch (error) {
-        return res.status(500).json({
-            message: "Không thể cập nhật trạng thái tài khoản",
-            error: error.message
-        });
-    }
-}
-
 // DELETE /api/doc-gia/:id: chỉ xóa được độc giả chưa có lịch sử mượn; xóa luôn tài khoản đăng nhập của độc giả.
 async function remove(req, res) {
     try {
@@ -230,7 +188,5 @@ module.exports = {
     getById,
     create,
     update,
-    setAccountStatus,
-    remove,
-    readerSummaries
+    remove
 };

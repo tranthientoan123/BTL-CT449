@@ -106,8 +106,6 @@ module.exports = {
     isManagedBookImage,
     saveAvatar,
     removeAvatar,
-    detectImageExtension,
     UploadError,
-    UPLOAD_ROOT,
-    MAX_IMAGE_BYTES
+    UPLOAD_ROOT
 };

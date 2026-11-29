@@ -136,6 +136,5 @@ const sachSchema = new mongoose.Schema({
 });
 
 module.exports = mongoose.model("Sach", sachSchema);
-module.exports.HINH_THUC = HINH_THUC;
 module.exports.THE_LOAI = THE_LOAI;
 module.exports.MAX_ANH_PHU = MAX_ANH_PHU;

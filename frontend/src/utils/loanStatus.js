@@ -27,6 +27,9 @@ export function isBeforePickupDate(loan, today = new Date()) {
   return startOfDay(today) < startOfDay(loan.ngayMuon);
 }
 
+// Số quyển còn có thể mượn của một sách (đã trừ quyển đang được giữ chỗ).
+export const availableCopies = book => book?.soCoTheMuon ?? book?.soQuyen ?? 0;
+
 export const TINH_TRANG_SACH = [
   { value: "tot", label: "Tốt" },
   { value: "huHaiNhe", label: "Hư hại nhẹ (phạt 15.000 đ)" },

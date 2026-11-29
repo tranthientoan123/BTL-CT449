@@ -297,53 +297,10 @@ async function remove(req, res) {
     }
 }
 
-// Khóa hoặc mở khóa tài khoản đăng nhập của nhân viên (body: { active: boolean }).
-async function setAccountStatus(req, res) {
-    const active = req.body && req.body.active;
-    if (typeof active !== "boolean") {
-        return res.status(400).json({ message: "Trường active phải là true hoặc false" });
-    }
-    if (!mongoose.isValidObjectId(req.params.id)) {
-        return res.status(404).json({ message: "Không tìm thấy nhân viên" });
-    }
-
-    try {
-        const account = await TaiKhoan.findOne({ nhanVienId: req.params.id });
-        if (!account) {
-            return res.status(404).json({ message: "Không tìm thấy tài khoản của nhân viên" });
-        }
-        if (!active) {
-            if (String(account._id) === String(req.account._id)) {
-                return res.status(409).json({ message: "Không thể tự khóa tài khoản của mình" });
-            }
-            if (
-                account.vaiTro === "admin" &&
-                account.active &&
-                await TaiKhoan.countDocuments({ vaiTro: "admin", active: true }) <= 1
-            ) {
-                return res.status(409).json({ message: "Không thể khóa admin duy nhất đang hoạt động" });
-            }
-        }
-
-        account.active = active;
-        await account.save();
-        return res.json({
-            message: active ? "Đã mở khóa tài khoản nhân viên" : "Đã khóa tài khoản nhân viên",
-            active
-        });
-    } catch (error) {
-        return res.status(500).json({
-            message: "Không thể cập nhật trạng thái tài khoản",
-            error: error.message
-        });
-    }
-}
-
 module.exports = {
     getAll,
     getById,
     create,
     update,
-    setAccountStatus,
     remove
 };

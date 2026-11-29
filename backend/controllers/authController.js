@@ -495,6 +495,5 @@ module.exports = {
     changePassword,
     forgotPassword,
     checkResetToken,
-    resetPassword,
-    loginLimiter
+    resetPassword
 };

@@ -1,10 +1,10 @@
 // Giữ chỗ sách đã duyệt: độc giả có 24 giờ để đến nhận. Quá hạn thì phiếu tự hủy (trạng thái
 // "quaHanNhan"), quyển sách được nhả cho người khác mượn và độc giả bị phạt NO_SHOW_FEE.
 const ChiTietMuon = require("../models/ChiTietMuon");
-const PhieuMuon = require("../models/PhieuMuon");
 const ThongBao = require("../models/ThongBao");
 const TaiKhoan = require("../models/TaiKhoan");
-const { notifyReader, notifyStaff } = require("./notifications");
+const { notifyReader, notifyStaff, readerIdOf } = require("./notifications");
+const { startOfDay, formatDateTime } = require("./format");
 
 const HOLD_HOURS = 24;
 const NO_SHOW_FEE = 5000;
@@ -19,23 +19,8 @@ const HOLDING = { trangThaiDuyet: "daDuyet", ngayNhan: null, ngayTra: null };
 // Hạn chót nhận sách: 24 giờ kể từ lúc được nhận sách, tức là từ 0 giờ ngày hẹn nhận,
 // hoặc từ lúc duyệt nếu duyệt muộn hơn (để độc giả luôn có đủ 24 giờ sau khi được báo).
 function holdDeadline(ngayMuon, approvedAt = new Date()) {
-    const start = new Date(ngayMuon);
-    start.setHours(0, 0, 0, 0);
-    const from = Math.max(start.getTime(), new Date(approvedAt).getTime());
+    const from = Math.max(startOfDay(ngayMuon).getTime(), new Date(approvedAt).getTime());
     return new Date(from + HOLD_HOURS * HOUR_MS);
-}
-
-// "14:30 30/11/2026" — giờ và ngày theo kiểu Việt Nam cho nội dung thông báo.
-function formatDateTime(date) {
-    const d = new Date(date);
-    const time = d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", hour12: false });
-    return `${time} ${d.toLocaleDateString("vi-VN")}`;
-}
-
-// Id độc giả sở hữu phiếu (lấy qua đầu phiếu).
-async function readerOf(detail) {
-    const header = await PhieuMuon.findById(detail.phieuMuonId).select("docGiaId").lean();
-    return header ? header.docGiaId : null;
 }
 
 // Hủy một phiếu quá hạn giữ chỗ và ghi phạt. Điều kiện cập nhật kiểm tra lại trạng thái nên nếu
@@ -57,7 +42,7 @@ async function expireHold(detailId, now = new Date()) {
 
     const tenSach = expired.sachId?.tenSach || "sách đã đặt";
     const fee = NO_SHOW_FEE.toLocaleString("vi-VN");
-    await notifyReader(await readerOf(expired), {
+    await notifyReader(await readerIdOf(expired), {
         loai: "quaHanNhan",
         tieuDe: "Phiếu đặt trước đã bị hủy",
         noiDung: `Bạn không đến nhận "${tenSach}" trước ${formatDateTime(expired.hanGiuCho)} nên phiếu đã tự hủy. Tiền phạt: ${fee} đ, vui lòng thanh toán tại thư viện.`,
@@ -81,7 +66,7 @@ async function remindExpiringHolds(now) {
 
     let sent = 0;
     for (const detail of soon) {
-        const docGiaId = await readerOf(detail);
+        const docGiaId = await readerIdOf(detail);
         if (!docGiaId) continue;
         const accounts = await TaiKhoan.find({ docGiaId, active: true }).select("_id").lean();
         const fresh = [];
@@ -136,10 +121,8 @@ function startPickupHoldScheduler({ intervalMs = DEFAULT_INTERVAL_MS } = {}) {
 }
 
 module.exports = {
-    HOLD_HOURS,
     NO_SHOW_FEE,
     holdDeadline,
-    formatDateTime,
     expireHold,
     runPickupHolds,
     startPickupHoldScheduler

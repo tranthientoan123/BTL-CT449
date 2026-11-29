@@ -7,6 +7,7 @@ import { auth } from "../stores/auth";
 import { docGiaService, muonSachService, nhanVienService, sachService } from "../services/resources";
 import { errorMessage } from "../services/api";
 import { fullName, normalizeText, toDateInput } from "../utils/format";
+import { availableCopies } from "../utils/loanStatus";
 
 const emit = defineEmits(["close", "created"]);
 
@@ -52,8 +53,6 @@ const filteredBooks = computed(() => {
   return sachs.value.filter(s => !q || normalizeText(`${s.maSach} ${s.tenSach} ${s.nguonGocTacGia || ""}`).includes(q));
 });
 const selectedBooks = computed(() => sachs.value.filter(s => form.sachIds.includes(s._id)));
-// Số quyển còn có thể mượn của một sách.
-const available = s => s.soCoTheMuon ?? s.soQuyen ?? 0;
 
 // Kiểm tra form rồi gửi yêu cầu lập phiếu mượn.
 async function onSubmit() {
@@ -97,12 +96,12 @@ async function onSubmit() {
             <div class="border rounded book-pick-list">
               <div v-if="!filteredBooks.length" class="text-muted p-3 small">Không có sách phù hợp</div>
               <label v-for="s in filteredBooks" :key="s._id" class="d-flex align-items-center gap-2 px-3 py-2 border-bottom"
-                :class="{ 'text-muted': available(s) <= 0 }">
-                <input v-model="form.sachIds" class="form-check-input mt-0" type="checkbox" :value="s._id" :disabled="available(s) <= 0" />
+                :class="{ 'text-muted': availableCopies(s) <= 0 }">
+                <input v-model="form.sachIds" class="form-check-input mt-0" type="checkbox" :value="s._id" :disabled="availableCopies(s) <= 0" />
                 <BookCover :src="s.anhBia" :title="s.tenSach" size="xs" />
                 <span class="me-auto">{{ s.maSach }} – {{ s.tenSach }}</span>
-                <span class="small text-nowrap" :class="available(s) > 0 ? 'text-success' : 'text-danger'">
-                  {{ available(s) > 0 ? `Còn ${available(s)} quyển` : "Hết sách" }}
+                <span class="small text-nowrap" :class="availableCopies(s) > 0 ? 'text-success' : 'text-danger'">
+                  {{ availableCopies(s) > 0 ? `Còn ${availableCopies(s)} quyển` : "Hết sách" }}
                 </span>
               </label>
             </div>

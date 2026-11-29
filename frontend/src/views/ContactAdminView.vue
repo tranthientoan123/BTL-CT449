@@ -9,9 +9,9 @@ import { lienHeService } from "../services/resources";
 import { errorMessage } from "../services/api";
 import { notify } from "../stores/toast";
 import { auth } from "../stores/auth";
-import { normalizeText } from "../utils/format";
+import { formatDateTime, normalizeText } from "../utils/format";
 import { usePagination } from "../utils/usePagination";
-import { CHU_DE_LIEN_HE } from "../config/library";
+import { chuDeLabel } from "../config/library";
 
 const items = ref([]);
 const loading = ref(true);
@@ -97,8 +97,6 @@ async function confirmDelete() {
   }
 }
 // Tên chủ đề liên hệ và thời gian gửi để hiển thị.
-const chuDeLabel = value => CHU_DE_LIEN_HE.find(c => c.value === value)?.label || "Khác";
-const timeLabel = value => new Date(value).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
 </script>
 
 <template>
@@ -119,7 +117,7 @@ const timeLabel = value => new Date(value).toLocaleString("vi-VN", { dateStyle: 
             <div class="d-flex flex-wrap gap-2 align-items-center">
               <span class="badge text-bg-light border">{{ chuDeLabel(m.chuDe) }}</span>
               <strong class="me-auto">{{ m.tieuDe }}</strong>
-              <small class="text-muted">{{ timeLabel(m.createdAt) }}</small>
+              <small class="text-muted">{{ formatDateTime(m.createdAt) }}</small>
             </div>
             <div class="small text-muted mt-1">
               <i class="bi bi-person me-1" aria-hidden="true"></i>{{ m.hoTen || "Độc giả" }}
@@ -128,7 +126,7 @@ const timeLabel = value => new Date(value).toLocaleString("vi-VN", { dateStyle: 
             </div>
             <p class="small mb-2 mt-2" style="white-space: pre-line">{{ m.noiDung }}</p>
             <div v-if="m.phanHoi" class="reply-box small mb-2">
-              <div class="fw-semibold mb-1">Đã phản hồi ({{ timeLabel(m.ngayPhanHoi) }})</div>
+              <div class="fw-semibold mb-1">Đã phản hồi ({{ formatDateTime(m.ngayPhanHoi) }})</div>
               <div style="white-space: pre-line">{{ m.phanHoi }}</div>
             </div>
             <div class="d-flex gap-2">

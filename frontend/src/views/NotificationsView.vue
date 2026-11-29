@@ -4,6 +4,7 @@ import LoadState from "../components/LoadState.vue";
 import { thongBaoService } from "../services/resources";
 import { errorMessage } from "../services/api";
 import { notificationState } from "../stores/notifications";
+import { formatDateTime } from "../utils/format";
 
 const items = ref([]);
 const loading = ref(true);
@@ -47,7 +48,6 @@ async function markAll() {
   await load();
 }
 // Định dạng ngày giờ ngắn kiểu Việt Nam.
-const timeLabel = value => new Date(value).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
 </script>
 
 <template>
@@ -70,7 +70,7 @@ const timeLabel = value => new Date(value).toLocaleString("vi-VN", { dateStyle: 
             <div class="flex-grow-1">
               <div class="d-flex flex-wrap justify-content-between gap-2">
                 <strong>{{ n.tieuDe }}</strong>
-                <small class="text-muted">{{ timeLabel(n.createdAt) }}</small>
+                <small class="text-muted">{{ formatDateTime(n.createdAt) }}</small>
               </div>
               <div class="small">{{ n.noiDung }}</div>
             </div>

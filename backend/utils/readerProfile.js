@@ -92,4 +92,4 @@ async function updateReaderProfile(docGia, body) {
     return { docGia };
 }
 
-module.exports = { GENDERS, validateReaderProfile, updateReaderProfile };
+module.exports = { validateReaderProfile, updateReaderProfile };

@@ -105,10 +105,6 @@ const chiTietMuonSchema = new mongoose.Schema(
         ngayGiaHanGanNhat: {
             type: Date,
             default: null
-        },
-        legacyMuonSachId: {
-            type: mongoose.Schema.Types.ObjectId,
-            default: null
         }
     },
     {

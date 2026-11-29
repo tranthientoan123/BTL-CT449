@@ -3,21 +3,10 @@ const ChiTietMuon = require("../models/ChiTietMuon");
 const PhieuMuon = require("../models/PhieuMuon");
 const ThongBao = require("../models/ThongBao");
 const TaiKhoan = require("../models/TaiKhoan");
+const { startOfDay, formatDate } = require("./format");
 
 const REMIND_DAYS_BEFORE = 2;
 const DEFAULT_INTERVAL_MS = 6 * 60 * 60 * 1000;
-
-// Mốc 0 giờ của một ngày.
-function startOfDay(date) {
-    const result = new Date(date);
-    result.setHours(0, 0, 0, 0);
-    return result;
-}
-
-// Định dạng ngày theo kiểu Việt Nam cho nội dung thông báo.
-function formatDate(date) {
-    return new Date(date).toLocaleDateString("vi-VN");
-}
 
 // Trả về "quaHan", "sapDenHan" hoặc null cho một hạn trả so với ngày hiện tại.
 function classifyDueDate(ngayHenTra, now = new Date(), daysBefore = REMIND_DAYS_BEFORE) {
@@ -108,6 +97,5 @@ function startLoanReminderScheduler({ intervalMs = DEFAULT_INTERVAL_MS } = {}) {
 module.exports = {
     classifyDueDate,
     runLoanReminders,
-    startLoanReminderScheduler,
-    REMIND_DAYS_BEFORE
+    startLoanReminderScheduler
 };

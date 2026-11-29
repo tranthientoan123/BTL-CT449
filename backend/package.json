@@ -10,13 +10,6 @@
     "seed": "node scripts/seedSampleData.js",
     "bootstrap:admin": "node scripts/bootstrapAdmin.js",
     "db:indexes": "node scripts/createIndexes.js",
-    "migrate:legacy-pickup-dates": "node scripts/migrateLegacyPickupDates.js",
-    "migrate:employee-accounts": "node scripts/migrateEmployeeAccounts.js",
-    "migrate:loan-model": "node scripts/migrateLoanModel.js",
-    "migrate:loan-approval": "node scripts/migrateLoanApproval.js",
-    "migrate:active-loan-due-dates": "node scripts/migrateActiveLoanDueDates.js",
-    "migrate:book-publisher-field": "node scripts/migrateBookPublisherField.js",
-    "migrate:loan-codes": "node scripts/migrateLoanCodes.js",
     "postman": "node scripts/generatePostmanCollection.js"
   },
   "keywords": [],

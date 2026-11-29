@@ -5,6 +5,13 @@ export function formatDate(value) {
   return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("vi-VN");
 }
 
+// Ngày giờ ngắn kiểu Việt Nam (vd. 14:30 30/11/2026); trống thì hiện "—".
+export function formatDateTime(value) {
+  if (!value) return "—";
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
+}
+
 // Định dạng tiền Việt Nam (vd. 15.000 ₫); trống thì hiện "—".
 export function formatMoney(value) {
   if (value === null || value === undefined || value === "") return "—";

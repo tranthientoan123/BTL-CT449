@@ -7,7 +7,7 @@ import { auth } from "../stores/auth";
 import { authService, yeuCauXoaTaiKhoanService } from "../services/resources";
 import { errorMessage } from "../services/api";
 import { notify } from "../stores/toast";
-import { formatDate, toDateInput } from "../utils/format";
+import { formatDate, formatDateTime, toDateInput } from "../utils/format";
 import { birthDateError, isEmail, isPhone, passwordError, passwordStrength } from "../utils/validators";
 
 const tab = ref("info");
@@ -153,7 +153,6 @@ async function cancelDeletion() {
   }
 }
 // Định dạng ngày giờ ngắn kiểu Việt Nam.
-const timeLabel = value => (value ? new Date(value).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : "");
 
 // Ảnh đại diện
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
@@ -360,7 +359,7 @@ async function changePassword() {
               <template v-else-if="deletion?.trangThai === 'choDuyet'">
                 <div class="alert alert-warning">
                   <div class="fw-semibold"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>Yêu cầu xóa tài khoản đang chờ quản trị viên duyệt</div>
-                  <div class="small">Gửi lúc {{ timeLabel(deletion.createdAt) }}<template v-if="deletion.lyDo"> · Lý do: {{ deletion.lyDo }}</template></div>
+                  <div class="small">Gửi lúc {{ formatDateTime(deletion.createdAt) }}<template v-if="deletion.lyDo"> · Lý do: {{ deletion.lyDo }}</template></div>
                 </div>
                 <div v-if="delError" class="alert alert-danger py-2" role="alert">{{ delError }}</div>
                 <button type="button" class="btn btn-outline-secondary" :disabled="delBusy" @click="cancelDeletion">
@@ -369,7 +368,7 @@ async function changePassword() {
               </template>
               <template v-else>
                 <div v-if="deletion?.trangThai === 'tuChoi'" class="alert alert-danger small">
-                  Yêu cầu trước (gửi {{ timeLabel(deletion.createdAt) }}) đã bị từ chối. Lý do: {{ deletion.ghiChuXuLy }}
+                  Yêu cầu trước (gửi {{ formatDateTime(deletion.createdAt) }}) đã bị từ chối. Lý do: {{ deletion.ghiChuXuLy }}
                 </div>
                 <div class="alert alert-light border small">
                   <div class="fw-semibold mb-1">Trước khi gửi yêu cầu, lưu ý:</div>

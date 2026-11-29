@@ -12,15 +12,6 @@ const phieuMuonSchema = new mongoose.Schema(
             type: mongoose.Schema.Types.ObjectId,
             ref: "DocGia",
             required: true
-        },
-        nguonDuLieu: {
-            type: String,
-            enum: ["legacy", "app"],
-            default: "app"
-        },
-        legacyMuonSachId: {
-            type: mongoose.Schema.Types.ObjectId,
-            default: null
         }
     },
     {

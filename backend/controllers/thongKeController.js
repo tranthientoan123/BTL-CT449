@@ -3,16 +3,10 @@ const DocGia = require("../models/DocGia");
 const NhanVien = require("../models/NhanVien");
 const ChiTietMuon = require("../models/ChiTietMuon");
 const PhieuMuon = require("../models/PhieuMuon");
+const { startOfDay } = require("../utils/format");
 
 const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Ho_Chi_Minh";
 const MONTHS = 6;
-
-// Mốc 0 giờ hôm nay, dùng để đếm số phiếu theo ngày.
-function startOfToday() {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return today;
-}
 
 // Danh sách khóa tháng "yyyy-mm" của `months` tháng gần nhất, cũ nhất đứng trước.
 function monthKeys(now = new Date(), months = MONTHS) {
@@ -83,7 +77,7 @@ async function statsByCategory() {
 // Số liệu tổng hợp cho dashboard quản trị.
 async function getOverview(req, res) {
     try {
-        const today = startOfToday();
+        const today = startOfDay();
         const keys = monthKeys();
         const [firstYear, firstMonth] = keys[0].split("-").map(Number);
         const from = new Date(firstYear, firstMonth - 1, 1);
@@ -185,4 +179,4 @@ async function getOverview(req, res) {
     }
 }
 
-module.exports = { getOverview, monthKeys };
+module.exports = { getOverview };

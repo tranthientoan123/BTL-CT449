@@ -13,7 +13,6 @@ router.post("/", nhanVienController.create);
 
 router.put("/:id", nhanVienController.update);
 
-router.put("/:id/trang-thai-tai-khoan", nhanVienController.setAccountStatus);
 
 router.delete("/:id", nhanVienController.remove);
 

@@ -11,6 +11,7 @@ import { assetUrl, errorMessage } from "../services/api";
 import { notify } from "../stores/toast";
 import { usePagination } from "../utils/usePagination";
 import { addDays, formatMoney, normalizeText, toDateInput } from "../utils/format";
+import { availableCopies } from "../utils/loanStatus";
 
 const router = useRouter();
 const route = useRoute();
@@ -36,8 +37,6 @@ async function load() {
 }
 onMounted(load);
 
-// Số quyển còn có thể mượn của một sách.
-const available = b => b.soCoTheMuon ?? b.soQuyen ?? 0;
 const categories = computed(() =>
   [...new Set(books.value.map(b => b.theLoai).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi"))
 );
@@ -45,7 +44,7 @@ const filtered = computed(() => {
   const q = normalizeText(search.value.trim());
   return books.value.filter(b =>
     (!category.value || b.theLoai === category.value) &&
-    (!onlyAvailable.value || available(b) > 0) &&
+    (!onlyAvailable.value || availableCopies(b) > 0) &&
     (!q || normalizeText(`${b.tenSach} ${b.nguonGocTacGia || ""} ${b.maSach} ${b.isbn || ""}`).includes(q))
   );
 });
@@ -169,13 +168,13 @@ const gallery = computed(() => viewing.value ? [viewing.value.anhBia, ...(viewin
               <h2 class="h6 mt-1 mb-1">{{ b.tenSach }}</h2>
               <div class="small text-muted mb-2">{{ b.nguonGocTacGia || "Chưa rõ tác giả" }}</div>
               <div class="mt-auto d-flex justify-content-between align-items-center mb-2">
-                <span class="small fw-semibold" :class="available(b) > 0 ? 'text-success' : 'text-danger'">
-                  {{ available(b) > 0 ? `Còn ${available(b)} cuốn` : "Đã hết" }}
+                <span class="small fw-semibold" :class="availableCopies(b) > 0 ? 'text-success' : 'text-danger'">
+                  {{ availableCopies(b) > 0 ? `Còn ${availableCopies(b)} cuốn` : "Đã hết" }}
                 </span>
                 <span class="small text-muted">{{ formatMoney(b.donGia) }}</span>
               </div>
               <button type="button" class="btn btn-sm" :class="inCart(b) ? 'btn-outline-danger' : 'btn-outline-primary'"
-                :disabled="!inCart(b) && available(b) <= 0" @click="toggleCart(b)">
+                :disabled="!inCart(b) && availableCopies(b) <= 0" @click="toggleCart(b)">
                 <i class="bi" :class="inCart(b) ? 'bi-x-lg' : 'bi-plus-lg'" aria-hidden="true"></i>
                 {{ inCart(b) ? "Bỏ khỏi giỏ" : "Thêm vào giỏ" }}
               </button>
@@ -207,14 +206,14 @@ const gallery = computed(() => viewing.value ? [viewing.value.anhBia, ...(viewin
             <dt class="col-5 text-muted fw-normal">Ngôn ngữ / Số trang</dt><dd class="col-7">{{ viewing.ngonNgu || "—" }} / {{ viewing.soTrang || "—" }}</dd>
             <dt class="col-5 text-muted fw-normal">ISBN</dt><dd class="col-7">{{ viewing.isbn || "—" }}</dd>
             <dt class="col-5 text-muted fw-normal">Vị trí</dt><dd class="col-7">{{ viewing.viTri || "—" }}</dd>
-            <dt class="col-5 text-muted fw-normal">Có thể mượn</dt><dd class="col-7">{{ available(viewing) }} cuốn</dd>
+            <dt class="col-5 text-muted fw-normal">Có thể mượn</dt><dd class="col-7">{{ availableCopies(viewing) }} cuốn</dd>
           </dl>
           <p v-if="viewing.moTa" class="small" style="white-space: pre-line">{{ viewing.moTa }}</p>
         </div>
       </div>
       <template #footer>
         <button type="button" class="btn btn-outline-secondary" @click="viewing = null">Đóng</button>
-        <button type="button" class="btn btn-primary" :disabled="!inCart(viewing) && available(viewing) <= 0" @click="toggleCart(viewing)">
+        <button type="button" class="btn btn-primary" :disabled="!inCart(viewing) && availableCopies(viewing) <= 0" @click="toggleCart(viewing)">
           {{ inCart(viewing) ? "Bỏ khỏi giỏ" : "Thêm vào giỏ" }}
         </button>
       </template>

@@ -6,7 +6,7 @@ import BaseModal from "../components/BaseModal.vue";
 import { nhanVienService, yeuCauXoaTaiKhoanService } from "../services/resources";
 import { errorMessage } from "../services/api";
 import { notify } from "../stores/toast";
-import { formatMoney } from "../utils/format";
+import { formatDateTime, formatMoney } from "../utils/format";
 import { usePagination } from "../utils/usePagination";
 import { refreshUnread } from "../stores/notifications";
 
@@ -46,7 +46,6 @@ const filtered = computed(() => items.value.filter(i => !statusFilter.value || i
 const { page, pageCount, pageItems, total, from, to, resetPage } = usePagination(filtered, 10);
 watch(statusFilter, resetPage);
 // Định dạng ngày giờ ngắn kiểu Việt Nam.
-const timeLabel = value => (value ? new Date(value).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : "—");
 // Độc giả còn sách chưa trả hoặc còn nợ phạt thì chưa duyệt xóa được.
 const blocked = i => i.vaiTro === "docgia" && (i.tinhTrang?.dangMuon > 0 || i.tinhTrang?.tienPhatNo > 0);
 
@@ -158,10 +157,10 @@ async function confirmReject() {
                   </template>
                   <template v-else>
                     <div>{{ i.ghiChuXuLy || "—" }}</div>
-                    <div class="text-muted">Xử lý: {{ timeLabel(i.ngayXuLy) }}</div>
+                    <div class="text-muted">Xử lý: {{ formatDateTime(i.ngayXuLy) }}</div>
                   </template>
                 </td>
-                <td class="small text-nowrap">{{ timeLabel(i.createdAt) }}</td>
+                <td class="small text-nowrap">{{ formatDateTime(i.createdAt) }}</td>
                 <td><span class="status-badge" :class="STATUS[i.trangThai]?.cls">{{ STATUS[i.trangThai]?.label }}</span></td>
                 <td class="text-end text-nowrap">
                   <template v-if="i.trangThai === 'choDuyet'">

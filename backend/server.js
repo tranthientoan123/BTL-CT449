@@ -24,6 +24,13 @@ mongoose.connect(MONGODB_URI)
     });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
+// Express 5 gọi callback cả khi lỗi (vd. cổng đã bị chiếm), nên phải kiểm tra error trước khi báo chạy.
+app.listen(PORT, error => {
+    if (error) {
+        console.error(error.code === "EADDRINUSE"
+            ? `Cổng ${PORT} đang được chương trình khác dùng. Tắt chương trình đó hoặc đổi PORT trong .env.`
+            : `Không thể khởi động server: ${error.message}`);
+        process.exit(1);
+    }
     console.log(`Server đang chạy tại http://localhost:${PORT}`);
 });

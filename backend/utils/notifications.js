@@ -1,5 +1,6 @@
 const ThongBao = require("../models/ThongBao");
 const TaiKhoan = require("../models/TaiKhoan");
+const PhieuMuon = require("../models/PhieuMuon");
 
 const STAFF_ROLES = ["admin", "nhanvien"];
 
@@ -40,6 +41,12 @@ async function notifyReader(docGiaId, payload) {
     }
 }
 
+// Id độc giả của một chi tiết mượn (thông tin độc giả nằm ở phiếu mượn cha).
+async function readerIdOf(detail) {
+    const header = await PhieuMuon.findById(detail.phieuMuonId).select("docGiaId").lean();
+    return header ? header.docGiaId : null;
+}
+
 // Gửi thông báo cho tất cả nhân viên và admin.
 async function notifyStaff(payload) {
     try {
@@ -76,6 +83,7 @@ async function notifyGroup(group, payload) {
 module.exports = {
     notifyAccounts,
     notifyReader,
+    readerIdOf,
     notifyStaff,
     notifyAdmins,
     notifyGroup,

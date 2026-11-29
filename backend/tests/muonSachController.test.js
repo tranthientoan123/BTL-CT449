@@ -44,12 +44,6 @@ test("toLoanResponse keeps the existing flattened loan shape", () => {
     assert.equal(response.sachId, detail.sachId);
     assert.equal(response.trangThaiDuyet, "choDuyet");
     assert.equal(response.soLanGiaHan, 0);
-
-    const legacyResponse = toLoanResponse(
-        { ...detail, legacyMuonSachId: detail._id },
-        { _id: headerId, docGiaId: reader }
-    );
-    assert.equal(legacyResponse.trangThaiDuyet, "daDuyet");
 });
 
 test("getRenewalDate adds 14 days only to an eligible, not-overdue loan", () => {

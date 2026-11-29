@@ -395,12 +395,13 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
     });
 
     await t.test("khóa và mở khóa tài khoản độc giả", async () => {
-        const locked = await admin.put(`/api/doc-gia/${reader1Id}/trang-thai-tai-khoan`, { active: false });
+        const account = (await admin.get("/api/tai-khoan?vaiTro=docgia&q=r1@test.local")).data[0];
+        const locked = await admin.put(`/api/tai-khoan/${account._id}/trang-thai`, { active: false });
         assert.equal(locked.status, 200);
         assert.equal((await reader1.get("/api/auth/me")).status, 401);
         assert.equal((await reader1.login("r1@test.local", "password-new")).status, 403);
 
-        assert.equal((await admin.put(`/api/doc-gia/${reader1Id}/trang-thai-tai-khoan`, { active: true })).status, 200);
+        assert.equal((await admin.put(`/api/tai-khoan/${account._id}/trang-thai`, { active: true })).status, 200);
         assert.equal((await reader1.login("r1@test.local", "password-new")).status, 200);
     });
 
@@ -476,7 +477,8 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
 
     await t.test("khóa tài khoản nhân viên", async () => {
         assert.equal((await createClient(baseUrl).login("nv@test.local", "staff-password")).status, 200);
-        assert.equal((await admin.put(`/api/nhan-vien/${staffId}/trang-thai-tai-khoan`, { active: false })).status, 200);
+        const account = (await admin.get("/api/tai-khoan?vaiTro=nhanvien&q=nv@test.local")).data[0];
+        assert.equal((await admin.put(`/api/tai-khoan/${account._id}/trang-thai`, { active: false })).status, 200);
         assert.equal((await createClient(baseUrl).login("nv@test.local", "staff-password")).status, 403);
     });
 
@@ -604,7 +606,7 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
         assert.equal((await staff2.del(`/api/muon-sach/${loan2}`)).status, 403);
         // Sách luôn phải có ảnh bìa: không có API xóa ảnh bìa (chỉ thay ảnh).
         assert.equal((await admin.del(`/api/sach/${bookA._id}/anh-bia`)).status, 404);
-        assert.equal((await staff2.put(`/api/doc-gia/${reader1Id}/trang-thai-tai-khoan`, { active: false })).status, 403);
+        assert.equal((await staff2.put(`/api/tai-khoan/${reader1Id}/trang-thai`, { active: false })).status, 403);
         // Thủ thư vẫn được sửa
         assert.equal((await staff2.put(`/api/sach/${bookA._id}`, { viTri: "Kệ B" })).status, 200);
 

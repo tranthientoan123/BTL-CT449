@@ -34,4 +34,4 @@ function countActiveLoans(sachIds) {
     return countBySach(ON_LOAN_FILTER, sachIds);
 }
 
-module.exports = { countReservations, countActiveLoans, RESERVED_FILTER };
+module.exports = { countReservations, countActiveLoans };
