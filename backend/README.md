@@ -34,30 +34,30 @@ Server chạy tại `http://localhost:3000`. Nếu có bản build frontend ở 
 
 ### Tài khoản sau khi seed
 
-| Vai trò | Đăng nhập bằng | Mật khẩu |
-|---|---|---|
-| Admin | `ADMIN_EMAIL` hoặc `ADMIN_PHONE` | `ADMIN_PASSWORD` |
+| Vai trò       | Đăng nhập bằng                                | Mật khẩu                                                                    |
+| ------------- | --------------------------------------------- | --------------------------------------------------------------------------- |
+| Admin         | `ADMIN_EMAIL` hoặc `ADMIN_PHONE`              | `ADMIN_PASSWORD`                                                            |
 | Nhân viên mẫu | số điện thoại trong `seed-data/NhanVien.json` | `SEED_DEMO_PASSWORD` nếu có đặt, nếu không thì mật khẩu gốc của dữ liệu mẫu |
-| Độc giả mẫu | số điện thoại trong `seed-data/DocGia.json` | `SEED_DEMO_PASSWORD`; chỉ được tạo khi biến này có giá trị |
+| Độc giả mẫu   | số điện thoại trong `seed-data/DocGia.json`   | `SEED_DEMO_PASSWORD`; chỉ được tạo khi biến này có giá trị                  |
 
 Độc giả mới có thể tự đăng ký qua `POST /api/auth/register`.
 
 ## Biến môi trường
 
-| Biến | Bắt buộc | Ý nghĩa |
-|---|---|---|
-| `SESSION_SECRET` | Có | Khóa ký cookie phiên, tối thiểu 32 ký tự |
-| `MONGODB_URI` | Không | Mặc định `mongodb://127.0.0.1:27017/QLTV` |
-| `PORT` | Không | Mặc định `3000` |
-| `NODE_ENV` | Không | `production`: cookie `secure`, `trust proxy`, ẩn chi tiết lỗi 500 |
-| `ADMIN_EMAIL`, `ADMIN_PHONE`, `ADMIN_PASSWORD` | Khi chạy `bootstrap:admin` | Tài khoản admin đầu tiên |
-| `SEED_DEMO_PASSWORD` | Không | Mật khẩu chung cho tài khoản demo khi chạy `seed` |
-| `UPLOAD_DIR` | Không | Thư mục lưu ảnh, mặc định `./uploads` |
-| `FRONTEND_DIST` | Không | Thư mục build frontend, mặc định `../frontend/dist` |
-| `APP_URL` | Không | Địa chỉ frontend dùng trong liên kết đặt lại mật khẩu; mặc định lấy theo địa chỉ request |
-| `CORS_ORIGINS` | Không | Origin của giao diện chạy ở tên miền khác (vd. `https://tranthientoan123.github.io`), cách nhau dấu phẩy. Khi đặt, cookie phiên dùng `SameSite=None; Secure` nên backend phải chạy HTTPS |
-| `API_RATE_LIMIT` | Không | Số request `/api` tối đa mỗi IP trong 15 phút, mặc định 1000 |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Không | Cấu hình gửi email. Không đặt `SMTP_HOST` thì email được in ra log server (dùng khi phát triển) |
+| Biến                                                                           | Bắt buộc                   | Ý nghĩa                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------ | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SESSION_SECRET`                                                               | Có                         | Khóa ký cookie phiên, tối thiểu 32 ký tự                                                                                                                                                 |
+| `MONGODB_URI`                                                                  | Không                      | Mặc định `mongodb://127.0.0.1:27017/QLTV`                                                                                                                                                |
+| `PORT`                                                                         | Không                      | Mặc định `3000`                                                                                                                                                                          |
+| `NODE_ENV`                                                                     | Không                      | `production`: cookie `secure`, `trust proxy`, ẩn chi tiết lỗi 500                                                                                                                        |
+| `ADMIN_EMAIL`, `ADMIN_PHONE`, `ADMIN_PASSWORD`                                 | Khi chạy `bootstrap:admin` | Tài khoản admin đầu tiên                                                                                                                                                                 |
+| `SEED_DEMO_PASSWORD`                                                           | Không                      | Mật khẩu chung cho tài khoản demo khi chạy `seed`                                                                                                                                        |
+| `UPLOAD_DIR`                                                                   | Không                      | Thư mục lưu ảnh, mặc định `./uploads`                                                                                                                                                    |
+| `FRONTEND_DIST`                                                                | Không                      | Thư mục build frontend, mặc định `../frontend/dist`                                                                                                                                      |
+| `APP_URL`                                                                      | Không                      | Địa chỉ frontend dùng trong liên kết đặt lại mật khẩu; mặc định lấy theo địa chỉ request                                                                                                 |
+| `CORS_ORIGINS`                                                                 | Không                      | Origin của giao diện chạy ở tên miền khác (vd. `https://tranthientoan123.github.io`), cách nhau dấu phẩy. Khi đặt, cookie phiên dùng `SameSite=None; Secure` nên backend phải chạy HTTPS |
+| `API_RATE_LIMIT`                                                               | Không                      | Số request `/api` tối đa mỗi IP trong 15 phút, mặc định 1000                                                                                                                             |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Không                      | Cấu hình gửi email. Không đặt `SMTP_HOST` thì email được in ra log server (dùng khi phát triển)                                                                                          |
 
 ## Kiểm thử
 
@@ -85,13 +85,13 @@ Collection chỉ sửa và xóa dữ liệu do chính nó tạo ra, nên chạy 
 Luồng mượn: **gửi yêu cầu → duyệt / từ chối → nhận sách trong 24 giờ (quá hạn thì tự hủy, phạt) → (gia hạn) → trả sách → thanh toán phạt**.
 
 - **Gửi yêu cầu:** độc giả chọn một hoặc nhiều sách, ngày hẹn nhận (không trước hôm nay) và hạn trả dự kiến (tối đa 14 ngày sau ngày hẹn nhận). Bị từ chối nếu sách đã hết hoặc độc giả đang có yêu cầu/đang mượn chính cuốn đó.
-- **Tồn kho:** `soQuyen` là số quyển đang ở trong kho; giảm khi giao sách, tăng khi trả (trừ sách bị rách). Phiếu đã duyệt nhưng chưa nhận sách được tính là *đặt trước*. Số có thể mượn bằng `soQuyen` trừ số đặt trước.
+- **Tồn kho:** `soQuyen` là số quyển đang ở trong kho; giảm khi giao sách, tăng khi trả (trừ sách bị rách). Phiếu đã duyệt nhưng chưa nhận sách được tính là _đặt trước_. Số có thể mượn bằng `soQuyen` trừ số đặt trước.
 - **Duyệt:** chỉ duyệt được khi còn quyển chưa bị đặt trước; nếu không, nhân viên phải từ chối kèm lý do.
-- **Giữ chỗ 24 giờ:** phiếu đã duyệt được giữ sách 24 giờ, tính từ 0 giờ ngày hẹn nhận (hoặc từ lúc duyệt nếu duyệt muộn hơn). Còn dưới 6 giờ thì độc giả được nhắc. Quá hạn không đến nhận: phiếu tự hủy (trạng thái *Quá hạn nhận*), quyển sách được nhả cho người khác và độc giả bị phạt 5.000 đ. Tác vụ nền kiểm tra mỗi 15 phút; nhân viên bấm giao sách cho phiếu đã quá hạn cũng bị chặn và phiếu bị hủy ngay.
+- **Giữ chỗ 24 giờ:** phiếu đã duyệt được giữ sách 24 giờ, tính từ 0 giờ ngày hẹn nhận (hoặc từ lúc duyệt nếu duyệt muộn hơn). Còn dưới 6 giờ thì độc giả được nhắc. Quá hạn không đến nhận: phiếu tự hủy (trạng thái _Quá hạn nhận_), quyển sách được nhả cho người khác và độc giả bị phạt 5.000 đ. Tác vụ nền kiểm tra mỗi 15 phút; nhân viên bấm giao sách cho phiếu đã quá hạn cũng bị chặn và phiếu bị hủy ngay.
 - **Nhận sách:** chỉ từ ngày hẹn trở đi; hạn trả mặc định giữ đúng số ngày độc giả đã chọn, nhân viên sửa được, tối đa 14 ngày.
 - **Gia hạn:** độc giả gia hạn 1 lần, thêm 14 ngày, khi sách chưa quá hạn và không có độc giả khác đang chờ cuốn đó vượt quá số quyển trong kho.
 - **Tiền phạt:** 5.000 đ nếu không đến nhận sách đã đặt trong 24 giờ; 10.000 đ cho mỗi ngày trễ; 15.000 đ nếu hư hại nhẹ; bằng đơn giá nếu sách bị rách. Nhân viên ghi nhận thanh toán; phiếu còn nợ phạt thì không xóa được.
-- **Thông báo:** tự gửi ở mỗi bước. Tác vụ nền chạy khi server khởi động và sau đó mỗi 6 giờ, nhắc sách *sắp đến hạn* (trong 2 ngày) và *quá hạn*; mỗi hạn trả chỉ nhắc một lần.
+- **Thông báo:** tự gửi ở mỗi bước. Tác vụ nền chạy khi server khởi động và sau đó mỗi 6 giờ, nhắc sách _sắp đến hạn_ (trong 2 ngày) và _quá hạn_; mỗi hạn trả chỉ nhắc một lần.
 - **Bảo mật:**
   - Đăng nhập sai 5 lần trong 15 phút bị khóa tạm theo IP và tài khoản.
   - Payload chứa toán tử MongoDB (`$...`) bị loại bỏ.
@@ -106,69 +106,69 @@ Luồng mượn: **gửi yêu cầu → duyệt / từ chối → nhận sách t
 
 ## API
 
-Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `multipart/form-data`, trường `anh`). Ký hiệu quyền: 🌐 công khai, 👤 đã đăng nhập, 📖 độc giả, 🧑‍💼 nhân viên và admin, 🔑 chỉ admin.
+Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `multipart/form-data`, trường `anh`). Cột **Quyền** cho biết ai được gọi API: *Công khai* (không cần đăng nhập), *Đã đăng nhập* (mọi vai trò), *Độc giả*, *Nhân viên, admin* (thủ thư và admin), *Admin* (chỉ admin). Gọi khi chưa đăng nhập trả 401, sai vai trò trả 403.
 
 | Phương thức & đường dẫn | Quyền | Mô tả |
-|---|---|---|
-| `POST /auth/register` | 🌐 | Độc giả đăng ký (email hoặc số điện thoại 10–11 chữ số, mật khẩu 8–128 ký tự) |
-| `POST /auth/login`, `POST /auth/logout` | 🌐 | Đăng nhập (`identifier` là email hoặc số điện thoại; `ghiNho: true` giữ phiên 30 ngày, ngược lại phiên hết khi đóng trình duyệt), đăng xuất |
-| `POST /auth/quen-mat-khau` | 🌐 | `{ email }`: gửi liên kết đặt lại mật khẩu (hiệu lực 30 phút, dùng một lần); luôn trả cùng thông báo |
-| `GET /auth/dat-lai-mat-khau/kiem-tra?token=` , `POST /auth/dat-lai-mat-khau` | 🌐 | Kiểm tra token; đặt mật khẩu mới `{ token, matKhauMoi }` |
-| `GET /auth/me` | 👤 | Tài khoản đang đăng nhập |
-| `GET /auth/ho-so`, `PUT /auth/ho-so` | 👤 | Xem và tự sửa hồ sơ (độc giả: họ tên, ngày sinh, giới tính, liên hệ, địa chỉ; nhân viên: họ tên, liên hệ, địa chỉ) |
-| `PUT /auth/doi-mat-khau` | 👤 | `{ matKhauCu, matKhauMoi }` |
-| `PUT /auth/anh-dai-dien`, `DELETE /auth/anh-dai-dien` | 👤 | Đặt / thay (multipart, trường `anh`, JPEG/PNG/WebP/GIF ≤ 2 MB) hoặc gỡ ảnh đại diện của chính mình; ảnh cũ được xóa khỏi đĩa |
-| `GET /sach` | 🌐 | Danh sách sách; tham số `q`, `theLoai`, `nhaXuatBanId`, `conSach=true` (chỉ sách còn quyển để đặt mượn); thêm `page`, `limit` để phân trang |
-| `GET /sach/the-loai`, `GET /sach/:id` | 🌐 | Danh sách thể loại; chi tiết sách (có `soDangMuon`, `soDatTruoc`, `soCoTheMuon`) |
-| `POST /sach` | 🧑‍💼 | Thêm sách: multipart/form-data gồm các trường thông tin và **ảnh bìa bắt buộc** (trường `anh`) |
-| `PUT /sach/:id` | 🧑‍💼 | Sửa thông tin sách (JSON, chỉ các trường gửi lên) |
-| `DELETE /sach/:id` | 🔑 | Xóa sách |
-| `PUT /sach/:id/anh-bia` | 🧑‍💼 | Thay ảnh bìa (sách luôn phải có ảnh bìa nên không có API xóa) |
-| `POST /sach/:id/anh-phu` | 🧑‍💼 | Thêm ảnh phụ (tối đa 5) |
-| `DELETE /sach/:id/anh-phu/:tenTep` | 🔑 | Xóa ảnh phụ |
-| `GET`/`POST /nha-xuat-ban`, `GET`/`PUT /nha-xuat-ban/:id` | 🌐 đọc, 🧑‍💼 ghi | Nhà xuất bản |
-| `DELETE /nha-xuat-ban/:id` | 🔑 | Xóa nhà xuất bản |
-| `GET`/`POST /doc-gia`, `GET`/`PUT /doc-gia/:id` | 🧑‍💼 | Độc giả, kèm số sách đang mượn, tiền phạt còn nợ, trạng thái tài khoản |
-| `DELETE /doc-gia/:id`, `PUT /doc-gia/:id/trang-thai-tai-khoan` | 🔑 | Xóa độc giả; khóa/mở khóa tài khoản `{ active }` |
-| `/nhan-vien` (CRUD), `PUT /nhan-vien/:id/trang-thai-tai-khoan` | 🔑 | Nhân viên và tài khoản; xóa nhân viên đang phụ trách phiếu cần `replacementNhanVienId` |
-| `GET /muon-sach`, `GET /muon-sach/:id` | 👤 | Phiếu mượn (độc giả chỉ thấy phiếu của mình); có trường `trangThai` tổng hợp |
-| `POST /muon-sach` | 👤 | `{ sachIds: [...], ngayMuon: "YYYY-MM-DD", hanTraDuKien?: "YYYY-MM-DD" }` (hạn trả dự kiến sau ngày hẹn nhận, tối đa 14 ngày; bỏ trống thì lấy 14 ngày); nhân viên tạo hộ thì thêm `docGiaId` |
-| `PUT /muon-sach/:id/duyet`, `/tu-choi` | 🧑‍💼 | Duyệt; từ chối kèm `{ lyDoTuChoi }` |
-| `PUT /muon-sach/:id/nhan` | 🧑‍💼 | Giao sách `{ ngayHenTra?, nhanVienId? }`; bỏ trống `ngayHenTra` thì giữ đúng số ngày mượn độc giả đã chọn, tính từ hôm nay; admin phải chỉ định `nhanVienId` |
-| `PUT /muon-sach/:id/gia-han` | 📖 | Gia hạn |
-| `PUT /muon-sach/:id/tra` | 🧑‍💼 | Nhận trả `{ ngayTra, tinhTrangSach: "tot" \| "huHaiNhe" \| "rach" }` |
-| `PUT /muon-sach/:id/thanh-toan-phat` | 🧑‍💼 | Ghi nhận đã thu tiền phạt |
-| `DELETE /muon-sach/:id` | 🔑 / 📖 | Admin xóa phiếu chưa giao sách hoặc đã trả xong (không còn nợ phạt); độc giả hủy yêu cầu chưa nhận sách của mình. Thủ thư không có quyền xóa |
-| `GET /thong-bao` | 👤 | Thông báo của tôi kèm số chưa đọc (`?chuaDoc=true`, `?limit=`) |
-| `PUT /thong-bao/:id/da-doc`, `PUT /thong-bao/da-doc-tat-ca` | 👤 | Đánh dấu đã đọc |
-| `POST /thong-bao` | 🧑‍💼 | Gửi thông báo `{ nhom: "docgia" \| "nhanvien" \| "tatca", tieuDe, noiDung }` |
-| `GET /tai-khoan` | 🔑 | Mọi tài khoản kèm tên/mã hồ sơ, lần đăng nhập gần nhất; lọc `vaiTro`, `trangThai=hoatDong|khoa`, `q` |
-| `PUT /tai-khoan/:id/trang-thai`, `PUT /tai-khoan/:id/mat-khau` | 🔑 | Khóa/mở khóa `{ active }`; đặt mật khẩu mới `{ matKhauMoi }` |
-| `DELETE /tai-khoan/:id` | 🔑 | Xóa tài khoản kèm hồ sơ (cùng ràng buộc như duyệt yêu cầu xóa; nhân viên còn phụ trách phiếu cần `replacementNhanVienId`) |
-| `POST /yeu-cau-xoa-tai-khoan` | 📖 / 🧑‍💼 nhân viên | Gửi yêu cầu xóa tài khoản của chính mình `{ matKhau, lyDo? }`; độc giả phải trả hết sách và thanh toán phạt |
-| `GET`/`DELETE /yeu-cau-xoa-tai-khoan/cua-toi` | 👤 | Xem / rút lại yêu cầu đang chờ |
-| `GET /yeu-cau-xoa-tai-khoan`, `PUT /yeu-cau-xoa-tai-khoan/:id/duyet`, `/tu-choi` | 🔑 | Danh sách (`?trangThai=`), duyệt (xóa tài khoản; `replacementNhanVienId` khi cần bàn giao phiếu), từ chối `{ lyDo }` |
-| `POST /lien-he`, `GET /lien-he/cua-toi` | 📖 | Độc giả gửi liên hệ `{ chuDe, tieuDe, noiDung }` (tối đa 5 tin/giờ), xem liên hệ đã gửi kèm phản hồi |
-| `GET /lien-he`, `PUT /lien-he/:id/phan-hoi` | 🧑‍💼 | Xem (`?trangThai=moi|daPhanHoi`), phản hồi `{ phanHoi }` (gửi thông báo cho độc giả) |
-| `DELETE /lien-he/:id` | 🔑 | Xóa liên hệ |
-| `GET /thong-ke` | 🧑‍💼 | Số liệu dashboard: tổng quan, mượn trả, tiền phạt, 6 tháng gần nhất, theo thể loại (số đầu sách, lượt mượn), top sách, hoạt động gần đây |
+| --- | --- | --- |
+| `POST /auth/register` | Công khai | Độc giả đăng ký (email hoặc số điện thoại 10–11 chữ số, mật khẩu 8–128 ký tự) |
+| `POST /auth/login`, `POST /auth/logout` | Công khai | Đăng nhập (`identifier` là email hoặc số điện thoại; `ghiNho: true` giữ phiên 30 ngày, ngược lại phiên hết khi đóng trình duyệt), đăng xuất |
+| `POST /auth/quen-mat-khau` | Công khai | `{ email }`: gửi liên kết đặt lại mật khẩu (hiệu lực 30 phút, dùng một lần); luôn trả cùng thông báo |
+| `GET /auth/dat-lai-mat-khau/kiem-tra?token=` , `POST /auth/dat-lai-mat-khau` | Công khai | Kiểm tra token; đặt mật khẩu mới `{ token, matKhauMoi }` |
+| `GET /auth/me` | Đã đăng nhập | Tài khoản đang đăng nhập |
+| `GET /auth/ho-so`, `PUT /auth/ho-so` | Đã đăng nhập | Xem và tự sửa hồ sơ (độc giả: họ tên, ngày sinh, giới tính, liên hệ, địa chỉ; nhân viên: họ tên, liên hệ, địa chỉ) |
+| `PUT /auth/doi-mat-khau` | Đã đăng nhập | `{ matKhauCu, matKhauMoi }` |
+| `PUT /auth/anh-dai-dien`, `DELETE /auth/anh-dai-dien` | Đã đăng nhập | Đặt / thay (multipart, trường `anh`, JPEG/PNG/WebP/GIF ≤ 2 MB) hoặc gỡ ảnh đại diện của chính mình; ảnh cũ được xóa khỏi đĩa |
+| `GET /sach` | Công khai | Danh sách sách; tham số `q`, `theLoai`, `nhaXuatBanId`, `conSach=true` (chỉ sách còn quyển để đặt mượn); thêm `page`, `limit` để phân trang |
+| `GET /sach/the-loai`, `GET /sach/:id` | Công khai | Danh sách thể loại; chi tiết sách (có `soDangMuon`, `soDatTruoc`, `soCoTheMuon`) |
+| `POST /sach` | Nhân viên, admin | Thêm sách: multipart/form-data gồm các trường thông tin và **ảnh bìa bắt buộc** (trường `anh`) |
+| `PUT /sach/:id` | Nhân viên, admin | Sửa thông tin sách (JSON, chỉ các trường gửi lên) |
+| `DELETE /sach/:id` | Admin | Xóa sách |
+| `PUT /sach/:id/anh-bia` | Nhân viên, admin | Thay ảnh bìa (sách luôn phải có ảnh bìa nên không có API xóa) |
+| `POST /sach/:id/anh-phu` | Nhân viên, admin | Thêm ảnh phụ (tối đa 5) |
+| `DELETE /sach/:id/anh-phu/:tenTep` | Admin | Xóa ảnh phụ |
+| `GET`/`POST /nha-xuat-ban`, `GET`/`PUT /nha-xuat-ban/:id` | Công khai (xem); nhân viên, admin (thêm, sửa) | Nhà xuất bản |
+| `DELETE /nha-xuat-ban/:id` | Admin | Xóa nhà xuất bản |
+| `GET`/`POST /doc-gia`, `GET`/`PUT /doc-gia/:id` | Nhân viên, admin | Độc giả, kèm số sách đang mượn, tiền phạt còn nợ, trạng thái tài khoản |
+| `DELETE /doc-gia/:id`, `PUT /doc-gia/:id/trang-thai-tai-khoan` | Admin | Xóa độc giả; khóa/mở khóa tài khoản `{ active }` |
+| `/nhan-vien` (CRUD), `PUT /nhan-vien/:id/trang-thai-tai-khoan` | Admin | Nhân viên và tài khoản; xóa nhân viên đang phụ trách phiếu cần `replacementNhanVienId` |
+| `GET /muon-sach`, `GET /muon-sach/:id` | Đã đăng nhập | Phiếu mượn (độc giả chỉ thấy phiếu của mình); có trường `trangThai` tổng hợp |
+| `POST /muon-sach` | Đã đăng nhập | `{ sachIds: [...], ngayMuon: "YYYY-MM-DD", hanTraDuKien?: "YYYY-MM-DD" }` (hạn trả dự kiến sau ngày hẹn nhận, tối đa 14 ngày; bỏ trống thì lấy 14 ngày); nhân viên tạo hộ thì thêm `docGiaId` |
+| `PUT /muon-sach/:id/duyet`, `/tu-choi` | Nhân viên, admin | Duyệt; từ chối kèm `{ lyDoTuChoi }` |
+| `PUT /muon-sach/:id/nhan` | Nhân viên, admin | Giao sách `{ ngayHenTra?, nhanVienId? }`; bỏ trống `ngayHenTra` thì giữ đúng số ngày mượn độc giả đã chọn, tính từ hôm nay; admin phải chỉ định `nhanVienId` |
+| `PUT /muon-sach/:id/gia-han` | Độc giả | Gia hạn |
+| `PUT /muon-sach/:id/tra` | Nhân viên, admin | Nhận trả `{ ngayTra, tinhTrangSach: "tot" \| "huHaiNhe" \| "rach" }` |
+| `PUT /muon-sach/:id/thanh-toan-phat` | Nhân viên, admin | Ghi nhận đã thu tiền phạt |
+| `DELETE /muon-sach/:id` | Admin; độc giả (phiếu của mình) | Admin xóa phiếu chưa giao sách hoặc đã trả xong (không còn nợ phạt); độc giả hủy yêu cầu chưa nhận sách của mình. Thủ thư không có quyền xóa |
+| `GET /thong-bao` | Đã đăng nhập | Thông báo của tôi kèm số chưa đọc (`?chuaDoc=true`, `?limit=`) |
+| `PUT /thong-bao/:id/da-doc`, `PUT /thong-bao/da-doc-tat-ca` | Đã đăng nhập | Đánh dấu đã đọc |
+| `POST /thong-bao` | Nhân viên, admin | Gửi thông báo `{ nhom: "docgia" \| "nhanvien" \| "tatca", tieuDe, noiDung }` |
+| `GET /tai-khoan` | Admin | Mọi tài khoản kèm tên/mã hồ sơ, lần đăng nhập gần nhất; lọc `vaiTro`, `trangThai=hoatDong\|khoa`, `q` |
+| `PUT /tai-khoan/:id/trang-thai`, `PUT /tai-khoan/:id/mat-khau` | Admin | Khóa/mở khóa `{ active }`; đặt mật khẩu mới `{ matKhauMoi }` |
+| `DELETE /tai-khoan/:id` | Admin | Xóa tài khoản kèm hồ sơ (cùng ràng buộc như duyệt yêu cầu xóa; nhân viên còn phụ trách phiếu cần `replacementNhanVienId`) |
+| `POST /yeu-cau-xoa-tai-khoan` | Độc giả, nhân viên | Gửi yêu cầu xóa tài khoản của chính mình `{ matKhau, lyDo? }`; độc giả phải trả hết sách và thanh toán phạt |
+| `GET`/`DELETE /yeu-cau-xoa-tai-khoan/cua-toi` | Đã đăng nhập | Xem / rút lại yêu cầu đang chờ |
+| `GET /yeu-cau-xoa-tai-khoan`, `PUT /yeu-cau-xoa-tai-khoan/:id/duyet`, `/tu-choi` | Admin | Danh sách (`?trangThai=`), duyệt (xóa tài khoản; `replacementNhanVienId` khi cần bàn giao phiếu), từ chối `{ lyDo }` |
+| `POST /lien-he`, `GET /lien-he/cua-toi` | Độc giả | Độc giả gửi liên hệ `{ chuDe, tieuDe, noiDung }` (tối đa 5 tin/giờ), xem liên hệ đã gửi kèm phản hồi |
+| `GET /lien-he`, `PUT /lien-he/:id/phan-hoi` | Nhân viên, admin | Xem (`?trangThai=moi\|daPhanHoi`), phản hồi `{ phanHoi }` (gửi thông báo cho độc giả) |
+| `DELETE /lien-he/:id` | Admin | Xóa liên hệ |
+| `GET /thong-ke` | Nhân viên, admin | Số liệu dashboard: tổng quan, mượn trả, tiền phạt, 6 tháng gần nhất, theo thể loại (số đầu sách, lượt mượn), top sách, hoạt động gần đây |
 
 Ảnh tải lên được phục vụ tĩnh tại `/uploads/books/<tệp>` (ảnh sách) và `/uploads/avatars/<tệp>` (ảnh đại diện; bị xóa cùng tài khoản).
 
 ## Cơ sở dữ liệu
 
-| Collection | Nội dung |
-|---|---|
-| `taikhoans` | Tài khoản đăng nhập: email/số điện thoại, mật khẩu đã băm, vai trò, `active`, liên kết `docGiaId`/`nhanVienId` |
-| `yeucauxoataikhoans` | Yêu cầu xóa tài khoản (lưu sẵn tên, mã, liên hệ của người gửi) |
-| `lienhes` | Liên hệ của độc giả và phản hồi của thư viện |
-| `datlaimatkhaus` | Token đặt lại mật khẩu (chỉ lưu mã băm, tự xóa sau khi hết hạn) |
-| `docgias`, `nhanviens` | Hồ sơ độc giả, nhân viên |
-| `nhaxuatbans`, `saches` | Nhà xuất bản; sách (gồm thể loại, mô tả, ISBN, ảnh bìa, ảnh phụ...) |
-| `phieumuons`, `chitietmuons` | Phiếu mượn (đầu phiếu theo độc giả) và từng sách trong phiếu (trạng thái, ngày, tiền phạt) |
-| `thongbaos` | Thông báo theo tài khoản |
-| `counters` | Bộ đếm sinh mã `DG…`, `NV…`, `S…`, `NXB…` |
-| `sessions` | Phiên đăng nhập |
+| Collection                   | Nội dung                                                                                                       |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `taikhoans`                  | Tài khoản đăng nhập: email/số điện thoại, mật khẩu đã băm, vai trò, `active`, liên kết `docGiaId`/`nhanVienId` |
+| `yeucauxoataikhoans`         | Yêu cầu xóa tài khoản (lưu sẵn tên, mã, liên hệ của người gửi)                                                 |
+| `lienhes`                    | Liên hệ của độc giả và phản hồi của thư viện                                                                   |
+| `datlaimatkhaus`             | Token đặt lại mật khẩu (chỉ lưu mã băm, tự xóa sau khi hết hạn)                                                |
+| `docgias`, `nhanviens`       | Hồ sơ độc giả, nhân viên                                                                                       |
+| `nhaxuatbans`, `saches`      | Nhà xuất bản; sách (gồm thể loại, mô tả, ISBN, ảnh bìa, ảnh phụ...)                                            |
+| `phieumuons`, `chitietmuons` | Phiếu mượn (đầu phiếu theo độc giả) và từng sách trong phiếu (trạng thái, ngày, tiền phạt)                     |
+| `thongbaos`                  | Thông báo theo tài khoản                                                                                       |
+| `counters`                   | Bộ đếm sinh mã `DG…`, `NV…`, `S…`, `NXB…`                                                                      |
+| `sessions`                   | Phiên đăng nhập                                                                                                |
 
 `npm run db:indexes` tạo đủ index cho mọi collection; an toàn khi chạy lại.
 
