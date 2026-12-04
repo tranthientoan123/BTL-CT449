@@ -27,6 +27,9 @@ Nạp dữ liệu mẫu và tạo tài khoản admin đầu tiên:
 ```bash
 npm run seed                 # nạp dữ liệu mẫu từ seed-data/ (thêm -- --reset để nạp lại từ đầu)
 npm run seed:quotes          # chỉ nạp trích dẫn mẫu vào database đang có dữ liệu (bỏ qua nếu đã có)
+npm run db:backup            # sao lưu toàn bộ database ra backups/<tên>-<thời điểm>/ (mỗi collection một file JSON)
+npm run seed:demo            # thêm hoạt động mẫu 6 tháng (phiếu mượn đủ trạng thái, tiền phạt, đánh giá, độc giả mẫu) cho biểu đồ
+npm run seed:demo:xoa        # gỡ toàn bộ hoạt động mẫu (đánh dấu demo: true), trả lại số sách trong kho
 npm run bootstrap:admin      # cần ADMIN_EMAIL hoặc ADMIN_PHONE và ADMIN_PASSWORD trong .env
 npm start                    # hoặc npm run dev để tự khởi động lại khi sửa code
 ```

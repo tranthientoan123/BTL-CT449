@@ -11,7 +11,10 @@
     "seed:quotes": "node scripts/seedSampleData.js --chi-trich-dan",
     "bootstrap:admin": "node scripts/bootstrapAdmin.js",
     "db:indexes": "node scripts/createIndexes.js",
-    "postman": "node scripts/generatePostmanCollection.js"
+    "postman": "node scripts/generatePostmanCollection.js",
+    "db:backup": "node scripts/backupDatabase.js",
+    "seed:demo": "node scripts/seedDemoActivity.js",
+    "seed:demo:xoa": "node scripts/seedDemoActivity.js --xoa"
   },
   "keywords": [],
   "author": "",
