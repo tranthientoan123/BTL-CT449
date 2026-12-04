@@ -19,6 +19,8 @@ const PhieuMuon = require("../models/PhieuMuon");
 const ChiTietMuon = require("../models/ChiTietMuon");
 const ThongBao = require("../models/ThongBao");
 const Counter = require("../models/Counter");
+const DanhGia = require("../models/DanhGia");
+const TrichDan = require("../models/TrichDan");
 const { normalizeEmail, normalizePhone } = require("../utils/auth");
 const { LATE_FEE_PER_DAY } = require("../controllers/muonSachController");
 const { placeholderCover } = require("./lib/placeholderCover");
@@ -26,6 +28,8 @@ const { placeholderCover } = require("./lib/placeholderCover");
 const DATA_DIR = path.join(__dirname, "../seed-data");
 const LOAN_DAYS = 14;
 const reset = process.argv.includes("--reset");
+// --chi-trich-dan: chỉ nạp trích dẫn mẫu vào database đang có dữ liệu (bỏ qua nếu đã có trích dẫn).
+const quotesOnly = process.argv.includes("--chi-trich-dan");
 const { EJSON } = mongoose.mongo.BSON;
 
 // Đọc một file JSON dữ liệu mẫu (định dạng Extended JSON của MongoDB).
@@ -63,6 +67,8 @@ async function clearBusinessData() {
         NhaXuatBan.deleteMany({}),
         DocGia.deleteMany({}),
         NhanVien.deleteMany({}),
+        DanhGia.deleteMany({}),
+        TrichDan.deleteMany({}),
         // Giữ lại tài khoản admin không gắn hồ sơ (tạo bằng bootstrap:admin).
         TaiKhoan.deleteMany({ $or: [{ docGiaId: { $ne: null } }, { nhanVienId: { $ne: null } }] })
     ]);
@@ -104,9 +110,23 @@ function buildLoans(sampleLoans) {
     return { headers, details };
 }
 
+// Nạp trích dẫn mẫu nếu collection trích dẫn đang trống; trả về số câu đã thêm.
+async function seedQuotes() {
+    if (await TrichDan.estimatedDocumentCount() > 0) return 0;
+    const quotes = readData("TrichDan.json");
+    await TrichDan.insertMany(quotes);
+    return quotes.length;
+}
+
 // Nạp dữ liệu mẫu; dừng lại nếu database đã có dữ liệu (trừ khi chạy với --reset).
 async function seed() {
     await mongoose.connect(mongoUri());
+
+    if (quotesOnly) {
+        const added = await seedQuotes();
+        console.log(added ? `Đã thêm ${added} trích dẫn mẫu.` : "Database đã có trích dẫn, không thêm.");
+        return;
+    }
 
     const existing = await Promise.all([Sach, DocGia, NhanVien, NhaXuatBan, ChiTietMuon]
         .map(model => model.estimatedDocumentCount()));
@@ -136,6 +156,7 @@ async function seed() {
     await NhanVien.insertMany(employees.map(({ password: _password, ...employee }) => employee));
     await PhieuMuon.insertMany(headers);
     await ChiTietMuon.insertMany(details);
+    const trichDan = await seedQuotes();
 
     const demoPassword = process.env.SEED_DEMO_PASSWORD;
     if (demoPassword && demoPassword.length < 8) {
@@ -182,7 +203,7 @@ async function seed() {
         );
     }
 
-    for (const model of [Sach, DocGia, NhanVien, NhaXuatBan, TaiKhoan, PhieuMuon, ChiTietMuon, ThongBao]) {
+    for (const model of [Sach, DocGia, NhanVien, NhaXuatBan, TaiKhoan, PhieuMuon, ChiTietMuon, ThongBao, DanhGia, TrichDan]) {
         await model.createIndexes();
     }
 
@@ -192,6 +213,7 @@ async function seed() {
         docGia: readers.length,
         nhanVien: employees.length,
         phieuMuon: headers.length,
+        trichDan,
         taiKhoan: accounts.length,
         taiKhoanDocGia: demoHash ? "đã tạo (mật khẩu SEED_DEMO_PASSWORD)" : "không tạo (chưa đặt SEED_DEMO_PASSWORD)"
     }, null, 2));

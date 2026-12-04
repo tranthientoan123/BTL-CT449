@@ -6,6 +6,7 @@ const NhanVien = require("../models/NhanVien");
 const PhieuMuon = require("../models/PhieuMuon");
 const ChiTietMuon = require("../models/ChiTietMuon");
 const { removeAvatar } = require("./upload");
+const { removeReaderReviews } = require("./reviews");
 
 // Xóa bản ghi tài khoản và file ảnh đại diện của nó.
 async function deleteAccountRecord(account) {
@@ -61,7 +62,10 @@ async function deleteReaderAccount(account) {
     await deleteAccountRecord(account);
     // Hồ sơ độc giả có lịch sử mượn được giữ lại để đối chiếu; không có lịch sử thì xóa luôn.
     const coLichSu = await PhieuMuon.exists({ docGiaId: account.docGiaId });
-    if (!coLichSu) await DocGia.deleteOne({ _id: account.docGiaId });
+    if (!coLichSu) {
+        await DocGia.deleteOne({ _id: account.docGiaId });
+        await removeReaderReviews(account.docGiaId);
+    }
     return { ok: true, hoSoDaXoa: !coLichSu };
 }
 

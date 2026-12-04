@@ -15,6 +15,8 @@ const models = [
     require("../models/DatLaiMatKhau"),
     require("../models/YeuCauXoaTaiKhoan"),
     require("../models/LienHe"),
+    require("../models/DanhGia"),
+    require("../models/TrichDan"),
     require("../models/Counter")
 ];
 

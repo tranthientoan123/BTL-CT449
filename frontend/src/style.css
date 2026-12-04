@@ -366,6 +366,20 @@ a.stat-tile:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(28
 .home-book-cover { height: 190px; padding: .75rem 0; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(180deg, var(--tv-purple-soft), #f7f5ff); }
 .reply-box { background: var(--tv-primary-soft); border-left: 3px solid var(--tv-primary); border-radius: .5rem; padding: .6rem .8rem; }
 
+/* Đánh giá sao, nút tủ sách, trích dẫn */
+.star-rating { color: var(--tv-yellow); white-space: nowrap; letter-spacing: 1px; }
+.star-rating.editable { display: inline-flex; gap: .15rem; font-size: 1.4rem; }
+.star-btn { padding: 0 .1rem; border: 0; background: none; color: var(--tv-yellow); line-height: 1; }
+.star-btn:focus-visible { outline: 2px solid var(--tv-primary); border-radius: .25rem; }
+.review-item + .review-item { border-top: 1px solid var(--tv-border); }
+.review-mine { background: var(--tv-head-bg); }
+.shelf-toggle { position: absolute; top: .6rem; right: .6rem; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .92); color: var(--tv-muted); box-shadow: 0 2px 6px rgba(28, 23, 69, .15); }
+.shelf-toggle:hover, .shelf-toggle.active { color: var(--tv-red); }
+.quote-card { background: linear-gradient(135deg, var(--tv-purple-soft), var(--tv-primary-soft)); border: 0; }
+.quote-text { font-size: 1.1rem; font-style: italic; color: var(--tv-ink); }
+.quote-text::before { content: "“"; }
+.quote-text::after { content: "”"; }
+
 /* Màn hình hẹp: thẻ số liệu xếp dọc biểu tượng và chữ */
 @media (max-width: 575.98px) {
   .stat-tile { flex-direction: column; align-items: flex-start; gap: .6rem; padding: 1rem; }

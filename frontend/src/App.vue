@@ -22,7 +22,9 @@ const staffMenu = [
   { to: "/sach", label: "Sách", icon: "bi-book" },
   { to: "/doc-gia", label: "Độc giả", icon: "bi-people-fill" },
   { to: "/nha-xuat-ban", label: "Nhà xuất bản", icon: "bi-bank" },
-  { to: "/lien-he-doc-gia", label: "Liên hệ độc giả", icon: "bi-chat-left-dots" }
+  { to: "/lien-he-doc-gia", label: "Liên hệ độc giả", icon: "bi-chat-left-dots" },
+  { to: "/quan-ly-danh-gia", label: "Đánh giá sách", icon: "bi-star" },
+  { to: "/quan-ly-trich-dan", label: "Trích dẫn", icon: "bi-quote" }
 ];
 const adminMenu = [
   { to: "/nhan-vien", label: "Nhân viên", icon: "bi-gear-fill" },
@@ -33,6 +35,8 @@ const readerMenu = [
   { to: "/trang-chu", label: "Trang chủ", icon: "bi-house-door" },
   { to: "/tra-cuu", label: "Tra cứu sách", icon: "bi-search" },
   { to: "/phieu-cua-toi", label: "Phiếu mượn của tôi", icon: "bi-journal-bookmark" },
+  { to: "/tu-sach", label: "Tủ sách của tôi", icon: "bi-heart" },
+  { to: "/trich-dan", label: "Trích dẫn", icon: "bi-quote" },
   { to: "/lien-he", label: "Liên hệ", icon: "bi-chat-dots" }
 ];
 const menuGroups = computed(() => {

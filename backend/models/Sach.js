@@ -128,6 +128,17 @@ const sachSchema = new mongoose.Schema({
             validator: value => value.length <= MAX_ANH_PHU,
             message: `Tối đa ${MAX_ANH_PHU} ảnh phụ`
         }
+    },
+
+    // Điểm đánh giá trung bình (1–5, làm tròn 1 chữ số) và số đánh giá đang hiển thị.
+    // Do server tính lại mỗi khi đánh giá thay đổi (utils/reviews.js), không nhập qua form.
+    diemTrungBinh: {
+        type: Number,
+        default: 0
+    },
+    soDanhGia: {
+        type: Number,
+        default: 0
     }
 }, {
     // Tên collection do Mongoose tự đặt từ trước; khai báo cố định để không phụ thuộc quy tắc số nhiều.

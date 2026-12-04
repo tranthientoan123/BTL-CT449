@@ -4,6 +4,7 @@ const PhieuMuon = require("../models/PhieuMuon");
 const ChiTietMuon = require("../models/ChiTietMuon");
 const TaiKhoan = require("../models/TaiKhoan");
 const { deleteAccountRecord } = require("../utils/accountDeletion");
+const { removeReaderReviews } = require("../utils/reviews");
 const generateBusinessCode = require("../utils/generateBusinessCode");
 const { validateReaderProfile, updateReaderProfile } = require("../utils/readerProfile");
 
@@ -168,6 +169,7 @@ async function remove(req, res) {
             { $set: { active: false } }
         );
         await docGia.deleteOne();
+        await removeReaderReviews(docGia._id);
         for (const account of await TaiKhoan.find({ docGiaId: docGia._id })) {
             await deleteAccountRecord(account);
         }

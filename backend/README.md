@@ -26,6 +26,7 @@ Nạp dữ liệu mẫu và tạo tài khoản admin đầu tiên:
 
 ```bash
 npm run seed                 # nạp dữ liệu mẫu từ seed-data/ (thêm -- --reset để nạp lại từ đầu)
+npm run seed:quotes          # chỉ nạp trích dẫn mẫu vào database đang có dữ liệu (bỏ qua nếu đã có)
 npm run bootstrap:admin      # cần ADMIN_EMAIL hoặc ADMIN_PHONE và ADMIN_PASSWORD trong .env
 npm start                    # hoặc npm run dev để tự khởi động lại khi sửa code
 ```
@@ -91,6 +92,9 @@ Luồng mượn: **gửi yêu cầu → duyệt / từ chối → nhận sách t
 - **Nhận sách:** chỉ từ ngày hẹn trở đi; hạn trả mặc định giữ đúng số ngày độc giả đã chọn, nhân viên sửa được, tối đa 14 ngày.
 - **Gia hạn:** độc giả gia hạn 1 lần, thêm 14 ngày, khi sách chưa quá hạn và không có độc giả khác đang chờ cuốn đó vượt quá số quyển trong kho.
 - **Tiền phạt:** 5.000 đ nếu không đến nhận sách đã đặt trong 24 giờ; 10.000 đ cho mỗi ngày trễ; 15.000 đ nếu hư hại nhẹ; bằng đơn giá nếu sách bị rách. Nhân viên ghi nhận thanh toán; phiếu còn nợ phạt thì không xóa được.
+- **Đánh giá sách:** độc giả chỉ đánh giá được sách đã từng nhận (đã mượn), mỗi sách một đánh giá (1–5 sao, bình luận tối đa 1000 ký tự), sửa và xóa được đánh giá của mình. Thủ thư/admin ẩn đánh giá vi phạm kèm lý do (độc giả nhận thông báo) hoặc hiện lại; chỉ admin xóa. Điểm trung bình chỉ tính đánh giá đang hiển thị.
+- **Trích dẫn:** ai cũng xem được trích dẫn đang hiển thị; mỗi ngày một trích dẫn hôm nay (mọi người thấy cùng một câu). Thủ thư/admin thêm, sửa, ẩn/hiện; chỉ admin xóa.
+- **Tủ sách cá nhân (My Shelf):** độc giả lưu sách muốn đọc/mượn sau, tối đa 100 cuốn, mới thêm đứng trước. Sách bị xóa tự biến mất khỏi tủ sách.
 - **Thông báo:** tự gửi ở mỗi bước. Tác vụ nền chạy khi server khởi động và sau đó mỗi 6 giờ, nhắc sách _sắp đến hạn_ (trong 2 ngày) và _quá hạn_; mỗi hạn trả chỉ nhắc một lần.
 - **Bảo mật:**
   - Đăng nhập sai 5 lần trong 15 phút bị khóa tạm theo IP và tài khoản; sai tổng cộng 20 lần từ một IP (cộng dồn mọi tài khoản) cũng bị khóa tạm. Khi tài khoản không tồn tại, thời gian phản hồi vẫn như khi sai mật khẩu.
@@ -151,6 +155,14 @@ Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `m
 | `POST /lien-he`, `GET /lien-he/cua-toi`                                          | Độc giả                                       | Độc giả gửi liên hệ `{ chuDe, tieuDe, noiDung }` (tối đa 5 tin/giờ), xem liên hệ đã gửi kèm phản hồi                                                                                          |
 | `GET /lien-he`, `PUT /lien-he/:id/phan-hoi`                                      | Nhân viên, admin                              | Xem (`?trangThai=moi\|daPhanHoi`), phản hồi `{ phanHoi }` (gửi thông báo cho độc giả)                                                                                                         |
 | `DELETE /lien-he/:id`                                                            | Admin                                         | Xóa liên hệ                                                                                                                                                                                   |
+| `GET /sach/:id/danh-gia`                                                         | Công khai                                     | Điểm trung bình, số đánh giá, danh sách đánh giá đang hiển thị (`page`, `limit`); độc giả đăng nhập nhận thêm `cuaToi`, `coTheDanhGia` |
+| `PUT`/`DELETE /sach/:id/danh-gia`                                                | Độc giả                                       | Viết/sửa `{ soSao: 1–5, binhLuan? }` (chỉ sách đã từng mượn) hoặc xóa đánh giá của mình |
+| `GET /danh-gia`, `PUT /danh-gia/:id/an`                                          | Nhân viên, admin                              | Mọi đánh giá (`?trangThai=hienThi|an`, `?sachId=`); ẩn `{ an: true, lyDoAn }` hoặc hiện lại `{ an: false }` |
+| `DELETE /danh-gia/:id`                                                           | Admin                                         | Xóa đánh giá |
+| `GET /trich-dan`, `GET /trich-dan/hom-nay`                                       | Công khai                                     | Trích dẫn đang hiển thị (`q`, `page`, `limit`; nhân viên thêm `tatCa=true` để thấy cả câu đang ẩn); trích dẫn hôm nay (`ngauNhien=true` để lấy ngẫu nhiên) |
+| `POST /trich-dan`, `PUT /trich-dan/:id`                                          | Nhân viên, admin                              | Thêm / sửa `{ noiDung, tacGia?, nguon?, hienThi? }` |
+| `DELETE /trich-dan/:id`                                                          | Admin                                         | Xóa trích dẫn |
+| `GET /tu-sach`, `POST`/`DELETE /tu-sach/:sachId`                                 | Độc giả                                       | Tủ sách cá nhân: xem (kèm số quyển có thể mượn), thêm, bỏ sách |
 | `GET /thong-ke`                                                                  | Nhân viên, admin                              | Số liệu dashboard: tổng quan, mượn trả, tiền phạt, 6 tháng gần nhất, theo thể loại (số đầu sách, lượt mượn), top sách, hoạt động gần đây                                                      |
 
 Ảnh tải lên được phục vụ tĩnh tại `/uploads/books/<tệp>` (ảnh sách) và `/uploads/avatars/<tệp>` (ảnh đại diện; bị xóa cùng tài khoản).
@@ -163,8 +175,10 @@ Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `m
 | `yeucauxoataikhoans`         | Yêu cầu xóa tài khoản (lưu sẵn tên, mã, liên hệ của người gửi)                                                 |
 | `lienhes`                    | Liên hệ của độc giả và phản hồi của thư viện                                                                   |
 | `datlaimatkhaus`             | Token đặt lại mật khẩu (chỉ lưu mã băm, tự xóa sau khi hết hạn)                                                |
-| `docgias`, `nhanviens`       | Hồ sơ độc giả, nhân viên                                                                                       |
-| `nhaxuatbans`, `saches`      | Nhà xuất bản; sách (gồm thể loại, mô tả, ISBN, ảnh bìa, ảnh phụ...)                                            |
+| `docgias`, `nhanviens`       | Hồ sơ độc giả (kèm tủ sách cá nhân `tuSach`), nhân viên                                                        |
+| `nhaxuatbans`, `saches`      | Nhà xuất bản; sách (gồm thể loại, mô tả, ISBN, ảnh bìa, ảnh phụ, điểm đánh giá trung bình...)                  |
+| `danhgias`                   | Đánh giá sách của độc giả (số sao, bình luận, trạng thái ẩn)                                                   |
+| `trichdans`                  | Trích dẫn / danh ngôn                                                                                          |
 | `phieumuons`, `chitietmuons` | Phiếu mượn (đầu phiếu theo độc giả) và từng sách trong phiếu (trạng thái, ngày, tiền phạt)                     |
 | `thongbaos`                  | Thông báo theo tài khoản                                                                                       |
 | `counters`                   | Bộ đếm sinh mã `DG…`, `NV…`, `S…`, `NXB…`                                                                      |

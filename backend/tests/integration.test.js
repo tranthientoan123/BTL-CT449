@@ -411,6 +411,129 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
         assert.equal((await admin.put("/api/nhan-vien/abc", { hoTenNV: "A", email: "a@b.vn" })).status, 404);
     });
 
+    await t.test("đánh giá sách: chỉ độc giả đã mượn được viết, thủ thư ẩn/hiện, chỉ admin xóa", async () => {
+        const guest = createClient(baseUrl);
+        const staff = createClient(baseUrl);
+        assert.equal((await staff.login("nv@test.local", "staff-password")).status, 200);
+
+        const empty = await guest.get(`/api/sach/${bookA._id}/danh-gia`);
+        assert.equal(empty.status, 200);
+        assert.equal(empty.data.soDanhGia, 0);
+        assert.equal(empty.data.coTheDanhGia, false);
+        assert.equal((await guest.get("/api/sach/abc/danh-gia")).status, 404);
+
+        // Sách B chưa từng được độc giả 2 nhận nên không được đánh giá; số sao sai bị từ chối.
+        assert.equal((await reader2.put(`/api/sach/${bookB._id}/danh-gia`, { soSao: 5 })).status, 403);
+        assert.equal((await reader1.put(`/api/sach/${bookA._id}/danh-gia`, { soSao: 6 })).status, 400);
+        assert.equal((await reader1.put(`/api/sach/${bookA._id}/danh-gia`, { soSao: 4.5 })).status, 400);
+
+        // Độc giả 1 đã mượn sách A: viết rồi sửa đánh giá; thẻ HTML trong bình luận bị loại bỏ.
+        const created = await reader1.put(`/api/sach/${bookA._id}/danh-gia`, { soSao: 4, binhLuan: "<b>Hay</b> lắm" });
+        assert.equal(created.status, 201);
+        assert.equal(created.data.danhGia.binhLuan, "Hay lắm");
+        assert.equal(created.data.diemTrungBinh, 4);
+        const edited = await reader1.put(`/api/sach/${bookA._id}/danh-gia`, { soSao: 5, binhLuan: "Rất hay" });
+        assert.equal(edited.status, 200);
+        assert.equal(edited.data.diemTrungBinh, 5);
+        const reviewId = edited.data.danhGia._id;
+
+        const mine = (await reader1.get(`/api/sach/${bookA._id}/danh-gia`)).data;
+        assert.equal(mine.coTheDanhGia, true);
+        assert.equal(mine.cuaToi.soSao, 5);
+        assert.equal(mine.items.length, 1);
+        assert.equal(mine.items[0].laCuaToi, true);
+        assert.equal(mine.items[0].docGiaId, undefined, "không lộ id độc giả ra trang công khai");
+        const book = (await guest.get(`/api/sach/${bookA._id}`)).data;
+        assert.equal(book.diemTrungBinh, 5);
+        assert.equal(book.soDanhGia, 1);
+
+        // Quản lý: độc giả không xem được danh sách; ẩn phải có lý do; đánh giá ẩn không tính điểm.
+        assert.equal((await reader1.get("/api/danh-gia")).status, 403);
+        assert.equal((await staff.get("/api/danh-gia")).data.length, 1);
+        assert.equal((await staff.put(`/api/danh-gia/${reviewId}/an`, { an: true })).status, 400);
+        assert.equal((await staff.put(`/api/danh-gia/${reviewId}/an`, { an: true, lyDoAn: "Nội dung không phù hợp" })).status, 200);
+        const hidden = (await guest.get(`/api/sach/${bookA._id}/danh-gia`)).data;
+        assert.equal(hidden.items.length, 0);
+        assert.equal(hidden.soDanhGia, 0);
+        assert.equal((await reader1.get(`/api/sach/${bookA._id}/danh-gia`)).data.cuaToi.an, true);
+        assert.equal((await staff.get("/api/danh-gia?trangThai=an")).data.length, 1);
+        const inbox = (await reader1.get("/api/thong-bao")).data.items;
+        assert.ok(inbox.some(item => item.loai === "danhGia" && item.noiDung.includes("không phù hợp")));
+        assert.equal((await staff.put(`/api/danh-gia/${reviewId}/an`, { an: false })).status, 200);
+        assert.equal((await guest.get(`/api/sach/${bookA._id}/danh-gia`)).data.soDanhGia, 1);
+
+        // Thủ thư không được xóa; độc giả tự xóa đánh giá của mình; admin xóa đánh giá bất kỳ.
+        assert.equal((await staff.del(`/api/danh-gia/${reviewId}`)).status, 403);
+        assert.equal((await reader1.del(`/api/sach/${bookA._id}/danh-gia`)).status, 200);
+        assert.equal((await reader1.del(`/api/sach/${bookA._id}/danh-gia`)).status, 404);
+        assert.equal((await guest.get(`/api/sach/${bookA._id}`)).data.soDanhGia, 0);
+        const again = await reader1.put(`/api/sach/${bookA._id}/danh-gia`, { soSao: 3 });
+        assert.equal(again.status, 201);
+        assert.equal((await admin.del(`/api/danh-gia/${again.data.danhGia._id}`)).status, 200);
+        assert.equal((await guest.get(`/api/sach/${bookA._id}`)).data.diemTrungBinh, 0);
+    });
+
+    await t.test("trích dẫn: công khai chỉ thấy câu đang hiện, thủ thư thêm/sửa, chỉ admin xóa", async () => {
+        const guest = createClient(baseUrl);
+        assert.equal((await guest.get("/api/trich-dan/hom-nay")).data, null);
+        assert.equal((await reader1.post("/api/trich-dan", { noiDung: "Câu của độc giả" })).status, 403);
+        assert.equal((await admin.post("/api/trich-dan", { tacGia: "Thiếu nội dung" })).status, 400);
+        assert.equal((await admin.post("/api/trich-dan", { noiDung: "x".repeat(501) })).status, 400);
+
+        const shown = await admin.post("/api/trich-dan", { noiDung: "Sách là ngọn đèn sáng", tacGia: "Khuyết danh" });
+        assert.equal(shown.status, 201);
+        const hiddenQuote = await admin.post("/api/trich-dan", { noiDung: "Câu đang ẩn", hienThi: false });
+        assert.equal(hiddenQuote.status, 201);
+
+        assert.equal((await guest.get("/api/trich-dan")).data.length, 1);
+        assert.equal((await reader1.get("/api/trich-dan?tatCa=true")).data.length, 1, "độc giả không xem được câu đang ẩn");
+        assert.equal((await admin.get("/api/trich-dan?tatCa=true")).data.length, 2);
+        const paged = (await guest.get("/api/trich-dan?page=1&limit=1&q=khuyết")).data;
+        assert.equal(paged.total, 1);
+        assert.equal(paged.items[0]._id, shown.data._id);
+        assert.equal((await guest.get("/api/trich-dan?q=khongco")).data.length, 0);
+        assert.equal((await guest.get("/api/trich-dan/hom-nay")).data._id, shown.data._id);
+        assert.equal((await guest.get("/api/trich-dan/hom-nay?ngauNhien=true")).data._id, shown.data._id);
+
+        const updated = await admin.put(`/api/trich-dan/${hiddenQuote.data._id}`, { noiDung: "Câu đã sửa", hienThi: true });
+        assert.equal(updated.status, 200);
+        assert.equal((await guest.get("/api/trich-dan")).data.length, 2);
+        assert.equal((await admin.put("/api/trich-dan/abc", { noiDung: "x" })).status, 404);
+        assert.equal((await reader1.del(`/api/trich-dan/${shown.data._id}`)).status, 403);
+        assert.equal((await admin.del(`/api/trich-dan/${shown.data._id}`)).status, 200);
+        assert.equal((await admin.del(`/api/trich-dan/${shown.data._id}`)).status, 404);
+    });
+
+    await t.test("tủ sách cá nhân: thêm, bỏ, giữ thứ tự, dọn khi sách bị xóa", async () => {
+        const guest = createClient(baseUrl);
+        assert.equal((await guest.get("/api/tu-sach")).status, 401);
+        assert.equal((await admin.get("/api/tu-sach")).status, 403);
+
+        assert.equal((await reader1.post(`/api/tu-sach/${bookA._id}`)).status, 201);
+        assert.equal((await reader1.post(`/api/tu-sach/${bookA._id}`)).status, 200, "thêm lại sách đã có không lỗi");
+        assert.equal((await reader1.post("/api/tu-sach/abc")).status, 404);
+        assert.equal((await reader1.post(`/api/tu-sach/${new mongoose.Types.ObjectId()}`)).status, 404);
+        assert.equal((await reader1.post(`/api/tu-sach/${bookB._id}`)).status, 201);
+
+        const shelf = (await reader1.get("/api/tu-sach")).data;
+        assert.deepEqual(shelf.map(book => book._id), [bookB._id, bookA._id], "sách mới thêm đứng trước");
+        assert.ok("soCoTheMuon" in shelf[0]);
+        assert.equal((await reader2.get("/api/tu-sach")).data.length, 0, "mỗi độc giả có tủ sách riêng");
+
+        assert.equal((await reader1.del(`/api/tu-sach/${bookB._id}`)).status, 200);
+        assert.equal((await reader1.del(`/api/tu-sach/${bookB._id}`)).status, 404);
+
+        // Xóa sách thì sách tự biến mất khỏi tủ sách của độc giả.
+        const temp = await admin.upload("POST", "/api/sach", [SAMPLE_COVER], {
+            tenSach: "Sách tạm", donGia: 1000, soQuyen: 1, nhaXuatBanId: bookA.nhaXuatBanId
+        });
+        assert.equal(temp.status, 201);
+        assert.equal((await reader1.post(`/api/tu-sach/${temp.data._id}`)).status, 201);
+        assert.equal((await admin.del(`/api/sach/${temp.data._id}`)).status, 200);
+        const afterDelete = await mongoose.model("DocGia").findById(reader1Id).lean();
+        assert.deepEqual(afterDelete.tuSach.map(String), [String(bookA._id)]);
+    });
+
     await t.test("hồ sơ và đổi mật khẩu", async () => {
         const updated = await reader1.put("/api/auth/ho-so", {
             hoLot: "Nguyễn Văn", ten: "An", email: "r1@test.local", diaChi: "Cần Thơ", phai: "Nam"

@@ -117,6 +117,32 @@ export const muonSachService = {
   remove: id => api.delete(`/muon-sach/${id}`).then(r => r.data)
 };
 
+// Đánh giá sách: ai cũng xem; độc giả đã mượn viết/sửa/xóa đánh giá của mình; thủ thư ẩn/hiện; admin xóa
+export const danhGiaService = {
+  // { diemTrungBinh, soDanhGia, items, total, page, totalPages, cuaToi, coTheDanhGia }
+  forBook: (sachId, params) => api.get(`/sach/${sachId}/danh-gia`, { params }).then(r => r.data),
+  // { soSao: 1–5, binhLuan? }
+  saveMine: (sachId, data) => api.put(`/sach/${sachId}/danh-gia`, data).then(r => r.data),
+  removeMine: sachId => api.delete(`/sach/${sachId}/danh-gia`).then(r => r.data),
+  list: params => api.get("/danh-gia", { params }).then(r => r.data),
+  setHidden: (id, an, lyDoAn) => api.put(`/danh-gia/${id}/an`, an ? { an, lyDoAn } : { an }).then(r => r.data),
+  remove: id => api.delete(`/danh-gia/${id}`).then(r => r.data)
+};
+
+// Trích dẫn: ai cũng xem; thủ thư / admin thêm, sửa; admin xóa
+export const trichDanService = {
+  ...crud("/trich-dan"),
+  // Trích dẫn hôm nay; random = true lấy ngẫu nhiên một câu. Chưa có trích dẫn thì trả về null.
+  today: (random = false) => api.get("/trich-dan/hom-nay", { params: random ? { ngauNhien: "true" } : {} }).then(r => r.data)
+};
+
+// Tủ sách cá nhân (My Shelf) của độc giả
+export const tuSachService = {
+  list: () => api.get("/tu-sach").then(r => r.data),
+  add: sachId => api.post(`/tu-sach/${sachId}`).then(r => r.data),
+  remove: sachId => api.delete(`/tu-sach/${sachId}`).then(r => r.data)
+};
+
 export const thongKeService = {
   get: () => api.get("/thong-ke").then(r => r.data)
 };

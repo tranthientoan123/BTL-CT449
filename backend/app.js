@@ -15,6 +15,9 @@ const thongKeRoutes = require("./routes/thongKe.routes");
 const taiKhoanRoutes = require("./routes/taiKhoan.routes");
 const yeuCauXoaTaiKhoanRoutes = require("./routes/yeuCauXoaTaiKhoan.routes");
 const lienHeRoutes = require("./routes/lienHe.routes");
+const danhGiaRoutes = require("./routes/danhGia.routes");
+const trichDanRoutes = require("./routes/trichDan.routes");
+const tuSachRoutes = require("./routes/tuSach.routes");
 const { stripMongoOperators } = require("./utils/sanitize");
 const { UPLOAD_ROOT } = require("./utils/upload");
 const { allowedOrigins, sessionCookieOptions, corsMiddleware, rejectForeignOrigin } = require("./utils/crossOrigin");
@@ -114,6 +117,9 @@ function createApp({ mongoUrl, sessionSecret, sessionStore, apiRateLimit }) {
     app.use("/api/tai-khoan", taiKhoanRoutes);
     app.use("/api/yeu-cau-xoa-tai-khoan", yeuCauXoaTaiKhoanRoutes);
     app.use("/api/lien-he", lienHeRoutes);
+    app.use("/api/danh-gia", danhGiaRoutes);
+    app.use("/api/trich-dan", trichDanRoutes);
+    app.use("/api/tu-sach", tuSachRoutes);
 
     // Ảnh do người dùng tải lên: chỉ phục vụ file tĩnh, cấm trình duyệt đoán kiểu nội dung.
     app.use("/uploads", express.static(UPLOAD_ROOT, {

@@ -34,4 +34,22 @@ function countActiveLoans(sachIds) {
     return countBySach(ON_LOAN_FILTER, sachIds);
 }
 
-module.exports = { countReservations, countActiveLoans };
+// Bổ sung cho mỗi sách số quyển đang được mượn, đã được đặt trước và còn có thể đặt.
+async function withAvailability(books) {
+    const ids = books.map(book => book._id);
+    const [reservations, loans] = await Promise.all([
+        countReservations(ids),
+        countActiveLoans(ids)
+    ]);
+    return books.map(book => {
+        const soDatTruoc = reservations.get(String(book._id)) || 0;
+        return {
+            ...book,
+            soDangMuon: loans.get(String(book._id)) || 0,
+            soDatTruoc,
+            soCoTheMuon: Math.max(0, (book.soQuyen || 0) - soDatTruoc)
+        };
+    });
+}
+
+module.exports = { countReservations, countActiveLoans, withAvailability };

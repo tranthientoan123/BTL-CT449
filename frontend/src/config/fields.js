@@ -6,6 +6,17 @@ export const nhaXuatBanFields = [
   { key: "diaChi", label: "Địa chỉ" }
 ];
 
+export const trichDanFields = [
+  { key: "noiDung", label: "Nội dung trích dẫn", type: "textarea", required: true, col: 12, hint: "Tối đa 500 ký tự" },
+  { key: "tacGia", label: "Tác giả", hint: "Để trống nếu khuyết danh" },
+  { key: "nguon", label: "Nguồn", hint: "Tên sách, bài viết… (không bắt buộc)" },
+  {
+    key: "hienThi", label: "Trạng thái", type: "select",
+    staticOptions: [{ value: "true", label: "Hiển thị" }, { value: "false", label: "Ẩn" }],
+    hint: "Bỏ trống thì trích dẫn được hiển thị"
+  }
+];
+
 export const sachFields = [
   // Ảnh bìa bắt buộc: thêm sách phải chọn ảnh; khi sửa, chọn ảnh mới để thay.
   {

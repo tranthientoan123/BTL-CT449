@@ -95,6 +95,14 @@
     {
       "key": "hanTra14Ngay",
       "value": ""
+    },
+    {
+      "key": "trichDanId",
+      "value": ""
+    },
+    {
+      "key": "danhGiaId",
+      "value": ""
     }
   ],
   "item": [
@@ -722,6 +730,46 @@
                 "{{sachId}}"
               ]
             }
+          }
+        },
+        {
+          "name": "Đánh giá của sách",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sach/{{sachId}}/danh-gia?page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sach",
+                "{{sachId}}",
+                "danh-gia"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "[Công khai] Điểm trung bình, số đánh giá và danh sách đánh giá đang hiển thị. Độc giả đã đăng nhập nhận thêm `cuaToi` và `coTheDanhGia`."
           }
         },
         {
@@ -1553,8 +1601,8 @@
       ]
     },
     {
-      "name": "7. Thông báo và thống kê",
-      "description": "Thông báo của tài khoản đang đăng nhập (mọi vai trò). Gửi thông báo chung, xem thống kê: nhân viên và admin.",
+      "name": "7. Thông báo, thống kê, trích dẫn và đánh giá",
+      "description": "Thông báo của tài khoản đang đăng nhập (mọi vai trò). Gửi thông báo chung, xem thống kê, thêm/sửa trích dẫn, ẩn/hiện đánh giá: nhân viên và admin.",
       "item": [
         {
           "name": "Thông báo của tôi",
@@ -1751,6 +1799,253 @@
               ]
             },
             "description": "[Nhân viên, admin] Tổng quan, mượn trả, tiền phạt, 6 tháng gần nhất, theo thể loại, top sách, hoạt động gần đây."
+          }
+        },
+        {
+          "name": "Thêm trích dẫn",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 201\", () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "try {",
+                  "    const value = pm.response.json()._id;",
+                  "    if (value) pm.collectionVariables.set(\"trichDanId\", value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/trich-dan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trich-dan"
+              ]
+            },
+            "description": "[Nhân viên, admin] `hienThi: false` để thêm ở trạng thái ẩn.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"noiDung\": \"Trích dẫn thử từ Postman.\",\n  \"tacGia\": \"Postman\",\n  \"nguon\": \"Kiểm thử API\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sửa trích dẫn",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404\", () => pm.expect(pm.response.code).to.be.oneOf([200,404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/trich-dan/{{trichDanId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trich-dan",
+                "{{trichDanId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"noiDung\": \"Trích dẫn thử từ Postman (đã sửa).\",\n  \"tacGia\": \"Postman\",\n  \"hienThi\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Mọi trích dẫn (kể cả đang ẩn)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/trich-dan?tatCa=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trich-dan"
+              ],
+              "query": [
+                {
+                  "key": "tatCa",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "[Nhân viên, admin] Độc giả gửi `tatCa=true` vẫn chỉ nhận trích dẫn đang hiển thị."
+          }
+        },
+        {
+          "name": "Danh sách đánh giá",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "try {",
+                  "    const value = pm.response.json()[0]._id;",
+                  "    if (value) pm.collectionVariables.set(\"danhGiaId\", value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/danh-gia?trangThai=hienThi",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "danh-gia"
+              ],
+              "query": [
+                {
+                  "key": "trangThai",
+                  "value": "hienThi"
+                }
+              ]
+            },
+            "description": "[Nhân viên, admin] `trangThai`: hienThi / an; lọc thêm theo `sachId`."
+          }
+        },
+        {
+          "name": "Ẩn đánh giá",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404\", () => pm.expect(pm.response.code).to.be.oneOf([200,404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/danh-gia/{{danhGiaId}}/an",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "danh-gia",
+                "{{danhGiaId}}",
+                "an"
+              ]
+            },
+            "description": "[Nhân viên, admin] Bắt buộc có lý do; độc giả nhận thông báo. Gửi `{ an: false }` để hiện lại.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"an\": true,\n  \"lyDoAn\": \"Kiểm thử từ Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Hiện lại đánh giá",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404\", () => pm.expect(pm.response.code).to.be.oneOf([200,404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/danh-gia/{{danhGiaId}}/an",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "danh-gia",
+                "{{danhGiaId}}",
+                "an"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"an\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         }
       ]
@@ -2215,6 +2510,234 @@
                 "{{phieuDocGiaId}}"
               ]
             }
+          }
+        },
+        {
+          "name": "Thêm sách vào tủ sách",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 201 hoặc 404 hoặc 409\", () => pm.expect(pm.response.code).to.be.oneOf([200,201,404,409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tu-sach/{{sachId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tu-sach",
+                "{{sachId}}"
+              ]
+            },
+            "description": "[Độc giả] Thêm lại sách đã có trả 200; tủ sách tối đa 100 cuốn."
+          }
+        },
+        {
+          "name": "Tủ sách của tôi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tu-sach",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tu-sach"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Bỏ sách khỏi tủ sách",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404\", () => pm.expect(pm.response.code).to.be.oneOf([200,404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tu-sach/{{sachId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tu-sach",
+                "{{sachId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Viết / sửa đánh giá",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 201 hoặc 403\", () => pm.expect(pm.response.code).to.be.oneOf([200,201,403]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sach/{{sachId}}/danh-gia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sach",
+                "{{sachId}}",
+                "danh-gia"
+              ]
+            },
+            "description": "[Độc giả] Chỉ đánh giá được sách đã từng mượn (chưa mượn trả 403). `soSao` 1–5, `binhLuan` tối đa 1000 ký tự.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"soSao\": 5,\n  \"binhLuan\": \"Sách rất hay.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Xóa đánh giá của tôi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404\", () => pm.expect(pm.response.code).to.be.oneOf([200,404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sach/{{sachId}}/danh-gia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sach",
+                "{{sachId}}",
+                "danh-gia"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Trích dẫn hôm nay",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/trich-dan/hom-nay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trich-dan",
+                "hom-nay"
+              ]
+            },
+            "description": "[Công khai] Mỗi ngày một câu; `ngauNhien=true` lấy ngẫu nhiên."
+          }
+        },
+        {
+          "name": "Danh sách trích dẫn",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/trich-dan?page=1&limit=12&q=học",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trich-dan"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "12"
+                },
+                {
+                  "key": "q",
+                  "value": "học"
+                }
+              ]
+            },
+            "description": "[Công khai] Tìm theo nội dung, tác giả hoặc nguồn."
           }
         },
         {
@@ -2870,6 +3393,34 @@
               "path": [
                 "lien-he",
                 "{{lienHeId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Xóa trích dẫn thử",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200 hoặc 404\", () => pm.expect(pm.response.code).to.be.oneOf([200,404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/trich-dan/{{trichDanId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trich-dan",
+                "{{trichDanId}}"
               ]
             }
           }

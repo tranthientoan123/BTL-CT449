@@ -4,7 +4,7 @@ import LoadState from "../components/LoadState.vue";
 import BookCover from "../components/BookCover.vue";
 import StatusBadge from "../components/StatusBadge.vue";
 import { auth } from "../stores/auth";
-import { muonSachService, sachService, thongBaoService } from "../services/resources";
+import { muonSachService, sachService, thongBaoService, trichDanService } from "../services/resources";
 import { errorMessage } from "../services/api";
 import { formatDate, formatMoney, startOfDay } from "../utils/format";
 import { availableCopies, loanStatus } from "../utils/loanStatus";
@@ -36,6 +36,10 @@ async function load() {
   }
 }
 onMounted(load);
+
+// Trích dẫn hôm nay; lỗi hoặc chưa có trích dẫn thì ẩn khối này, không ảnh hưởng phần còn lại của trang.
+const quote = ref(null);
+onMounted(() => trichDanService.today().then(q => { quote.value = q; }).catch(() => {}));
 
 const greeting = computed(() => {
   const hour = new Date().getHours();
@@ -81,10 +85,22 @@ const categories = computed(() => {
         <div class="d-flex flex-wrap gap-2">
           <router-link to="/tra-cuu" class="btn btn-primary"><i class="bi bi-search me-1" aria-hidden="true"></i>Tra cứu sách</router-link>
           <router-link to="/phieu-cua-toi" class="btn btn-outline-light"><i class="bi bi-journal-bookmark me-1" aria-hidden="true"></i>Phiếu mượn của tôi</router-link>
+          <router-link to="/tu-sach" class="btn btn-outline-light"><i class="bi bi-heart me-1" aria-hidden="true"></i>Tủ sách của tôi</router-link>
           <router-link to="/lien-he" class="btn btn-outline-light"><i class="bi bi-chat-dots me-1" aria-hidden="true"></i>Liên hệ thư viện</router-link>
         </div>
       </div>
     </section>
+
+    <router-link v-if="quote" to="/trich-dan" class="card quote-card mb-4 text-decoration-none" aria-label="Trích dẫn hôm nay, xem thêm trích dẫn">
+      <div class="card-body d-flex align-items-center gap-3">
+        <i class="bi bi-quote fs-2 text-primary" aria-hidden="true"></i>
+        <blockquote class="mb-0 flex-grow-1">
+          <p class="quote-text mb-1">{{ quote.noiDung }}</p>
+          <footer class="small text-muted">— {{ quote.tacGia || "Khuyết danh" }}</footer>
+        </blockquote>
+        <span class="small fw-semibold text-nowrap d-none d-sm-inline">Xem thêm <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+      </div>
+    </router-link>
 
     <LoadState :loading="loading" :error="error" @retry="load">
       <div class="row g-3 mb-4">

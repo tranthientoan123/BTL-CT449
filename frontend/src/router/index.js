@@ -21,6 +21,8 @@ const routes = [
   { path: "/nha-xuat-ban", name: "nha-xuat-ban", component: () => import("../views/NhaXuatBanView.vue"), meta: { title: "Nhà xuất bản", roles: STAFF } },
   { path: "/nhan-vien", name: "nhan-vien", component: () => import("../views/NhanVienView.vue"), meta: { title: "Nhân viên", roles: ADMIN } },
   { path: "/lien-he-doc-gia", name: "lien-he-admin", component: () => import("../views/ContactAdminView.vue"), meta: { title: "Liên hệ từ độc giả", roles: STAFF } },
+  { path: "/quan-ly-danh-gia", name: "danh-gia-admin", component: () => import("../views/ReviewAdminView.vue"), meta: { title: "Đánh giá sách", roles: STAFF } },
+  { path: "/quan-ly-trich-dan", name: "trich-dan-admin", component: () => import("../views/QuoteAdminView.vue"), meta: { title: "Trích dẫn", roles: STAFF } },
   { path: "/quan-ly-tai-khoan", name: "tai-khoan-admin", component: () => import("../views/AccountManagementView.vue"), meta: { title: "Quản lý tài khoản", roles: ADMIN } },
   { path: "/yeu-cau-xoa-tai-khoan", name: "yeu-cau-xoa", component: () => import("../views/DeletionRequestsView.vue"), meta: { title: "Yêu cầu xóa tài khoản", roles: ADMIN } },
 
@@ -29,6 +31,8 @@ const routes = [
   { path: "/lien-he", name: "lien-he", component: () => import("../views/ContactView.vue"), meta: { title: "Liên hệ với chúng tôi", roles: READER } },
   { path: "/tra-cuu", name: "tra-cuu", component: () => import("../views/ReaderCatalogView.vue"), meta: { title: "Tra cứu sách", roles: READER } },
   { path: "/phieu-cua-toi", name: "phieu-cua-toi", component: () => import("../views/MyLoansView.vue"), meta: { title: "Phiếu mượn của tôi", roles: READER } },
+  { path: "/tu-sach", name: "tu-sach", component: () => import("../views/MyShelfView.vue"), meta: { title: "Tủ sách của tôi", roles: READER } },
+  { path: "/trich-dan", name: "trich-dan", component: () => import("../views/QuotesView.vue"), meta: { title: "Trích dẫn", roles: READER } },
 
   // Mọi tài khoản
   { path: "/thong-bao", name: "thong-bao", component: () => import("../views/NotificationsView.vue"), meta: { title: "Thông báo" } },

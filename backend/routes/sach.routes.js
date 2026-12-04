@@ -2,7 +2,8 @@ const express = require("express");
 const router = express.Router();
 
 const sachController = require("../controllers/sachController");
-const { requireAuth, authorize } = require("../utils/auth");
+const danhGiaController = require("../controllers/danhGiaController");
+const { requireAuth, optionalAuth, authorize } = require("../utils/auth");
 const { imageUpload, handleUpload } = require("../utils/upload");
 const { stripMongoOperators } = require("../utils/sanitize");
 const { MAX_ANH_PHU } = require("../models/Sach");
@@ -14,6 +15,11 @@ const adminOnly = [requireAuth, authorize("admin")];
 router.get("/", sachController.getAll);
 router.get("/the-loai", sachController.getCategories);
 router.get("/:id", sachController.getById);
+
+// Đánh giá của một sách: ai cũng xem được; độc giả đã mượn sách thì viết/sửa/xóa đánh giá của mình.
+router.get("/:id/danh-gia", optionalAuth, danhGiaController.forBook);
+router.put("/:id/danh-gia", requireAuth, authorize("docgia"), danhGiaController.saveMine);
+router.delete("/:id/danh-gia", requireAuth, authorize("docgia"), danhGiaController.removeMine);
 
 // Thêm sách: multipart/form-data gồm các trường thông tin và ảnh bìa bắt buộc (trường "anh").
 // Body multipart do multer đọc sau bước làm sạch chung nên phải làm sạch lại.

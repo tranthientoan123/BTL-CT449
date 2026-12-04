@@ -52,29 +52,48 @@ async function saveAccountAndProfile(account, changes, profile) {
     }
 }
 
+// Đọc tài khoản của phiên hiện tại. Trả về { account } khi phiên hợp lệ, { error } khi phiên
+// không còn dùng được (tài khoản bị khóa/xóa, mật khẩu đã đổi — phiên bị hủy luôn), hoặc {} khi chưa đăng nhập.
+async function loadSessionAccount(req) {
+    const accountId = req.session && req.session.accountId;
+    if (!accountId) return {};
+
+    const account = await TaiKhoan.findById(accountId);
+    if (!account || !account.active) {
+        req.session.destroy(() => {});
+        return { error: "Phiên đăng nhập không hợp lệ" };
+    }
+    // Phiên mở trước lần đổi/đặt lại mật khẩu gần nhất không còn hiệu lực.
+    if (
+        account.matKhauDoiLuc &&
+        !(req.session.loginAt >= account.matKhauDoiLuc.getTime())
+    ) {
+        req.session.destroy(() => {});
+        return { error: "Mật khẩu đã được thay đổi, vui lòng đăng nhập lại" };
+    }
+    return { account };
+}
+
 // Middleware bắt buộc đăng nhập: đọc tài khoản từ phiên, chặn tài khoản bị khóa, gắn vào req.account.
 async function requireAuth(req, res, next) {
     try {
-        const accountId = req.session && req.session.accountId;
-        if (!accountId) {
-            return res.status(401).json({ message: "Vui lòng đăng nhập" });
+        const { account, error } = await loadSessionAccount(req);
+        if (!account) {
+            return res.status(401).json({ message: error || "Vui lòng đăng nhập" });
         }
-
-        const account = await TaiKhoan.findById(accountId);
-        if (!account || !account.active) {
-            req.session.destroy(() => {});
-            return res.status(401).json({ message: "Phiên đăng nhập không hợp lệ" });
-        }
-        // Phiên mở trước lần đổi/đặt lại mật khẩu gần nhất không còn hiệu lực.
-        if (
-            account.matKhauDoiLuc &&
-            !(req.session.loginAt >= account.matKhauDoiLuc.getTime())
-        ) {
-            req.session.destroy(() => {});
-            return res.status(401).json({ message: "Mật khẩu đã được thay đổi, vui lòng đăng nhập lại" });
-        }
-
         req.account = account;
+        return next();
+    } catch (error) {
+        return next(error);
+    }
+}
+
+// Middleware đăng nhập tùy chọn cho API công khai: có phiên hợp lệ thì gắn req.account,
+// không có thì vẫn cho đi tiếp (req.account để trống) thay vì trả 401.
+async function optionalAuth(req, res, next) {
+    try {
+        const { account } = await loadSessionAccount(req);
+        if (account) req.account = account;
         return next();
     } catch (error) {
         return next(error);
@@ -98,5 +117,6 @@ module.exports = {
     getIdentifierFilter,
     saveAccountAndProfile,
     requireAuth,
+    optionalAuth,
     authorize
 };

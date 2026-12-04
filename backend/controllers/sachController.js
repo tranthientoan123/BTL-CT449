@@ -4,7 +4,9 @@ const mongoose = require("mongoose");
 const ChiTietMuon = require("../models/ChiTietMuon");
 const generateBusinessCode = require("../utils/generateBusinessCode");
 const { escapeRegex } = require("../utils/sanitize");
-const { countReservations, countActiveLoans } = require("../utils/bookAvailability");
+const { countReservations, withAvailability } = require("../utils/bookAvailability");
+const { removeBookReviews } = require("../utils/reviews");
+const DocGia = require("../models/DocGia");
 const {
     saveBookImage,
     removeBookImages,
@@ -19,24 +21,6 @@ const MAX_PAGE_SIZE = 100;
 function isClientError(error) {
     return error instanceof mongoose.Error.ValidationError ||
         error instanceof mongoose.Error.CastError;
-}
-
-// Bổ sung số quyển đang được mượn, đã được đặt trước và còn có thể đặt.
-async function withAvailability(books) {
-    const ids = books.map(book => book._id);
-    const [reservations, loans] = await Promise.all([
-        countReservations(ids),
-        countActiveLoans(ids)
-    ]);
-    return books.map(book => {
-        const soDatTruoc = reservations.get(String(book._id)) || 0;
-        return {
-            ...book,
-            soDangMuon: loans.get(String(book._id)) || 0,
-            soDatTruoc,
-            soCoTheMuon: Math.max(0, (book.soQuyen || 0) - soDatTruoc)
-        };
-    });
 }
 
 // Các trường thông tin sách nhân viên được nhập qua form (ảnh đi qua API riêng).
@@ -270,6 +254,9 @@ async function remove(req, res) {
         }
 
         await removeBookImages([sach.anhBia, ...(sach.anhPhu || [])]);
+        // Dọn dữ liệu gắn với sách: đánh giá và sách trong tủ sách cá nhân của độc giả.
+        await removeBookReviews(sach._id);
+        await DocGia.updateMany({ tuSach: sach._id }, { $pull: { tuSach: sach._id } });
 
         res.status(200).json({
             message: "Xóa sách thành công"

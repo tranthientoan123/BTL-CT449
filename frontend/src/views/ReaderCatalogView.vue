@@ -6,6 +6,9 @@ import LoadState from "../components/LoadState.vue";
 import PaginationBar from "../components/PaginationBar.vue";
 import BaseModal from "../components/BaseModal.vue";
 import BookCover from "../components/BookCover.vue";
+import StarRating from "../components/StarRating.vue";
+import BookReviews from "../components/BookReviews.vue";
+import { inShelf, loadShelf, toggleShelf } from "../stores/tuSach";
 import { muonSachService, sachService } from "../services/resources";
 import { assetUrl, errorMessage } from "../services/api";
 import { notify } from "../stores/toast";
@@ -37,6 +40,28 @@ async function load() {
   }
 }
 onMounted(load);
+// Tải tủ sách để biết sách nào đã lưu; lỗi thì chỉ ẩn trạng thái đã lưu, không chặn trang tra cứu.
+onMounted(() => loadShelf().catch(() => {}));
+
+// Lưu sách vào tủ sách cá nhân hoặc bỏ ra.
+const shelfBusy = ref(null);
+async function onToggleShelf(b) {
+  shelfBusy.value = b._id;
+  try {
+    const added = await toggleShelf(b);
+    notify(added ? `Đã lưu “${b.tenSach}” vào tủ sách` : `Đã bỏ “${b.tenSach}” khỏi tủ sách`);
+  } catch (e) {
+    notify(errorMessage(e, "Không cập nhật được tủ sách"), "danger");
+  } finally {
+    shelfBusy.value = null;
+  }
+}
+
+// Đánh giá vừa thay đổi trong hộp thoại chi tiết: cập nhật điểm trên thẻ sách mà không tải lại cả danh mục.
+function onReviewChanged(rating) {
+  const book = books.value.find(b => b._id === viewing.value?._id);
+  if (book) Object.assign(book, rating);
+}
 
 const categories = computed(() =>
   [...new Set(books.value.map(b => b.theLoai).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi"))
@@ -166,14 +191,25 @@ const gallery = computed(() => viewing.value ? [viewing.value.anhBia, ...(viewin
     <LoadState :loading="loading" :error="loadError" :empty="!filtered.length" empty-text="Không tìm thấy sách phù hợp" @retry="load">
       <div class="row g-3">
         <div v-for="b in pageItems" :key="b._id" class="col-12 col-sm-6 col-lg-4 col-xxl-3">
-          <article class="card h-100 book-card">
+          <article class="card h-100 book-card position-relative">
             <button type="button" class="book-cover-btn" :aria-label="`Xem chi tiết ${b.tenSach}`" @click="openBook(b)">
               <BookCover :src="b.anhBia" :title="b.tenSach" />
+            </button>
+            <button type="button" class="shelf-toggle" :class="{ active: inShelf(b) }" :disabled="shelfBusy === b._id"
+              :aria-pressed="inShelf(b)" :aria-label="inShelf(b) ? `Bỏ ${b.tenSach} khỏi tủ sách` : `Lưu ${b.tenSach} vào tủ sách`"
+              :title="inShelf(b) ? 'Bỏ khỏi tủ sách' : 'Lưu vào tủ sách'" @click="onToggleShelf(b)">
+              <i class="bi" :class="inShelf(b) ? 'bi-heart-fill' : 'bi-heart'" aria-hidden="true"></i>
             </button>
             <div class="card-body d-flex flex-column">
               <div class="small text-muted">{{ b.theLoai || "Chưa phân loại" }}</div>
               <h2 class="h6 mt-1 mb-1">{{ b.tenSach }}</h2>
-              <div class="small text-muted mb-2">{{ b.nguonGocTacGia || "Chưa rõ tác giả" }}</div>
+              <div class="small text-muted mb-1">{{ b.nguonGocTacGia || "Chưa rõ tác giả" }}</div>
+              <div class="small mb-2">
+                <template v-if="b.soDanhGia">
+                  <StarRating :value="b.diemTrungBinh" /> <span class="text-muted">{{ b.diemTrungBinh }} ({{ b.soDanhGia }})</span>
+                </template>
+                <span v-else class="text-muted">Chưa có đánh giá</span>
+              </div>
               <div class="mt-auto d-flex justify-content-between align-items-center mb-2">
                 <span class="small fw-semibold" :class="availableCopies(b) > 0 ? 'text-success' : 'text-danger'">
                   {{ availableCopies(b) > 0 ? `Còn ${availableCopies(b)} cuốn` : "Đã hết" }}
@@ -217,9 +253,17 @@ const gallery = computed(() => viewing.value ? [viewing.value.anhBia, ...(viewin
           </dl>
           <p v-if="viewing.moTa" class="small" style="white-space: pre-line">{{ viewing.moTa }}</p>
         </div>
+        <div class="col-12 border-top pt-3">
+          <BookReviews :sach-id="viewing._id" @changed="onReviewChanged" />
+        </div>
       </div>
       <template #footer>
         <button type="button" class="btn btn-outline-secondary" @click="viewing = null">Đóng</button>
+        <button type="button" class="btn" :class="inShelf(viewing) ? 'btn-outline-danger' : 'btn-outline-primary'"
+          :disabled="shelfBusy === viewing._id" @click="onToggleShelf(viewing)">
+          <i class="bi me-1" :class="inShelf(viewing) ? 'bi-heart-fill' : 'bi-heart'" aria-hidden="true"></i>
+          {{ inShelf(viewing) ? "Bỏ khỏi tủ sách" : "Lưu vào tủ sách" }}
+        </button>
         <button type="button" class="btn btn-primary" :disabled="!inCart(viewing) && availableCopies(viewing) <= 0" @click="toggleCart(viewing)">
           {{ inCart(viewing) ? "Bỏ khỏi giỏ" : "Thêm vào giỏ" }}
         </button>

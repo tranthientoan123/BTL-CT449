@@ -15,6 +15,8 @@ const LOAI_THONG_BAO = [
     "taiKhoan",
     "lienHe",
     "yeuCauXoa",
+    // Thủ thư ẩn / hiện lại đánh giá sách của độc giả.
+    "danhGia",
     "heThong"
 ];
 

@@ -38,6 +38,12 @@ const docGiaSchema = new mongoose.Schema({
         type: String,
         lowercase: true,
         trim: true
+    },
+
+    // Tủ sách cá nhân (My Shelf): các sách độc giả lưu lại để đọc/mượn sau, mới thêm ở cuối mảng.
+    tuSach: {
+        type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Sach" }],
+        default: []
     }
 }, { collection: "docgias" });
 

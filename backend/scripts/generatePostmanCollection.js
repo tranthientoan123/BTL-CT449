@@ -93,7 +93,8 @@ const collection = {
         ["testReaderPassword", "MatKhau@123"],
         ["sachId", ""], ["sachMoiId", ""], ["nhaXuatBanMoiId", ""], ["docGiaMoiId", ""], ["nhanVienMoiId", ""],
         ["phieuId", ""], ["phieuDocGiaId", ""], ["thongBaoId", ""], ["taiKhoanId", ""], ["lienHeId", ""],
-        ["yeuCauId", ""], ["resetToken", ""], ["ngayHomNay", ""], ["hanTra14Ngay", ""]
+        ["yeuCauId", ""], ["resetToken", ""], ["ngayHomNay", ""], ["hanTra14Ngay", ""],
+        ["trichDanId", ""], ["danhGiaId", ""]
     ].map(([key, value]) => ({ key, value })),
     item: [
         folder("1. Đăng ký và đăng nhập", "Tạo tài khoản độc giả thử, rồi đăng nhập admin cho các thư mục quản trị.", [
@@ -139,6 +140,10 @@ const collection = {
             req("Danh sách thể loại", "GET", "/sach/the-loai"),
             req("Thể loại đang có sách", "GET", "/sach/the-loai", { query: { coSach: "true" } }),
             req("Chi tiết", "GET", "/sach/{{sachId}}"),
+            req("Đánh giá của sách", "GET", "/sach/{{sachId}}/danh-gia", {
+                query: { page: 1, limit: 10 },
+                description: "[Công khai] Điểm trung bình, số đánh giá và danh sách đánh giá đang hiển thị. Độc giả đã đăng nhập nhận thêm `cuaToi` và `coTheDanhGia`."
+            }),
             req("Thêm sách (kèm ảnh bìa)", "POST", "/sach", {
                 form: [
                     ["tenSach", "Sách thử Postman"], ["nhaXuatBanId", "{{nhaXuatBanMoiId}}"], ["donGia", 85000], ["soQuyen", 5],
@@ -197,7 +202,7 @@ const collection = {
                 expect: [200, 409], description: "[Nhân viên, admin] Phiếu không có tiền phạt trả 409."
             })
         ]),
-        folder("7. Thông báo và thống kê", "Thông báo của tài khoản đang đăng nhập (mọi vai trò). Gửi thông báo chung, xem thống kê: nhân viên và admin.", [
+        folder("7. Thông báo, thống kê, trích dẫn và đánh giá", "Thông báo của tài khoản đang đăng nhập (mọi vai trò). Gửi thông báo chung, xem thống kê, thêm/sửa trích dẫn, ẩn/hiện đánh giá: nhân viên và admin.", [
             req("Thông báo của tôi", "GET", "/thong-bao", { query: { limit: 20 }, save: { thongBaoId: ".items[0]._id" } }),
             req("Chỉ thông báo chưa đọc", "GET", "/thong-bao", { query: { chuaDoc: "true" } }),
             req("Đánh dấu đã đọc", "PUT", "/thong-bao/{{thongBaoId}}/da-doc", { expect: [200, 404] }),
@@ -208,7 +213,24 @@ const collection = {
             }),
             req("Thống kê tổng quan", "GET", "/thong-ke", {
                 description: "[Nhân viên, admin] Tổng quan, mượn trả, tiền phạt, 6 tháng gần nhất, theo thể loại, top sách, hoạt động gần đây."
-            })
+            }),
+            req("Thêm trích dẫn", "POST", "/trich-dan", {
+                body: { noiDung: "Trích dẫn thử từ Postman.", tacGia: "Postman", nguon: "Kiểm thử API" }, expect: [201],
+                save: { trichDanId: "._id" }, description: "[Nhân viên, admin] `hienThi: false` để thêm ở trạng thái ẩn."
+            }),
+            req("Sửa trích dẫn", "PUT", "/trich-dan/{{trichDanId}}", {
+                body: { noiDung: "Trích dẫn thử từ Postman (đã sửa).", tacGia: "Postman", hienThi: true }, expect: [200, 404]
+            }),
+            req("Mọi trích dẫn (kể cả đang ẩn)", "GET", "/trich-dan", { query: { tatCa: "true" }, description: "[Nhân viên, admin] Độc giả gửi `tatCa=true` vẫn chỉ nhận trích dẫn đang hiển thị." }),
+            req("Danh sách đánh giá", "GET", "/danh-gia", {
+                query: { trangThai: "hienThi" }, save: { danhGiaId: "[0]._id" },
+                description: "[Nhân viên, admin] `trangThai`: hienThi / an; lọc thêm theo `sachId`."
+            }),
+            req("Ẩn đánh giá", "PUT", "/danh-gia/{{danhGiaId}}/an", {
+                body: { an: true, lyDoAn: "Kiểm thử từ Postman" }, expect: [200, 404],
+                description: "[Nhân viên, admin] Bắt buộc có lý do; độc giả nhận thông báo. Gửi `{ an: false }` để hiện lại."
+            }),
+            req("Hiện lại đánh giá", "PUT", "/danh-gia/{{danhGiaId}}/an", { body: { an: false }, expect: [200, 404] })
         ]),
         folder("8. Quản lý tài khoản", "Chỉ admin; thao tác trên tài khoản độc giả thử.", [
             req("Danh sách tài khoản", "GET", "/tai-khoan", { query: { vaiTro: "docgia", q: "{{testReaderEmail}}" }, save: { taiKhoanId: "[0]._id" } }),
@@ -230,6 +252,16 @@ const collection = {
                 expect: [200, 409], description: "[Độc giả] Chỉ gia hạn được sách đang mượn, chưa quá hạn, một lần (+14 ngày); yêu cầu chưa nhận sách trả 409."
             }),
             req("Hủy yêu cầu mượn", "DELETE", "/muon-sach/{{phieuDocGiaId}}", { expect: [200, 404, 409] }),
+            req("Thêm sách vào tủ sách", "POST", "/tu-sach/{{sachId}}", { expect: [200, 201, 404, 409], description: "[Độc giả] Thêm lại sách đã có trả 200; tủ sách tối đa 100 cuốn." }),
+            req("Tủ sách của tôi", "GET", "/tu-sach"),
+            req("Bỏ sách khỏi tủ sách", "DELETE", "/tu-sach/{{sachId}}", { expect: [200, 404] }),
+            req("Viết / sửa đánh giá", "PUT", "/sach/{{sachId}}/danh-gia", {
+                body: { soSao: 5, binhLuan: "Sách rất hay." }, expect: [200, 201, 403],
+                description: "[Độc giả] Chỉ đánh giá được sách đã từng mượn (chưa mượn trả 403). `soSao` 1–5, `binhLuan` tối đa 1000 ký tự."
+            }),
+            req("Xóa đánh giá của tôi", "DELETE", "/sach/{{sachId}}/danh-gia", { expect: [200, 404] }),
+            req("Trích dẫn hôm nay", "GET", "/trich-dan/hom-nay", { description: "[Công khai] Mỗi ngày một câu; `ngauNhien=true` lấy ngẫu nhiên." }),
+            req("Danh sách trích dẫn", "GET", "/trich-dan", { query: { page: 1, limit: 12, q: "học" }, description: "[Công khai] Tìm theo nội dung, tác giả hoặc nguồn." }),
             req("Gửi liên hệ", "POST", "/lien-he", { body: { chuDe: "hoiDap", tieuDe: "Giờ mở cửa", noiDung: "Thư viện có mở cửa chủ nhật không?" }, expect: [201, 429], save: { lienHeId: "._id" } }),
             req("Liên hệ của tôi", "GET", "/lien-he/cua-toi"),
             req("Gửi yêu cầu xóa tài khoản", "POST", "/yeu-cau-xoa-tai-khoan", { body: { matKhau: "{{testReaderPassword}}", lyDo: "Tài khoản kiểm thử" }, expect: [201, 409], save: { yeuCauId: "._id" } }),
@@ -261,6 +293,7 @@ const collection = {
                 description: "[Admin] Nhân viên còn phụ trách phiếu chưa xong cần `replacementNhanVienId` (409 nếu thiếu)."
             }),
             req("Xóa liên hệ thử", "DELETE", "/lien-he/{{lienHeId}}", { expect: [200, 404] }),
+            req("Xóa trích dẫn thử", "DELETE", "/trich-dan/{{trichDanId}}", { expect: [200, 404] }),
             req("Xóa tài khoản độc giả thử", "DELETE", "/tai-khoan/{{taiKhoanId}}", { expect: [200, 404], description: "[Admin] Đã bị xóa khi duyệt yêu cầu xóa thì trả 404." }),
             req("Đăng xuất", "POST", "/auth/logout")
         ])
