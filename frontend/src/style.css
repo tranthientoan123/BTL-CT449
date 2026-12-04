@@ -318,7 +318,8 @@ a:focus-visible, .nav-link:focus-visible { outline: 3px solid rgba(31, 209, 198,
 .reader-container { width: 100%; max-width: 1320px; margin: 0 auto; }
 .reader-header { position: sticky; top: 0; z-index: 1020; }
 .reader-nav { color: #fff; background: var(--tv-nav-bg); }
-.reader-nav-inner { display: flex; align-items: center; gap: 1.25rem; padding: .55rem 1.75rem; }
+/* Thanh menu được rộng hơn khung nội dung (1600px) để màn hình lớn hiện đủ biểu tượng và tên mà không chồng lên nhau */
+.reader-nav-inner { display: flex; align-items: center; gap: 1.25rem; padding: .55rem 1.75rem; max-width: 1600px; }
 .reader-brand { display: flex; align-items: center; gap: .55rem; color: #fff; text-decoration: none; font-weight: 800; font-size: 1.15rem; letter-spacing: .03em; flex-shrink: 0; }
 .reader-brand svg { filter: drop-shadow(0 3px 8px rgba(31, 209, 198, .25)); }
 .reader-links { gap: .25rem; flex: 1; min-width: 0; }
@@ -399,6 +400,21 @@ a:focus-visible, .nav-link:focus-visible { outline: 3px solid rgba(31, 209, 198,
   mask-image: radial-gradient(70% 60% at 50% 45%, transparent 0%, #000 85%);
 }
 [data-theme="dark"] .page-content::before { --tv-doodle-opacity: .8; }
+/* Trang trí khoảng trống bên trái (ReaderSideDecor): cố định theo màn hình, rộng đúng bằng phần lề
+   ngoài khung nội dung 1320px. Màn hình hẹp hơn 1560px thì lề quá nhỏ nên ẩn đi. */
+.side-decor { position: fixed; top: 0; bottom: 0; left: 0; width: calc((100vw - 1320px) / 2); z-index: -1; pointer-events: none; }
+.side-decor-top { position: absolute; top: 4.5rem; left: 0; width: min(100%, 220px); height: auto; }
+.side-decor-mid { position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%); width: min(80%, 190px); height: auto; }
+.side-decor-dots {
+  position: absolute; left: 0; bottom: 0; width: 100%; height: 300px;
+  background-image: radial-gradient(color-mix(in srgb, var(--tv-purple-ink) 45%, transparent) 1.5px, transparent 1.8px);
+  background-size: 20px 20px;
+  -webkit-mask-image: radial-gradient(circle at 0% 100%, #000 0%, transparent 72%);
+  mask-image: radial-gradient(circle at 0% 100%, #000 0%, transparent 72%);
+}
+[data-theme="dark"] .side-decor { opacity: .6; }
+@media (max-width: 1559.98px) { .side-decor { display: none; } }
+
 /* Biểu tượng ở đầu tiêu đề khối đặt trong ô màu bo góc */
 .section-title > .bi:first-child {
   display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 10px; font-size: 1rem; vertical-align: -.35rem;

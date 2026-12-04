@@ -12,6 +12,7 @@ import GlobalSearch from "./components/GlobalSearch.vue";
 import ReaderTopNav from "./components/ReaderTopNav.vue";
 import ReaderTabBar from "./components/ReaderTabBar.vue";
 import ReaderFooter from "./components/ReaderFooter.vue";
+import ReaderSideDecor from "./components/ReaderSideDecor.vue";
 import ThemeToggle from "./components/ThemeToggle.vue";
 import { adminMenu, readerMenu, staffMenu } from "./config/menu";
 
@@ -53,6 +54,7 @@ onBeforeUnmount(() => window.removeEventListener("auth:expired", onExpired));
   <router-view v-if="isPublic" />
   <!-- Độc giả: menu ngang trên cùng, nội dung căn giữa, thanh tab dưới đáy trên điện thoại -->
   <div v-else-if="auth.account && auth.isReader" class="app-main reader-shell">
+    <ReaderSideDecor />
     <ReaderTopNav :menu="readerMenu" @logout="onLogout" />
     <main class="page-content reader-container"><router-view /></main>
     <ReaderFooter :menu="readerMenu" />
