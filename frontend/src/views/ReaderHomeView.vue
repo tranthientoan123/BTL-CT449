@@ -4,6 +4,8 @@ import { useRouter } from "vue-router";
 import LoadState from "../components/LoadState.vue";
 import BookCover from "../components/BookCover.vue";
 import BookShelf from "../components/BookShelf.vue";
+import SidebarDecor from "../components/SidebarDecor.vue";
+import SidebarArt from "../components/SidebarArt.vue";
 import { auth } from "../stores/auth";
 import { muonSachService, sachService, thongBaoService, trichDanService } from "../services/resources";
 import { errorMessage } from "../services/api";
@@ -127,8 +129,11 @@ const favorite = computed(() => {
 
 <template>
   <div>
-    <section class="home-hero reader-hero card border-0 mb-4">
-      <div class="card-body text-center">
+    <!-- Banner dùng nền và họa tiết của sidebar quản trị: vệt chéo góc trên phải, chồng sách mờ góc dưới phải -->
+    <section class="reader-hero tv-dark-surface mb-4">
+      <div class="tv-decor-corner"><SidebarDecor /></div>
+      <div class="tv-art"><SidebarArt /></div>
+      <div class="reader-hero-body text-center">
         <div class="text-white-50 small mb-1">{{ greeting }}, {{ auth.account?.ten || "bạn đọc" }} · {{ LIBRARY_INFO.slogan }}</div>
         <h1 class="reader-hero-title text-white">Hôm nay bạn muốn đọc gì?</h1>
         <form class="reader-hero-search" role="search" @submit.prevent="search">
@@ -176,8 +181,9 @@ const favorite = computed(() => {
         </div>
       </div>
 
+      <!-- Giờ mở cửa và địa chỉ đã chuyển xuống chân trang (ReaderFooter) -->
       <div class="row g-3">
-        <div class="col-lg-6">
+        <div class="col-lg-8">
           <div class="card h-100">
             <!-- flex-grow-0: tiêu đề không giãn ra khi thẻ bị kéo cao bằng các thẻ bên cạnh -->
             <div class="card-body flex-grow-0 d-flex flex-wrap align-items-center gap-2 pb-2">
@@ -218,7 +224,7 @@ const favorite = computed(() => {
             </div>
           </div>
         </div>
-        <div class="col-md-6 col-lg-3">
+        <div class="col-lg-4">
           <div class="card h-100">
             <div class="card-body flex-grow-0 d-flex flex-wrap align-items-center gap-2 pb-2">
               <h2 class="section-title me-auto"><i class="bi bi-bell me-2" aria-hidden="true"></i>Thông báo</h2>
@@ -231,22 +237,6 @@ const favorite = computed(() => {
               </li>
             </ul>
             <div v-else class="card-body small text-muted">Chưa có thông báo.</div>
-          </div>
-        </div>
-        <div class="col-md-6 col-lg-3">
-          <div class="card h-100">
-            <div class="card-body flex-grow-0 d-flex flex-wrap align-items-center gap-2 pb-2">
-              <h2 class="section-title me-auto"><i class="bi bi-clock me-2" aria-hidden="true"></i>Giờ mở cửa</h2>
-            </div>
-            <ul class="list-group list-group-flush small">
-              <li v-for="h in LIBRARY_INFO.hours" :key="h.days" class="list-group-item d-flex justify-content-between gap-2">
-                <span>{{ h.days }}</span><span class="fw-semibold text-nowrap">{{ h.time }}</span>
-              </li>
-            </ul>
-            <div class="card-body small">
-              <div class="mb-1"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>{{ LIBRARY_INFO.address }}</div>
-              <router-link to="/lien-he" class="fw-semibold text-decoration-none">Liên hệ với chúng tôi <i class="bi bi-arrow-right" aria-hidden="true"></i></router-link>
-            </div>
           </div>
         </div>
       </div>

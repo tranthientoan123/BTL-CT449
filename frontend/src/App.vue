@@ -11,6 +11,7 @@ import SidebarDecor from "./components/SidebarDecor.vue";
 import GlobalSearch from "./components/GlobalSearch.vue";
 import ReaderTopNav from "./components/ReaderTopNav.vue";
 import ReaderTabBar from "./components/ReaderTabBar.vue";
+import ReaderFooter from "./components/ReaderFooter.vue";
 import { adminMenu, readerMenu, staffMenu } from "./config/menu";
 
 const route = useRoute();
@@ -53,6 +54,7 @@ onBeforeUnmount(() => window.removeEventListener("auth:expired", onExpired));
   <div v-else-if="auth.account && auth.isReader" class="app-main reader-shell">
     <ReaderTopNav :menu="readerMenu" @logout="onLogout" />
     <main class="page-content reader-container"><router-view /></main>
+    <ReaderFooter :menu="readerMenu" />
     <ReaderTabBar :menu="readerMenu" @logout="onLogout" />
   </div>
   <div v-else-if="auth.account" class="app-shell">
