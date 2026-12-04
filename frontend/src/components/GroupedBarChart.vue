@@ -62,7 +62,7 @@ const groups = computed(() => {
           <line class="grid-line" :x1="PAD.left" :x2="WIDTH - PAD.right" :y1="y(t)" :y2="y(t)" />
           <text class="axis-label" :x="PAD.left - 10" :y="y(t) + 4" text-anchor="end">{{ t }}</text>
         </g>
-        <line :x1="PAD.left" :x2="WIDTH - PAD.right" :y1="baseY" :y2="baseY" stroke="#d9d6ea" />
+        <line :x1="PAD.left" :x2="WIDTH - PAD.right" :y1="baseY" :y2="baseY" class="axis-line" />
         <g v-for="g in groups" :key="g.label">
           <g v-for="b in g.bars" :key="b.key">
             <rect class="bar" :class="`bar-${b.tone}`" :x="b.x" :y="b.top" :width="b.w" :height="Math.max(baseY - b.top, 0)" rx="4">

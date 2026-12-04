@@ -4,6 +4,7 @@ import { useRoute } from "vue-router";
 import LogoMark from "./LogoMark.vue";
 import UserAvatar from "./UserAvatar.vue";
 import GlobalSearch from "./GlobalSearch.vue";
+import ThemeToggle from "./ThemeToggle.vue";
 import { auth } from "../stores/auth";
 import { notificationState } from "../stores/notifications";
 
@@ -34,6 +35,7 @@ const displayName = computed(() => auth.account?.ten || auth.account?.email || a
           </router-link>
         </nav>
         <div class="reader-actions">
+          <ThemeToggle button-class="reader-icon-btn" />
           <router-link to="/thong-bao" class="reader-icon-btn" :aria-label="`Thông báo, ${notificationState.unread} chưa đọc`" title="Thông báo">
             <i class="bi bi-bell" aria-hidden="true"></i>
             <span v-if="notificationState.unread" class="badge rounded-pill text-bg-danger">

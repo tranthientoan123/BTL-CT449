@@ -43,8 +43,8 @@ const bars = computed(() => {
       <line class="grid-line" :x1="PAD.left" :x2="WIDTH - PAD.right" :y1="y(t)" :y2="y(t)" />
       <text class="axis-label" :x="PAD.left - 10" :y="y(t) + 4" text-anchor="end">{{ t }}</text>
     </g>
-    <line :x1="PAD.left" :x2="PAD.left" :y1="PAD.top" :y2="PAD.top + plotH" stroke="#d9d6ea" />
-    <line :x1="PAD.left" :x2="WIDTH - PAD.right" :y1="PAD.top + plotH" :y2="PAD.top + plotH" stroke="#d9d6ea" />
+    <line :x1="PAD.left" :x2="PAD.left" :y1="PAD.top" :y2="PAD.top + plotH" class="axis-line" />
+    <line :x1="PAD.left" :x2="WIDTH - PAD.right" :y1="PAD.top + plotH" :y2="PAD.top + plotH" class="axis-line" />
     <g v-for="b in bars" :key="b.label">
       <rect class="bar" :x="b.x" :y="b.top" :width="b.barW" :height="Math.max(b.h, 0)" rx="4">
         <title>{{ b.title || b.label }}: {{ b.value }}</title>

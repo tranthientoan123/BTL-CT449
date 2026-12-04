@@ -9,5 +9,8 @@ import "bootstrap-icons/font/bootstrap-icons.css";
 import "./style.css";
 import App from "./App.vue";
 import router from "./router";
+import { initTheme } from "./stores/theme";
 
+// Áp dụng chế độ sáng / tối đã chọn trước khi vẽ giao diện.
+initTheme();
 createApp(App).use(router).mount("#app");

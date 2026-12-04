@@ -12,6 +12,7 @@ import GlobalSearch from "./components/GlobalSearch.vue";
 import ReaderTopNav from "./components/ReaderTopNav.vue";
 import ReaderTabBar from "./components/ReaderTabBar.vue";
 import ReaderFooter from "./components/ReaderFooter.vue";
+import ThemeToggle from "./components/ThemeToggle.vue";
 import { adminMenu, readerMenu, staffMenu } from "./config/menu";
 
 const route = useRoute();
@@ -95,7 +96,8 @@ onBeforeUnmount(() => window.removeEventListener("auth:expired", onExpired));
           <i class="bi bi-list" aria-hidden="true"></i>
         </button>
         <GlobalSearch />
-        <router-link to="/thong-bao" class="btn-icon ms-auto" :aria-label="`Thông báo, ${notificationState.unread} chưa đọc`" title="Thông báo">
+        <ThemeToggle class="ms-auto" />
+        <router-link to="/thong-bao" class="btn-icon" :aria-label="`Thông báo, ${notificationState.unread} chưa đọc`" title="Thông báo">
           <i class="bi bi-bell" aria-hidden="true"></i>
           <span v-if="notificationState.unread" class="badge rounded-pill text-bg-danger">
             {{ notificationState.unread > 99 ? "99+" : notificationState.unread }}

@@ -5,6 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Thư Viện – Quản lý mượn sách</title>
+    <script>
+      // Áp dụng chế độ sáng / tối ngay khi tải trang (trước khi Vue chạy) để không bị chớp nền trắng
+      // khi người dùng đang dùng chế độ tối. Cùng khóa "tv-theme" với src/stores/theme.js.
+      (function () {
+        var mode = "auto";
+        try { mode = localStorage.getItem("tv-theme") || "auto"; } catch (e) {}
+        var dark = mode === "dark" || (mode !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        var root = document.documentElement;
+        root.setAttribute("data-theme", dark ? "dark" : "light");
+        root.setAttribute("data-bs-theme", dark ? "dark" : "light");
+        root.style.colorScheme = dark ? "dark" : "light";
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>
