@@ -9,43 +9,20 @@ import LogoMark from "./components/LogoMark.vue";
 import SidebarArt from "./components/SidebarArt.vue";
 import SidebarDecor from "./components/SidebarDecor.vue";
 import GlobalSearch from "./components/GlobalSearch.vue";
+import ReaderTopNav from "./components/ReaderTopNav.vue";
+import ReaderTabBar from "./components/ReaderTabBar.vue";
+import { adminMenu, readerMenu, staffMenu } from "./config/menu";
 
 const route = useRoute();
 const router = useRouter();
 const sidebarOpen = ref(false);
 const isPublic = computed(() => route.meta.public);
 
-// Menu theo vai trò. exact: chỉ sáng khi đúng đường dẫn (dùng cho trang chủ "/").
-const staffMenu = [
-  { to: "/", label: "Tổng quan", icon: "bi-house-door", exact: true },
-  { to: "/phieu-muon", label: "Phiếu mượn", icon: "bi-file-earmark-text" },
-  { to: "/sach", label: "Sách", icon: "bi-book" },
-  { to: "/doc-gia", label: "Độc giả", icon: "bi-people-fill" },
-  { to: "/nha-xuat-ban", label: "Nhà xuất bản", icon: "bi-bank" },
-  { to: "/lien-he-doc-gia", label: "Liên hệ độc giả", icon: "bi-chat-left-dots" },
-  { to: "/quan-ly-danh-gia", label: "Đánh giá sách", icon: "bi-star" },
-  { to: "/quan-ly-trich-dan", label: "Trích dẫn", icon: "bi-quote" }
-];
-const adminMenu = [
-  { to: "/nhan-vien", label: "Nhân viên", icon: "bi-gear-fill" },
-  { to: "/quan-ly-tai-khoan", label: "Quản lý tài khoản", icon: "bi-shield-lock" },
-  { to: "/yeu-cau-xoa-tai-khoan", label: "Yêu cầu xóa", icon: "bi-person-x" }
-];
-const readerMenu = [
-  { to: "/trang-chu", label: "Trang chủ", icon: "bi-house-door" },
-  { to: "/tra-cuu", label: "Tra cứu sách", icon: "bi-search" },
-  { to: "/phieu-cua-toi", label: "Phiếu mượn của tôi", icon: "bi-journal-bookmark" },
-  { to: "/tu-sach", label: "Tủ sách của tôi", icon: "bi-heart" },
-  { to: "/trich-dan", label: "Trích dẫn", icon: "bi-quote" },
-  { to: "/lien-he", label: "Liên hệ", icon: "bi-chat-dots" }
-];
-const menuGroups = computed(() => {
-  if (auth.isReader) return [{ label: null, items: readerMenu }];
-  return [
-    { label: null, items: staffMenu },
-    ...(auth.isAdmin ? [{ label: "Quản trị", items: adminMenu }] : [])
-  ];
-});
+// Sidebar chỉ dùng cho thủ thư/admin; độc giả dùng menu ngang (ReaderTopNav) và thanh tab dưới đáy (ReaderTabBar).
+const menuGroups = computed(() => [
+  { label: null, items: staffMenu },
+  ...(auth.isAdmin ? [{ label: "Quản trị", items: adminMenu }] : [])
+]);
 const roleLabel = computed(() => ({ admin: "Quản trị viên", nhanvien: "Thủ thư", docgia: "Độc giả" })[auth.account?.vaiTro] || "");
 const displayName = computed(() => auth.account?.ten || auth.account?.email || auth.account?.soDienThoai || "");
 
@@ -72,6 +49,12 @@ onBeforeUnmount(() => window.removeEventListener("auth:expired", onExpired));
 
 <template>
   <router-view v-if="isPublic" />
+  <!-- Độc giả: menu ngang trên cùng, nội dung căn giữa, thanh tab dưới đáy trên điện thoại -->
+  <div v-else-if="auth.account && auth.isReader" class="app-main reader-shell">
+    <ReaderTopNav :menu="readerMenu" @logout="onLogout" />
+    <main class="page-content reader-container"><router-view /></main>
+    <ReaderTabBar :menu="readerMenu" @logout="onLogout" />
+  </div>
   <div v-else-if="auth.account" class="app-shell">
     <div v-if="sidebarOpen" class="sidebar-backdrop d-lg-none" @click="sidebarOpen = false"></div>
     <aside class="app-sidebar" :class="{ open: sidebarOpen, compact: auth.isAdmin }" aria-label="Điều hướng chính">
@@ -120,7 +103,7 @@ onBeforeUnmount(() => window.removeEventListener("auth:expired", onExpired));
       <main class="page-content"><router-view /></main>
     </div>
   </div>
-  <div class="toast-container position-fixed bottom-0 end-0 p-3" aria-live="polite">
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" :class="{ 'above-tabbar': auth.isReader }" aria-live="polite">
     <div v-for="t in toasts" :key="t.id" class="toast show align-items-center border-0"
       :class="t.type === 'success' ? 'text-bg-success' : 'text-bg-danger'" role="status">
       <div class="toast-body">{{ t.message }}</div>
