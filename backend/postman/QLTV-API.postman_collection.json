@@ -1319,7 +1319,7 @@
                 "muon-sach"
               ]
             },
-            "description": "[Đã đăng nhập] Độc giả tự gửi thì bỏ `docGiaId`. `ngayMuon` là ngày hẹn nhận sách, `hanTraDuKien` (không bắt buộc) là hạn trả mong muốn, tối đa 14 ngày sau ngày hẹn nhận.",
+            "description": "[Đã đăng nhập] Độc giả tự gửi thì bỏ `docGiaId`. `ngayMuon` là ngày hẹn nhận sách (từ hôm nay đến tối đa 7 ngày sau), `hanTraDuKien` (không bắt buộc) là hạn trả mong muốn, tối đa 14 ngày sau ngày hẹn nhận.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"docGiaId\": \"{{docGiaMoiId}}\",\n  \"sachIds\": [\n    \"{{sachId}}\"\n  ],\n  \"ngayMuon\": \"{{ngayHomNay}}\",\n  \"hanTraDuKien\": \"{{hanTra14Ngay}}\"\n}",

@@ -1,3 +1,6 @@
+// Ngày hẹn nhận sách xa nhất tính từ hôm nay (khớp với MAX_PICKUP_DAYS_AHEAD ở backend).
+export const MAX_PICKUP_DAYS_AHEAD = 7;
+
 // Thông tin thư viện hiển thị ở Trang chủ và trang Liên hệ. Sửa tại đây khi có thông tin thật.
 export const LIBRARY_INFO = {
   name: "Thư Viện",
@@ -13,7 +16,7 @@ export const LIBRARY_INFO = {
   rules: [
     "Mượn tối đa 14 ngày, gia hạn 1 lần thêm 14 ngày khi chưa quá hạn.",
     "Trả trễ phạt 10.000 đ/ngày; sách hư hỏng nhẹ phạt 15.000 đ, rách phạt bằng giá sách.",
-    "Đặt mượn trực tuyến, nhận sách tại quầy từ ngày hẹn sau khi yêu cầu được duyệt."
+    `Đặt mượn trực tuyến (hẹn nhận trong vòng ${MAX_PICKUP_DAYS_AHEAD} ngày), nhận sách tại quầy từ ngày hẹn sau khi yêu cầu được duyệt.`
   ]
 };
 

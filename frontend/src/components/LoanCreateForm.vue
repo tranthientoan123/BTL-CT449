@@ -6,8 +6,9 @@ import BookCover from "./BookCover.vue";
 import { auth } from "../stores/auth";
 import { docGiaService, muonSachService, nhanVienService, sachService } from "../services/resources";
 import { errorMessage } from "../services/api";
-import { fullName, normalizeText, toDateInput } from "../utils/format";
+import { addDays, fullName, normalizeText, toDateInput } from "../utils/format";
 import { availableCopies } from "../utils/loanStatus";
+import { MAX_PICKUP_DAYS_AHEAD } from "../config/library";
 
 const emit = defineEmits(["close", "created"]);
 
@@ -22,6 +23,8 @@ const bookSearch = ref("");
 const saving = ref(false);
 const error = ref("");
 const today = toDateInput();
+// Ngày hẹn nhận xa nhất được chọn (backend cũng chặn ngày quá giới hạn này).
+const maxPickup = toDateInput(addDays(new Date(), MAX_PICKUP_DAYS_AHEAD));
 
 // Tải danh sách độc giả và sách (admin tải thêm nhân viên) cho các ô chọn của form lập phiếu.
 async function loadOptions() {
@@ -60,6 +63,9 @@ async function onSubmit() {
   if (!form.docGiaId) return (error.value = "Hãy chọn độc giả");
   if (!form.sachIds.length) return (error.value = "Hãy chọn ít nhất một cuốn sách");
   if (!form.ngayMuon) return (error.value = "Hãy chọn ngày hẹn nhận");
+  if (form.ngayMuon < today || form.ngayMuon > maxPickup) {
+    return (error.value = `Ngày hẹn nhận phải từ hôm nay đến tối đa ${MAX_PICKUP_DAYS_AHEAD} ngày sau`);
+  }
   if (auth.isAdmin && !form.nhanVienId) return (error.value = "Hãy chọn nhân viên phụ trách");
   saving.value = true;
   try {
@@ -128,7 +134,7 @@ async function onSubmit() {
         </div>
         <div class="col-md-6">
           <label for="loan-ngaymuon" class="form-label">Ngày hẹn nhận <span class="text-danger" aria-hidden="true">*</span></label>
-          <input id="loan-ngaymuon" v-model="form.ngayMuon" type="date" class="form-control" :min="today" required />
+          <input id="loan-ngaymuon" v-model="form.ngayMuon" type="date" class="form-control" :min="today" :max="maxPickup" required />
         </div>
       </form>
     </LoadState>

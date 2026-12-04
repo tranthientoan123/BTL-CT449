@@ -11,7 +11,8 @@ const {
     normalizeEmail,
     normalizePhone,
     isValidEmail,
-    getIdentifierFilter
+    getIdentifierFilter,
+    saveAccountAndProfile
 } = require("../utils/auth");
 const { createLoginLimiter } = require("../utils/rateLimit");
 const { validateReaderProfile, updateReaderProfile } = require("../utils/readerProfile");
@@ -20,6 +21,12 @@ const { sessionCookieOptions } = require("../utils/crossOrigin");
 const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 128;
 const loginLimiter = createLoginLimiter();
+// Giới hạn thêm theo riêng IP (20 lần sai / 15 phút, mọi tài khoản cộng dồn) để chặn kiểu
+// thử một mật khẩu trên rất nhiều tài khoản; giới hạn theo IP + tài khoản ở trên không bắt được kiểu này.
+const loginIpLimiter = createLoginLimiter({ maxAttempts: 20 });
+// Bản băm giả để so sánh khi không có tài khoản: thời gian phản hồi vẫn như khi sai mật khẩu,
+// nên không đo được thời gian để đoán email/số điện thoại nào đã đăng ký.
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync(crypto.randomBytes(16).toString("hex"), 12);
 // Giới hạn gửi email quên mật khẩu: 3 lần / 15 phút cho mỗi IP + email.
 const forgotLimiter = createLoginLimiter({ maxAttempts: 3 });
 const REMEMBER_ME_MS = 30 * 24 * 60 * 60 * 1000;
@@ -138,10 +145,22 @@ async function register(req, res) {
     }
 }
 
+// Ghi một lần đăng nhập sai vào cả hai bộ đếm (theo IP + định danh và theo riêng IP).
+// Đăng nhập đúng chỉ xóa bộ đếm theo IP + định danh: bộ đếm theo IP tự hết sau 15 phút,
+// để kẻ tấn công không thể đăng nhập tài khoản của chính mình nhằm xóa bộ đếm.
+function recordLoginFailure(ip, identifier) {
+    loginLimiter.recordFailure(ip, identifier);
+    loginIpLimiter.recordFailure(ip, "");
+}
+
 // POST /api/auth/dang-nhap: đăng nhập bằng email hoặc số điện thoại, có giới hạn số lần nhập sai.
 async function login(req, res) {
     const identifier = req.body && req.body.identifier;
-    const retryAfter = loginLimiter.retryAfter(req.ip, identifier);
+    // Định danh rỗng: bộ đếm của loginIpLimiter chỉ tính theo IP.
+    const retryAfter = Math.max(
+        loginLimiter.retryAfter(req.ip, identifier),
+        loginIpLimiter.retryAfter(req.ip, "")
+    );
     if (retryAfter > 0) {
         res.set("Retry-After", String(retryAfter));
         return res.status(429).json({
@@ -153,13 +172,15 @@ async function login(req, res) {
         const filter = getIdentifierFilter(identifier);
         const password = req.body && req.body.password;
         if (!filter || typeof password !== "string") {
-            loginLimiter.recordFailure(req.ip, identifier);
+            recordLoginFailure(req.ip, identifier);
             return res.status(401).json({ message: "Thông tin đăng nhập không chính xác" });
         }
 
         const account = await TaiKhoan.findOne(filter).select("+passwordHash");
-        if (!account || !(await bcrypt.compare(password, account.passwordHash))) {
-            loginLimiter.recordFailure(req.ip, identifier);
+        // Luôn chạy bcrypt.compare (với bản băm giả khi không có tài khoản) để thời gian xử lý như nhau.
+        const passwordOk = await bcrypt.compare(password, account ? account.passwordHash : DUMMY_PASSWORD_HASH);
+        if (!account || !passwordOk) {
+            recordLoginFailure(req.ip, identifier);
             return res.status(401).json({ message: "Thông tin đăng nhập không chính xác" });
         }
         if (!account.active) {
@@ -274,10 +295,10 @@ async function updateStaffProfile(req, res) {
         nhanVien.diaChi = diaChi || undefined;
         await nhanVien.validate();
 
-        req.account.email = email || undefined;
-        req.account.soDienThoai = soDienThoai || undefined;
-        await req.account.save();
-        await nhanVien.save();
+        await saveAccountAndProfile(req.account, {
+            email: email || undefined,
+            soDienThoai: soDienThoai || undefined
+        }, nhanVien);
         return res.json({ message: "Đã cập nhật hồ sơ", hoSo: nhanVien });
     } catch (error) {
         if (error.code === 11000) {

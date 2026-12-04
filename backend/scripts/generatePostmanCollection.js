@@ -177,7 +177,7 @@ const collection = {
             req("Lập phiếu hộ độc giả", "POST", "/muon-sach", {
                 body: { docGiaId: "{{docGiaMoiId}}", sachIds: ["{{sachId}}"], ngayMuon: today, hanTraDuKien: "{{hanTra14Ngay}}" },
                 expect: [201, 409], save: { phieuId: "._id" },
-                description: "[Đã đăng nhập] Độc giả tự gửi thì bỏ `docGiaId`. `ngayMuon` là ngày hẹn nhận sách, `hanTraDuKien` (không bắt buộc) là hạn trả mong muốn, tối đa 14 ngày sau ngày hẹn nhận."
+                description: "[Đã đăng nhập] Độc giả tự gửi thì bỏ `docGiaId`. `ngayMuon` là ngày hẹn nhận sách (từ hôm nay đến tối đa 7 ngày sau), `hanTraDuKien` (không bắt buộc) là hạn trả mong muốn, tối đa 14 ngày sau ngày hẹn nhận."
             }),
             req("Chi tiết phiếu", "GET", "/muon-sach/{{phieuId}}"),
             req("Duyệt", "PUT", "/muon-sach/{{phieuId}}/duyet", { expect: [200, 409] }),

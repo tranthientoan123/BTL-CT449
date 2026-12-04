@@ -57,6 +57,36 @@ async function expireHold(detailId, now = new Date()) {
     return expired;
 }
 
+// Yêu cầu chờ duyệt đã qua hết ngày hẹn nhận mà thư viện chưa duyệt thì tự từ chối (không phạt),
+// để không nằm mãi trong danh sách chờ duyệt. Trả về số yêu cầu đã từ chối.
+const STALE_REQUEST_REASON = "Đã qua ngày hẹn nhận nhưng yêu cầu chưa được duyệt; vui lòng gửi yêu cầu mới";
+async function rejectStaleRequests(now) {
+    const stale = await ChiTietMuon.find({
+        trangThaiDuyet: "choDuyet",
+        ngayTra: null,
+        ngayMuon: { $lt: startOfDay(now) }
+    }).select("_id").lean();
+
+    let daTuChoi = 0;
+    for (const { _id } of stale) {
+        // Điều kiện kiểm tra lại "choDuyet": nếu nhân viên vừa duyệt/từ chối thì bỏ qua.
+        const rejected = await ChiTietMuon.findOneAndUpdate(
+            { _id, trangThaiDuyet: "choDuyet" },
+            { $set: { trangThaiDuyet: "tuChoi", lyDoTuChoi: STALE_REQUEST_REASON } },
+            { returnDocument: "after", runValidators: true }
+        ).populate("sachId", "tenSach");
+        if (!rejected) continue;
+        daTuChoi += 1;
+        await notifyReader(await readerIdOf(rejected), {
+            loai: "tuChoi",
+            tieuDe: "Yêu cầu mượn đã bị hủy",
+            noiDung: `Yêu cầu mượn "${rejected.sachId?.tenSach || "sách"}" bị hủy. Lý do: ${STALE_REQUEST_REASON}.`,
+            chiTietMuonId: rejected._id
+        });
+    }
+    return daTuChoi;
+}
+
 // Nhắc độc giả có phiếu sắp hết thời gian giữ chỗ (mỗi phiếu chỉ nhắc một lần).
 async function remindExpiringHolds(now) {
     const soon = await ChiTietMuon.find({
@@ -89,7 +119,7 @@ async function remindExpiringHolds(now) {
 }
 
 // Một lượt xử lý giữ chỗ: gán hạn cho phiếu đã duyệt từ trước khi có tính năng này,
-// nhắc phiếu sắp hết hạn, rồi hủy và phạt các phiếu đã quá hạn.
+// nhắc phiếu sắp hết hạn, hủy và phạt các phiếu đã quá hạn, rồi từ chối yêu cầu chờ duyệt đã quá ngày hẹn.
 async function runPickupHolds({ now = new Date() } = {}) {
     // Phiếu cũ chưa có hạn giữ chỗ: cho thêm 24 giờ kể từ bây giờ thay vì hủy và phạt ngay.
     await ChiTietMuon.updateMany(
@@ -103,14 +133,17 @@ async function runPickupHolds({ now = new Date() } = {}) {
     for (const { _id } of overdue) {
         if (await expireHold(_id, now)) daHuy += 1;
     }
-    return { nhacNho, daHuy };
+    const daTuChoi = await rejectStaleRequests(now);
+    return { nhacNho, daHuy, daTuChoi };
 }
 
 // Chạy ngay khi server khởi động rồi lặp lại mỗi 15 phút.
 function startPickupHoldScheduler({ intervalMs = DEFAULT_INTERVAL_MS } = {}) {
     const run = () => runPickupHolds()
-        .then(({ nhacNho, daHuy }) => {
-            if (nhacNho || daHuy) console.log(`Giữ chỗ: nhắc ${nhacNho} phiếu, hủy ${daHuy} phiếu quá hạn nhận`);
+        .then(({ nhacNho, daHuy, daTuChoi }) => {
+            if (nhacNho || daHuy || daTuChoi) {
+                console.log(`Giữ chỗ: nhắc ${nhacNho} phiếu, hủy ${daHuy} phiếu quá hạn nhận, từ chối ${daTuChoi} yêu cầu quá ngày hẹn`);
+            }
         })
         .catch(error => console.error("Không thể xử lý phiếu giữ chỗ:", error));
 

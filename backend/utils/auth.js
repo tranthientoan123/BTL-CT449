@@ -33,6 +33,25 @@ function getIdentifierFilter(identifier) {
     return soDienThoai ? { soDienThoai } : null;
 }
 
+// Ghi `changes` vào tài khoản rồi lưu tài khoản và hồ sơ (độc giả/nhân viên) gắn với nó.
+// Không có transaction nên nếu lưu hồ sơ lỗi thì trả tài khoản về giá trị cũ,
+// để email/số điện thoại đăng nhập không lệch với thông tin trên hồ sơ.
+async function saveAccountAndProfile(account, changes, profile) {
+    const previous = {};
+    for (const key of Object.keys(changes)) previous[key] = account.get(key);
+    account.set(changes);
+    await account.save();
+    try {
+        await profile.save();
+    } catch (error) {
+        account.set(previous);
+        await account.save().catch(rollbackError => {
+            console.error("Không thể hoàn tác tài khoản sau khi lưu hồ sơ thất bại:", rollbackError);
+        });
+        throw error;
+    }
+}
+
 // Middleware bắt buộc đăng nhập: đọc tài khoản từ phiên, chặn tài khoản bị khóa, gắn vào req.account.
 async function requireAuth(req, res, next) {
     try {
@@ -77,6 +96,7 @@ module.exports = {
     normalizePhone,
     isValidEmail,
     getIdentifierFilter,
+    saveAccountAndProfile,
     requireAuth,
     authorize
 };

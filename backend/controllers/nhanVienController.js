@@ -8,7 +8,8 @@ const generateBusinessCode = require("../utils/generateBusinessCode");
 const {
     normalizeEmail,
     normalizePhone,
-    isValidEmail
+    isValidEmail,
+    saveAccountAndProfile
 } = require("../utils/auth");
 
 // Kiểm tra email, số điện thoại và mật khẩu của tài khoản nhân viên
@@ -64,6 +65,9 @@ async function getAll(req, res) {
 
 // GET /api/nhan-vien/:id: chi tiết một nhân viên.
 async function getById(req, res) {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+        return res.status(404).json({ message: "Không tìm thấy nhân viên" });
+    }
     try {
         const nhanVien = await NhanVien.findById(req.params.id);
 
@@ -143,6 +147,9 @@ async function update(req, res) {
     if (requestedRole && !["admin", "nhanvien"].includes(requestedRole)) {
         return res.status(400).json({ message: "Vai trò nhân viên không hợp lệ" });
     }
+    if (!mongoose.isValidObjectId(req.params.id)) {
+        return res.status(404).json({ message: "Không tìm thấy nhân viên" });
+    }
 
     try {
         const nhanVien = await NhanVien.findById(req.params.id);
@@ -176,14 +183,21 @@ async function update(req, res) {
         nhanVien.soDienThoai = req.body.soDienThoai;
         await nhanVien.validate();
 
-        account.email = accountDetails.email || undefined;
-        account.soDienThoai = accountDetails.soDienThoai || undefined;
-        account.vaiTro = vaiTro;
+        const changes = {
+            email: accountDetails.email || undefined,
+            soDienThoai: accountDetails.soDienThoai || undefined,
+            vaiTro
+        };
         if (req.body.password) {
-            account.passwordHash = await bcrypt.hash(req.body.password, 12);
+            changes.passwordHash = await bcrypt.hash(req.body.password, 12);
+            // Đổi mật khẩu thì các phiên đang đăng nhập của nhân viên này bị đăng xuất (xem requireAuth).
+            changes.matKhauDoiLuc = new Date();
         }
-        await account.save();
-        await nhanVien.save();
+        await saveAccountAndProfile(account, changes, nhanVien);
+        // Admin tự đổi mật khẩu của chính mình ở đây thì giữ lại phiên hiện tại (giống đổi mật khẩu ở trang Tài khoản).
+        if (changes.matKhauDoiLuc && String(account._id) === String(req.account._id)) {
+            req.session.loginAt = Date.now();
+        }
 
         return res.json({ ...nhanVien.toObject(), vaiTro });
 

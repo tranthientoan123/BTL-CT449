@@ -84,16 +84,16 @@ Collection chỉ sửa và xóa dữ liệu do chính nó tạo ra, nên chạy 
 
 Luồng mượn: **gửi yêu cầu → duyệt / từ chối → nhận sách trong 24 giờ (quá hạn thì tự hủy, phạt) → (gia hạn) → trả sách → thanh toán phạt**.
 
-- **Gửi yêu cầu:** độc giả chọn một hoặc nhiều sách, ngày hẹn nhận (không trước hôm nay) và hạn trả dự kiến (tối đa 14 ngày sau ngày hẹn nhận). Bị từ chối nếu sách đã hết hoặc độc giả đang có yêu cầu/đang mượn chính cuốn đó.
+- **Gửi yêu cầu:** độc giả chọn một hoặc nhiều sách, ngày hẹn nhận (từ hôm nay đến tối đa 7 ngày sau) và hạn trả dự kiến (tối đa 14 ngày sau ngày hẹn nhận). Bị từ chối nếu sách đã hết hoặc độc giả đang có yêu cầu/đang mượn chính cuốn đó.
 - **Tồn kho:** `soQuyen` là số quyển đang ở trong kho; giảm khi giao sách, tăng khi trả (trừ sách bị rách). Phiếu đã duyệt nhưng chưa nhận sách được tính là _đặt trước_. Số có thể mượn bằng `soQuyen` trừ số đặt trước.
-- **Duyệt:** chỉ duyệt được khi còn quyển chưa bị đặt trước; nếu không, nhân viên phải từ chối kèm lý do.
+- **Duyệt:** chỉ duyệt được khi còn quyển chưa bị đặt trước; nếu không, nhân viên phải từ chối kèm lý do. Yêu cầu đã qua hết ngày hẹn nhận mà chưa được duyệt thì tác vụ nền tự từ chối (không phạt) và báo cho độc giả.
 - **Giữ chỗ 24 giờ:** phiếu đã duyệt được giữ sách 24 giờ, tính từ 0 giờ ngày hẹn nhận (hoặc từ lúc duyệt nếu duyệt muộn hơn). Còn dưới 6 giờ thì độc giả được nhắc. Quá hạn không đến nhận: phiếu tự hủy (trạng thái _Quá hạn nhận_), quyển sách được nhả cho người khác và độc giả bị phạt 5.000 đ. Tác vụ nền kiểm tra mỗi 15 phút; nhân viên bấm giao sách cho phiếu đã quá hạn cũng bị chặn và phiếu bị hủy ngay.
 - **Nhận sách:** chỉ từ ngày hẹn trở đi; hạn trả mặc định giữ đúng số ngày độc giả đã chọn, nhân viên sửa được, tối đa 14 ngày.
 - **Gia hạn:** độc giả gia hạn 1 lần, thêm 14 ngày, khi sách chưa quá hạn và không có độc giả khác đang chờ cuốn đó vượt quá số quyển trong kho.
 - **Tiền phạt:** 5.000 đ nếu không đến nhận sách đã đặt trong 24 giờ; 10.000 đ cho mỗi ngày trễ; 15.000 đ nếu hư hại nhẹ; bằng đơn giá nếu sách bị rách. Nhân viên ghi nhận thanh toán; phiếu còn nợ phạt thì không xóa được.
 - **Thông báo:** tự gửi ở mỗi bước. Tác vụ nền chạy khi server khởi động và sau đó mỗi 6 giờ, nhắc sách _sắp đến hạn_ (trong 2 ngày) và _quá hạn_; mỗi hạn trả chỉ nhắc một lần.
 - **Bảo mật:**
-  - Đăng nhập sai 5 lần trong 15 phút bị khóa tạm theo IP và tài khoản.
+  - Đăng nhập sai 5 lần trong 15 phút bị khóa tạm theo IP và tài khoản; sai tổng cộng 20 lần từ một IP (cộng dồn mọi tài khoản) cũng bị khóa tạm. Khi tài khoản không tồn tại, thời gian phản hồi vẫn như khi sai mật khẩu.
   - Payload chứa toán tử MongoDB (`$...`) bị loại bỏ.
   - Tài khoản bị khóa không đăng nhập được, phiên đang mở cũng bị chặn ngay.
   - Đổi hoặc đặt lại mật khẩu sẽ đăng xuất mọi phiên khác của tài khoản; quên mật khẩu giới hạn 3 lần / 15 phút.
@@ -132,7 +132,7 @@ Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `m
 | `DELETE /doc-gia/:id` | Admin | Xóa độc giả |
 | `/nhan-vien` (CRUD) | Admin                                         | Nhân viên và tài khoản; xóa nhân viên đang phụ trách phiếu cần `replacementNhanVienId`                                                                                                        |
 | `GET /muon-sach`, `GET /muon-sach/:id`                                           | Đã đăng nhập                                  | Phiếu mượn (độc giả chỉ thấy phiếu của mình); có trường `trangThai` tổng hợp                                                                                                                  |
-| `POST /muon-sach`                                                                | Đã đăng nhập                                  | `{ sachIds: [...], ngayMuon: "YYYY-MM-DD", hanTraDuKien?: "YYYY-MM-DD" }` (hạn trả dự kiến sau ngày hẹn nhận, tối đa 14 ngày; bỏ trống thì lấy 14 ngày); nhân viên tạo hộ thì thêm `docGiaId` |
+| `POST /muon-sach`                                                                | Đã đăng nhập                                  | `{ sachIds: [...], ngayMuon: "YYYY-MM-DD", hanTraDuKien?: "YYYY-MM-DD" }` (ngày hẹn nhận tối đa 7 ngày kể từ hôm nay; hạn trả dự kiến sau ngày hẹn nhận, tối đa 14 ngày; bỏ trống thì lấy 14 ngày); nhân viên tạo hộ thì thêm `docGiaId` |
 | `PUT /muon-sach/:id/duyet`, `/tu-choi`                                           | Nhân viên, admin                              | Duyệt; từ chối kèm `{ lyDoTuChoi }`                                                                                                                                                           |
 | `PUT /muon-sach/:id/nhan`                                                        | Nhân viên, admin                              | Giao sách `{ ngayHenTra?, nhanVienId? }`; bỏ trống `ngayHenTra` thì giữ đúng số ngày mượn độc giả đã chọn, tính từ hôm nay; admin phải chỉ định `nhanVienId`                                  |
 | `PUT /muon-sach/:id/gia-han`                                                     | Độc giả                                       | Gia hạn                                                                                                                                                                                       |

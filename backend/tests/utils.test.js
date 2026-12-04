@@ -125,3 +125,37 @@ test("holdDeadline: 24 giờ từ 0 giờ ngày hẹn nhận, hoặc từ lúc d
     assert.equal(holdDeadline(new Date(2026, 10, 29), approvedAt).getTime(), new Date(2026, 10, 30, 15, 30).getTime());
     assert.equal(holdDeadline(new Date(2026, 10, 27), approvedAt).getTime(), new Date(2026, 10, 30, 15, 30).getTime());
 });
+
+// Tài khoản giả có get/set/save như document Mongoose, ghi lại các lần lưu để kiểm tra.
+function fakeAccount(values) {
+    const saved = [];
+    return {
+        saved,
+        get: key => values[key],
+        set: changes => Object.assign(values, changes),
+        save: async () => saved.push({ ...values })
+    };
+}
+
+test("saveAccountAndProfile lưu tài khoản rồi hồ sơ", async () => {
+    const { saveAccountAndProfile } = require("../utils/auth");
+    const account = fakeAccount({ email: "cu@a.vn", soDienThoai: "0900000001" });
+    let profileSaved = false;
+    await saveAccountAndProfile(account, { email: "moi@a.vn" }, { save: async () => { profileSaved = true; } });
+    assert.equal(account.get("email"), "moi@a.vn");
+    assert.equal(account.saved.length, 1);
+    assert.ok(profileSaved);
+});
+
+test("saveAccountAndProfile trả tài khoản về giá trị cũ khi lưu hồ sơ lỗi", async () => {
+    const { saveAccountAndProfile } = require("../utils/auth");
+    const account = fakeAccount({ email: "cu@a.vn", soDienThoai: "0900000001" });
+    const failingProfile = { save: async () => { throw new Error("lỗi lưu hồ sơ"); } };
+    await assert.rejects(
+        saveAccountAndProfile(account, { email: "moi@a.vn", soDienThoai: undefined }, failingProfile),
+        /lỗi lưu hồ sơ/
+    );
+    assert.equal(account.get("email"), "cu@a.vn");
+    assert.equal(account.get("soDienThoai"), "0900000001");
+    assert.deepEqual(account.saved.at(-1), { email: "cu@a.vn", soDienThoai: "0900000001" });
+});

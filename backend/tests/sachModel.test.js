@@ -15,25 +15,36 @@ function buildBook(overrides = {}) {
     });
 }
 
-test("Sach accepts valid price and quantity, including zero", () => {
-    assert.equal(buildBook().validateSync(), undefined);
-    assert.equal(buildBook({ donGia: 0, soQuyen: 0 }).validateSync(), undefined);
+// Chạy validate() (bất đồng bộ, thay cho validateSync đã bị Mongoose đánh dấu sắp bỏ);
+// trả về lỗi validate hoặc undefined nếu dữ liệu hợp lệ.
+async function validationError(book) {
+    try {
+        await book.validate();
+        return undefined;
+    } catch (error) {
+        return error;
+    }
+}
+
+test("Sach accepts valid price and quantity, including zero", async () => {
+    assert.equal(await validationError(buildBook()), undefined);
+    assert.equal(await validationError(buildBook({ donGia: 0, soQuyen: 0 })), undefined);
 });
 
-test("Sach rejects a negative price", () => {
-    const error = buildBook({ donGia: -1 }).validateSync();
+test("Sach rejects a negative price", async () => {
+    const error = await validationError(buildBook({ donGia: -1 }));
     assert.ok(error?.errors.donGia);
     assert.equal(error.errors.donGia.message, "Đơn giá không được âm");
 });
 
-test("Sach rejects a negative quantity", () => {
-    const error = buildBook({ soQuyen: -2 }).validateSync();
+test("Sach rejects a negative quantity", async () => {
+    const error = await validationError(buildBook({ soQuyen: -2 }));
     assert.ok(error?.errors.soQuyen);
     assert.equal(error.errors.soQuyen.message, "Số quyển không được âm");
 });
 
-test("Sach rejects a fractional quantity", () => {
-    const error = buildBook({ soQuyen: 2.5 }).validateSync();
+test("Sach rejects a fractional quantity", async () => {
+    const error = await validationError(buildBook({ soQuyen: 2.5 }));
     assert.ok(error?.errors.soQuyen);
     assert.equal(error.errors.soQuyen.message, "Số quyển phải là số nguyên");
 });

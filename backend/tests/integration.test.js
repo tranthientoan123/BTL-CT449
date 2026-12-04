@@ -228,6 +228,9 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
         // Hạn trả dự kiến (FR-C2) phải sau ngày hẹn nhận và tối đa 14 ngày.
         const tooLong = await reader1.post("/api/muon-sach", { sachIds: [bookA._id], ngayMuon: dateOnly(), hanTraDuKien: dateOnly(15) });
         assert.equal(tooLong.status, 400);
+        // Ngày hẹn nhận tối đa 7 ngày kể từ hôm nay để phiếu đã duyệt không giữ chỗ sách quá lâu.
+        const tooFar = await reader1.post("/api/muon-sach", { sachIds: [bookA._id], ngayMuon: dateOnly(8) });
+        assert.equal(tooFar.status, 400);
         const created = await reader1.post("/api/muon-sach", { sachIds: [bookA._id], ngayMuon: dateOnly(), hanTraDuKien: dateOnly(7) });
         assert.equal(created.status, 201);
         assert.equal(new Date(created.data.hanTraDuKien).getTime(), localMidnight(7).getTime());
@@ -378,6 +381,34 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
             assert.equal((await admin.put(`/api/muon-sach/${loanId}/thanh-toan-phat`)).status, 200);
             assert.equal((await reader2.del(`/api/muon-sach/${loanId}`)).status, 200);
         }
+    });
+
+    await t.test("yêu cầu chờ duyệt đã qua ngày hẹn nhận bị tự từ chối, không phạt", async () => {
+        const request = await reader2.post("/api/muon-sach", { sachIds: [bookA._id], ngayMuon: dateOnly() });
+        assert.equal(request.status, 201);
+        const id = request.data._id;
+        // Còn trong ngày hẹn nhận: chưa bị từ chối.
+        await runPickupHolds();
+        assert.equal((await reader2.get(`/api/muon-sach/${id}`)).data.trangThai, "choDuyet");
+
+        // Giả lập ngày hẹn nhận đã qua mà chưa ai duyệt.
+        await ChiTietMuon.updateOne({ _id: id }, { $set: { ngayMuon: localMidnight(-1) } });
+        assert.ok((await runPickupHolds()).daTuChoi >= 1);
+        const rejected = (await reader2.get(`/api/muon-sach/${id}`)).data;
+        assert.equal(rejected.trangThai, "tuChoi");
+        assert.match(rejected.lyDoTuChoi, /chưa được duyệt/);
+        assert.equal(rejected.trangThaiPhat, "khongCo");
+        const inbox = (await reader2.get("/api/thong-bao")).data.items;
+        assert.ok(inbox.some(item => item.chiTietMuonId === id && item.loai === "tuChoi"));
+        assert.equal((await reader2.del(`/api/muon-sach/${id}`)).status, 200);
+    });
+
+    await t.test("id sai định dạng trả 404 thay vì lỗi máy chủ", async () => {
+        assert.equal((await admin.put("/api/muon-sach/abc/nhan", {})).status, 404);
+        assert.equal((await admin.put("/api/muon-sach/abc/tra", { ngayTra: dateOnly(), tinhTrangSach: "tot" })).status, 404);
+        assert.equal((await admin.del("/api/muon-sach/abc")).status, 404);
+        assert.equal((await admin.get("/api/nhan-vien/abc")).status, 404);
+        assert.equal((await admin.put("/api/nhan-vien/abc", { hoTenNV: "A", email: "a@b.vn" })).status, 404);
     });
 
     await t.test("hồ sơ và đổi mật khẩu", async () => {

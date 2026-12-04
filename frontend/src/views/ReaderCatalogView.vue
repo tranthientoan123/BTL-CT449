@@ -12,6 +12,7 @@ import { notify } from "../stores/toast";
 import { usePagination } from "../utils/usePagination";
 import { addDays, formatMoney, normalizeText, toDateInput } from "../utils/format";
 import { availableCopies } from "../utils/loanStatus";
+import { MAX_PICKUP_DAYS_AHEAD } from "../config/library";
 
 const router = useRouter();
 const route = useRoute();
@@ -62,6 +63,8 @@ function toggleCart(b) {
 }
 const MAX_LOAN_DAYS = 14;
 const pickupDate = ref(toDateInput());
+// Ngày hẹn nhận: từ hôm nay đến tối đa MAX_PICKUP_DAYS_AHEAD ngày sau.
+const pickupMax = toDateInput(addDays(new Date(), MAX_PICKUP_DAYS_AHEAD));
 // Hạn trả dự kiến: sau ngày hẹn nhận 1–14 ngày; mặc định tối đa.
 const dueMin = computed(() => pickupDate.value ? toDateInput(addDays(pickupDate.value, 1)) : "");
 const dueMax = computed(() => pickupDate.value ? toDateInput(addDays(pickupDate.value, MAX_LOAN_DAYS)) : "");
@@ -78,6 +81,10 @@ async function submitRequest() {
   if (!cart.value.length) return;
   if (!pickupDate.value || pickupDate.value < toDateInput()) {
     sendError.value = "Ngày hẹn nhận không được trước hôm nay";
+    return;
+  }
+  if (pickupDate.value > pickupMax) {
+    sendError.value = `Ngày hẹn nhận tối đa ${MAX_PICKUP_DAYS_AHEAD} ngày kể từ hôm nay`;
     return;
   }
   if (!dueDate.value || dueDate.value < dueMin.value || dueDate.value > dueMax.value) {
@@ -142,7 +149,7 @@ const gallery = computed(() => viewing.value ? [viewing.value.anhBia, ...(viewin
         </div>
         <div>
           <label for="pickup" class="form-label small mb-1">Ngày hẹn nhận sách</label>
-          <input id="pickup" v-model="pickupDate" type="date" class="form-control" :min="toDateInput()" />
+          <input id="pickup" v-model="pickupDate" type="date" class="form-control" :min="toDateInput()" :max="pickupMax" />
         </div>
         <div>
           <label for="due" class="form-label small mb-1">Hạn trả dự kiến</label>

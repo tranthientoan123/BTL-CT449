@@ -14,6 +14,9 @@ const { startOfDay, formatDate, formatDateTime, formatMoney } = require("../util
 const CLOSED_WITHOUT_LOAN = ["tuChoi", "quaHanNhan"];
 
 const MAX_LOAN_DAYS = 14;
+// Ngày hẹn nhận xa nhất (tính từ hôm nay). Phiếu đã duyệt giữ chỗ một quyển đến hết ngày hẹn nhận,
+// nên không giới hạn thì một yêu cầu hẹn quá xa sẽ chiếm sách của người khác rất lâu.
+const MAX_PICKUP_DAYS_AHEAD = 7;
 const LATE_FEE_PER_DAY = 10000;
 const REPAIRABLE_DAMAGE_FEE = 15000;
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -245,6 +248,11 @@ async function create(req, res) {
             message: "Ngày hẹn mượn không được trước ngày hiện tại"
         });
     }
+    if (ngayMuon > addCalendarDays(startOfDay(), MAX_PICKUP_DAYS_AHEAD)) {
+        return res.status(400).json({
+            message: `Ngày hẹn mượn tối đa ${MAX_PICKUP_DAYS_AHEAD} ngày kể từ hôm nay`
+        });
+    }
 
     // Hạn trả dự kiến (không bắt buộc): sau ngày hẹn nhận, tối đa MAX_LOAN_DAYS ngày; bỏ trống thì lấy tối đa.
     const hanTraToiDa = addCalendarDays(ngayMuon, MAX_LOAN_DAYS);
@@ -412,6 +420,9 @@ async function create(req, res) {
 // PUT /api/muon-sach/:id/nhan-sach: nhân viên giao sách cho độc giả.
 // Ghi ngày nhận, hạn trả (tối đa 14 ngày) và trừ một quyển trong kho.
 async function confirmPickup(req, res) {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+        return res.status(404).json({ message: "Không tìm thấy phiếu mượn" });
+    }
     try {
         const detail = await ChiTietMuon.findById(req.params.id);
         if (!detail) {
@@ -732,6 +743,9 @@ async function renew(req, res) {
 
 // PUT /api/muon-sach/:id/tra-sach: ghi nhận trả sách, tính tiền phạt và nhập sách lại kho.
 async function returnBook(req, res) {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+        return res.status(404).json({ message: "Không tìm thấy phiếu mượn" });
+    }
     try {
         const detail = await ChiTietMuon.findById(req.params.id);
         if (!detail) {
@@ -856,6 +870,9 @@ async function returnBook(req, res) {
 // DELETE /api/muon-sach/:id: độc giả hủy yêu cầu chưa nhận sách; admin xóa phiếu đã xong.
 // Không xóa được phiếu đang mượn chưa trả.
 async function remove(req, res) {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+        return res.status(404).json({ message: "Không tìm thấy phiếu mượn" });
+    }
     try {
         const detail = await ChiTietMuon.findById(req.params.id);
         if (!detail) {
@@ -961,5 +978,6 @@ module.exports = {
     toLoanResponse,
     getRenewalDate,
     getLoanStatus,
-    LATE_FEE_PER_DAY
+    LATE_FEE_PER_DAY,
+    MAX_PICKUP_DAYS_AHEAD
 };

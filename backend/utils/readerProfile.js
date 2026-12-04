@@ -1,5 +1,5 @@
 const TaiKhoan = require("../models/TaiKhoan");
-const { normalizeEmail, normalizePhone, isValidEmail } = require("./auth");
+const { normalizeEmail, normalizePhone, isValidEmail, saveAccountAndProfile } = require("./auth");
 
 const GENDERS = ["Nam", "Nữ", "Khác"];
 
@@ -83,9 +83,11 @@ async function updateReaderProfile(docGia, body) {
                 message: "Tài khoản cần giữ lại email hoặc số điện thoại để đăng nhập"
             };
         }
-        account.email = result.email || undefined;
-        account.soDienThoai = result.soDienThoai || undefined;
-        await account.save();
+        await saveAccountAndProfile(account, {
+            email: result.email || undefined,
+            soDienThoai: result.soDienThoai || undefined
+        }, docGia);
+        return { docGia };
     }
 
     await docGia.save();
