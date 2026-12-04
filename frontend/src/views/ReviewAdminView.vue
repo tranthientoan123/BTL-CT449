@@ -130,7 +130,7 @@ async function confirmDelete() {
       <LoadState :loading="loading" :error="loadError" :empty="!filtered.length" empty-text="Không có đánh giá nào" @retry="load">
         <ul class="list-group list-group-flush">
           <li v-for="r in pageItems" :key="r._id" class="list-group-item d-flex gap-3">
-            <BookCover :src="r.sachId?.anhBia" :title="r.sachId?.tenSach || ''" size="xs" />
+            <div class="review-cover"><BookCover :src="r.sachId?.anhBia" :title="r.sachId?.tenSach || ''" /></div>
             <div class="flex-grow-1">
               <div class="d-flex flex-wrap gap-2 align-items-center">
                 <strong class="me-auto">{{ r.sachId?.tenSach || "Sách đã xóa" }} <span class="text-muted fw-normal small">{{ r.sachId?.maSach }}</span></strong>
