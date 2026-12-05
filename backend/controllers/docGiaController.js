@@ -8,8 +8,10 @@ const { deleteAccountRecord } = require("../utils/accountDeletion");
 const { removeReaderReviews } = require("../utils/reviews");
 const generateBusinessCode = require("../utils/generateBusinessCode");
 const { validateReaderProfile, updateReaderProfile } = require("../utils/readerProfile");
+const { summarizeFines } = require("../utils/borrowRules");
 
-// Tổng hợp cho từng độc giả: trạng thái tài khoản, số sách đang mượn, tiền phạt chưa thanh toán.
+// Tổng hợp cho từng độc giả: trạng thái tài khoản, số sách đang mượn, tiền phạt chưa thanh toán
+// và khóa tự động khi có khoản phạt quá hạn nộp.
 async function readerSummaries(docGiaIds) {
     const [accounts, headers] = await Promise.all([
         TaiKhoan.find({ docGiaId: { $in: docGiaIds } }).select("docGiaId active").lean(),
@@ -23,15 +25,19 @@ async function readerSummaries(docGiaIds) {
                 { ngayNhan: { $ne: null }, ngayTra: null },
                 { trangThaiPhat: "chuaThanhToan" }
             ]
-        }).select("phieuMuonId ngayNhan ngayTra trangThaiPhat tongTienPhat").lean()
+        }).select("phieuMuonId ngayNhan ngayTra hanGiuCho trangThaiPhat tongTienPhat").lean()
         : [];
 
     const summaries = new Map(docGiaIds.map(id => [String(id), {
         coTaiKhoan: false,
         taiKhoanHoatDong: false,
         soSachDangMuon: 0,
-        tienPhatChuaThanhToan: 0
+        tienPhatChuaThanhToan: 0,
+        khoaDoNoPhat: false,
+        tienPhatQuaHan: 0,
+        hanNopPhat: null
     }]));
+    const unpaidByReader = new Map();
     for (const account of accounts) {
         const summary = summaries.get(String(account.docGiaId));
         if (!summary) continue;
@@ -44,7 +50,18 @@ async function readerSummaries(docGiaIds) {
         if (detail.ngayNhan && !detail.ngayTra) summary.soSachDangMuon += 1;
         if (detail.trangThaiPhat === "chuaThanhToan") {
             summary.tienPhatChuaThanhToan += detail.tongTienPhat || 0;
+            const docGiaId = readerByHeader.get(String(detail.phieuMuonId));
+            if (!unpaidByReader.has(docGiaId)) unpaidByReader.set(docGiaId, []);
+            unpaidByReader.get(docGiaId).push(detail);
         }
+    }
+    for (const [docGiaId, fines] of unpaidByReader) {
+        const status = summarizeFines(fines);
+        Object.assign(summaries.get(docGiaId), {
+            khoaDoNoPhat: status.locked,
+            tienPhatQuaHan: status.noQuaHan,
+            hanNopPhat: status.hanNopGanNhat
+        });
     }
     return summaries;
 }

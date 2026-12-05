@@ -239,7 +239,8 @@ const phatLabel = { khongCo: "Không có", chuaThanhToan: "Chưa thanh toán", d
                 <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>Quá hạn {{ -daysLeft(l) }} ngày (hạn {{ formatDate(l.ngayHenTra) }})
               </div>
               <div v-if="l.trangThaiPhat === 'chuaThanhToan'" class="loan-alert alert-danger">
-                <i class="bi bi-cash-coin" aria-hidden="true"></i>Nợ phạt {{ formatMoney(l.tongTienPhat) }}
+                <i class="bi bi-cash-coin" aria-hidden="true"></i>Nợ phạt {{ formatMoney(l.tongTienPhat) }}<template v-if="l.hanNopPhat">
+                · {{ startOfDay(l.hanNopPhat) < startOfDay() ? "quá hạn nộp, tài khoản độc giả đang bị khóa" : `hạn nộp ${formatDate(l.hanNopPhat)}` }}</template>
               </div>
               <div v-if="l.lyDoTuChoi" class="loan-alert alert-secondary">
                 <i class="bi bi-x-circle" aria-hidden="true"></i><span class="text-truncate" :title="l.lyDoTuChoi">{{ l.lyDoTuChoi }}</span>

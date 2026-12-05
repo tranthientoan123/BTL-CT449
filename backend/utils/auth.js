@@ -1,4 +1,5 @@
 const TaiKhoan = require("../models/TaiKhoan");
+const { fineStatus, fineLockMessage } = require("./borrowRules");
 
 // Chuẩn hóa email: bỏ khoảng trắng, chuyển chữ thường; trả về null nếu trống.
 function normalizeEmail(value) {
@@ -70,6 +71,14 @@ async function loadSessionAccount(req) {
     ) {
         req.session.destroy(() => {});
         return { error: "Mật khẩu đã được thay đổi, vui lòng đăng nhập lại" };
+    }
+    // Khóa do nợ phạt quá hạn nộp có hiệu lực ngay với phiên đang mở, như khóa tay của admin.
+    if (account.vaiTro === "docgia" && account.docGiaId) {
+        const fines = await fineStatus(account.docGiaId);
+        if (fines.locked) {
+            req.session.destroy(() => {});
+            return { error: fineLockMessage(fines) };
+        }
     }
     return { account };
 }

@@ -15,7 +15,7 @@ import { notify } from "../stores/toast";
 import { usePagination } from "../utils/usePagination";
 import { addDays, formatMoney, normalizeText, toDateInput } from "../utils/format";
 import { availableCopies } from "../utils/loanStatus";
-import { MAX_PICKUP_DAYS_AHEAD } from "../config/library";
+import { MAX_OPEN_BOOKS, MAX_PICKUP_DAYS_AHEAD } from "../config/library";
 
 // Tra cứu sách (độc giả): lọc theo tên/thể loại/còn sách, xem chi tiết, đánh giá, thêm vào tủ sách, gửi yêu cầu mượn.
 const router = useRouter();
@@ -172,6 +172,7 @@ const gallery = computed(() => viewing.value ? [viewing.value.anhBia, ...(viewin
             </span>
           </div>
           <div v-else class="small text-muted">Chọn “Thêm vào giỏ” ở các sách bên dưới.</div>
+          <div class="small text-muted mt-1">Mỗi độc giả mượn tối đa {{ MAX_OPEN_BOOKS }} cuốn cùng lúc (tính cả yêu cầu đang chờ).</div>
         </div>
         <div>
           <label for="pickup" class="form-label small mb-1">Ngày hẹn nhận sách</label>

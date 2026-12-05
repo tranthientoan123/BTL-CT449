@@ -10,6 +10,15 @@ const { countReservations } = require("../utils/bookAvailability");
 const { notifyReader, notifyStaff, readerIdOf } = require("../utils/notifications");
 const { NO_SHOW_FEE, holdDeadline, expireHold } = require("../utils/pickupHolds");
 const { startOfDay, formatDate, formatDateTime, formatMoney } = require("../utils/format");
+const {
+    MAX_OPEN_BOOKS,
+    countOpenBooks,
+    borrowLimitMessage,
+    fineDeadline,
+    fineStatus,
+    fineLockMessage,
+    fineDeadlineNote
+} = require("../utils/borrowRules");
 
 // Phiếu đã kết thúc mà không mượn: bị từ chối hoặc quá hạn nhận. Không tính là phiếu đang mở.
 const CLOSED_WITHOUT_LOAN = ["tuChoi", "quaHanNhan"];
@@ -91,7 +100,8 @@ function toLoanResponse(detail, header) {
         docGiaId: headerData.docGiaId || null,
         trangThaiDuyet: detailData.trangThaiDuyet || "choDuyet",
         soLanGiaHan: detailData.soLanGiaHan || 0,
-        trangThai: getLoanStatus(detailData)
+        trangThai: getLoanStatus(detailData),
+        hanNopPhat: fineDeadline(detailData)
     };
 }
 
@@ -307,6 +317,17 @@ async function create(req, res) {
         if (!await DocGia.findById(docGiaId)) {
             return res.status(400).json({ message: "Mã độc giả không tồn tại" });
         }
+        const fines = await fineStatus(docGiaId);
+        if (fines.locked) {
+            return res.status(403).json({
+                code: "FINE_LOCKED",
+                message: fineLockMessage(fines, { forStaff: req.account.vaiTro !== "docgia" })
+            });
+        }
+        const openCount = await countOpenBooks(docGiaId);
+        if (openCount + sachIds.length > MAX_OPEN_BOOKS) {
+            return res.status(409).json({ code: "BORROW_LIMIT", message: borrowLimitMessage(openCount) });
+        }
         if (nhanVienId && !await NhanVien.findById(nhanVienId)) {
             return res.status(400).json({
                 message: "Nhân viên lập phiếu không tồn tại"
@@ -372,6 +393,13 @@ async function create(req, res) {
                     trangThaiDuyet: "choDuyet"
                 }))
             );
+            // Ghi trước, kiểm tra sau: hai yêu cầu gửi cùng lúc có thể cùng qua bước đếm ở trên.
+            // Đếm lại sau khi ghi, nếu vượt giới hạn thì gỡ phiếu vừa tạo.
+            if (await countOpenBooks(docGiaId) > MAX_OPEN_BOOKS) {
+                await ChiTietMuon.deleteMany({ phieuMuonId: header._id });
+                await PhieuMuon.deleteOne({ _id: header._id });
+                return res.status(409).json({ code: "BORROW_LIMIT", message: borrowLimitMessage(openCount) });
+            }
             const response = toLoanResponse(details[0], header);
             response.chiTietMuons = details.map(detail =>
                 toLoanResponse(detail, header)
@@ -453,6 +481,10 @@ async function confirmPickup(req, res) {
             return res.status(409).json({
                 message: "Chưa đến ngày hẹn nhận sách"
             });
+        }
+        const fines = await fineStatus(await readerIdOf(detail));
+        if (fines.locked) {
+            return res.status(409).json({ code: "FINE_LOCKED", message: fineLockMessage(fines, { forStaff: true }) });
         }
 
         let nhanVienId = detail.nhanVienId;
@@ -559,10 +591,17 @@ async function approve(req, res) {
         const pending = await ChiTietMuon.findOne({
             _id: req.params.id,
             trangThaiDuyet: "choDuyet"
-        }).select("sachId ngayMuon").lean();
+        }).select("phieuMuonId sachId ngayMuon").lean();
         if (!pending) {
             return res.status(409).json({
                 message: "Yêu cầu không tồn tại hoặc đã được xử lý"
+            });
+        }
+        const fines = await fineStatus(await readerIdOf(pending));
+        if (fines.locked) {
+            return res.status(409).json({
+                code: "FINE_LOCKED",
+                message: `${fineLockMessage(fines, { forStaff: true })} Hoặc từ chối yêu cầu kèm lý do.`
             });
         }
 
@@ -883,7 +922,7 @@ async function returnBook(req, res) {
             loai: "traSach",
             tieuDe: "Đã trả sách",
             noiDung: tongTienPhat > 0
-                ? `Đã ghi nhận trả "${sach.tenSach}". Tiền phạt: ${formatMoney(tongTienPhat)} (trễ ${soNgayTre} ngày: ${formatMoney(tienPhatTre)}, hư hại: ${formatMoney(tienPhatHuHai)}).`
+                ? `Đã ghi nhận trả "${sach.tenSach}". Tiền phạt: ${formatMoney(tongTienPhat)} (trễ ${soNgayTre} ngày: ${formatMoney(tienPhatTre)}, hư hại: ${formatMoney(tienPhatHuHai)}). ${fineDeadlineNote(fineDeadline(detailDaTra))}`
                 : `Đã ghi nhận trả "${sach.tenSach}". Cảm ơn bạn đã trả sách đúng quy định.`,
             chiTietMuonId: detailDaTra._id
         });

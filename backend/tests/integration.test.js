@@ -954,4 +954,94 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
         assert.ok(!fs.existsSync(path.join(UPLOAD_DIR, "avatars", path.basename(reader1Avatar))), "xóa tài khoản phải xóa ảnh đại diện");
         assert.equal(await ChiTietMuon.exists({ ngayNhan: null, ngayTra: null, trangThaiDuyet: "choDuyet" }), null);
     });
+
+    const reader3 = createClient(baseUrl);
+    let reader3Id;
+    let reader3Books = [];
+    let reader3Loans = [];
+
+    await t.test("giới hạn 5 cuốn đang mở cho mỗi độc giả, tính cả yêu cầu đang chờ", async () => {
+        const nxb = await admin.post("/api/nha-xuat-ban", { tenNXB: "NXB Giới Hạn" });
+        for (let i = 1; i <= 6; i++) {
+            const book = await admin.upload("POST", "/api/sach", [SAMPLE_COVER], {
+                tenSach: `Sách giới hạn ${i}`, donGia: 30000, soQuyen: 2, nhaXuatBanId: nxb.data._id
+            });
+            assert.equal(book.status, 201);
+            reader3Books.push(book.data._id);
+        }
+        assert.equal((await reader3.post("/api/auth/register", {
+            hoLot: "Lê", ten: "Cường", email: "r3@test.local", password: "password3"
+        })).status, 201);
+        reader3Id = (await reader3.get("/api/auth/ho-so")).data.hoSo._id;
+
+        const request = sachIds => reader3.post("/api/muon-sach", { sachIds, ngayMuon: dateOnly() });
+        const tooMany = await request(reader3Books);
+        assert.equal(tooMany.status, 409);
+        assert.equal(tooMany.data.code, "BORROW_LIMIT");
+        assert.match(tooMany.data.message, /chỉ gửi thêm được 5 cuốn/);
+
+        const first = await request(reader3Books.slice(0, 3));
+        assert.equal(first.status, 201);
+        assert.equal((await request(reader3Books.slice(3, 6))).status, 409, "3 + 3 vượt giới hạn 5");
+        const second = await request(reader3Books.slice(3, 5));
+        assert.equal(second.status, 201);
+        const full = await request([reader3Books[5]]);
+        assert.equal(full.status, 409);
+        assert.match(full.data.message, /đã đủ 5 cuốn/);
+        reader3Loans = [...first.data.chiTietMuons, ...second.data.chiTietMuons].map(detail => detail._id);
+
+        // Hủy một yêu cầu chờ duyệt là trả lại một suất.
+        assert.equal((await reader3.del(`/api/muon-sach/${reader3Loans.pop()}`)).status, 200);
+        assert.equal((await request([reader3Books[5]])).status, 201);
+    });
+
+    await t.test("khoản phạt quá 7 ngày chưa nộp tự khóa tài khoản, nộp đủ thì tự mở", async () => {
+        // Biến một chi tiết thành sách đã trả trễ, còn nợ 30.000 đ; ngày trả cách đây đúng 7 ngày (hôm nay là hạn chót).
+        const finedId = reader3Loans[0];
+        const setReturnedDaysAgo = days => ChiTietMuon.updateOne({ _id: finedId }, {
+            $set: {
+                trangThaiDuyet: "daDuyet", ngayNhan: localMidnight(-days - 10), ngayHenTra: localMidnight(-days - 3),
+                ngayTra: localMidnight(-days), tinhTrangSach: "tot", tienPhatTre: 30000, tongTienPhat: 30000,
+                trangThaiPhat: "chuaThanhToan"
+            }
+        });
+        await setReturnedDaysAgo(7);
+        assert.equal((await reader3.get("/api/auth/me")).status, 200, "còn trong hạn nộp thì chưa khóa");
+        const listed = (await admin.get("/api/muon-sach")).data.find(item => item._id === finedId);
+        assert.equal(new Date(listed.hanNopPhat).getTime(), localMidnight(0).getTime());
+
+        // Quá hạn nộp một ngày: phiên đang mở bị hủy, đăng nhập lại bị chặn.
+        await setReturnedDaysAgo(8);
+        const kicked = await reader3.get("/api/auth/me");
+        assert.equal(kicked.status, 401);
+        assert.match(kicked.data.message, /30.000 đ tiền phạt quá 7 ngày/);
+        const login = await reader3.login("r3@test.local", "password3");
+        assert.equal(login.status, 403);
+        assert.equal(login.data.code, "FINE_LOCKED");
+
+        // Thủ thư/admin không lập phiếu, duyệt hay giao sách cho độc giả đang bị khóa.
+        const byStaff = await admin.post("/api/muon-sach", { docGiaId: reader3Id, sachIds: [reader3Books[5]], ngayMuon: dateOnly() });
+        assert.equal(byStaff.status, 403);
+        assert.equal(byStaff.data.code, "FINE_LOCKED");
+        const approve = await admin.put(`/api/muon-sach/${reader3Loans[1]}/duyet`);
+        assert.equal(approve.status, 409);
+        assert.equal(approve.data.code, "FINE_LOCKED");
+
+        // Trang quản lý thấy khóa do nợ phạt; admin không gỡ tay được.
+        const account = (await admin.get("/api/tai-khoan?trangThai=khoa")).data.find(item => item.email === "r3@test.local");
+        assert.ok(account, "bộ lọc Đã khóa phải gồm độc giả bị khóa do nợ phạt");
+        assert.equal(account.active, true);
+        assert.equal(account.khoaDoNoPhat, true);
+        assert.equal(account.tienPhatQuaHan, 30000);
+        assert.equal((await admin.get("/api/tai-khoan?trangThai=hoatDong")).data.some(item => item.email === "r3@test.local"), false);
+        assert.equal((await admin.put(`/api/tai-khoan/${account._id}/trang-thai`, { active: true })).status, 409);
+        const summary = (await admin.get("/api/doc-gia")).data.find(item => item._id === reader3Id);
+        assert.equal(summary.khoaDoNoPhat, true);
+        assert.equal(summary.tienPhatQuaHan, 30000);
+
+        // Nộp phạt: tài khoản tự mở, duyệt được lại.
+        assert.equal((await admin.put(`/api/muon-sach/${finedId}/thanh-toan-phat`)).status, 200);
+        assert.equal((await reader3.login("r3@test.local", "password3")).status, 200);
+        assert.equal((await admin.put(`/api/muon-sach/${reader3Loans[1]}/duyet`)).status, 200);
+    });
 });

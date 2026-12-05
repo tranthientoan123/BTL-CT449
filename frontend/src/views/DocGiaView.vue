@@ -21,6 +21,18 @@ function save(v, item) {
   };
   return item ? docGiaService.update(item._id, data) : docGiaService.create(data);
 }
+// Tiền phạt còn nợ kèm hạn nộp gần nhất, hoặc phần đã quá hạn nộp.
+function fineText(d) {
+  if (!d.tienPhatChuaThanhToan) return formatMoney(0);
+  if (d.khoaDoNoPhat) return `${formatMoney(d.tienPhatChuaThanhToan)} (quá hạn nộp: ${formatMoney(d.tienPhatQuaHan)})`;
+  return d.hanNopPhat ? `${formatMoney(d.tienPhatChuaThanhToan)} (hạn nộp: hết ngày ${formatDate(d.hanNopPhat)})` : formatMoney(d.tienPhatChuaThanhToan);
+}
+// Trạng thái tài khoản; khóa do nợ phạt tự mở khi nộp đủ phần quá hạn.
+function accountText(d) {
+  if (!d.coTaiKhoan) return "Chưa có tài khoản";
+  if (!d.taiKhoanHoatDong) return "Đã khóa";
+  return d.khoaDoNoPhat ? "Bị khóa do nợ phạt quá hạn (tự mở khi nộp đủ)" : "Đang hoạt động";
+}
 // Các dòng hiển thị trong hộp thoại chi tiết độc giả.
 const detailRows = d => [
   { label: "Mã độc giả", value: d.maDocGia },
@@ -31,8 +43,8 @@ const detailRows = d => [
   { label: "Email", value: d.email },
   { label: "Địa chỉ", value: d.diaChi },
   { label: "Số sách đang mượn", value: d.soSachDangMuon ?? 0 },
-  { label: "Tiền phạt còn nợ", value: formatMoney(d.tienPhatChuaThanhToan || 0) },
-  { label: "Tài khoản", value: d.coTaiKhoan ? (d.taiKhoanHoatDong ? "Đang hoạt động" : "Đã khóa") : "Chưa có tài khoản" }
+  { label: "Tiền phạt còn nợ", value: fineText(d) },
+  { label: "Tài khoản", value: accountText(d) }
 ];
 </script>
 

@@ -10,7 +10,7 @@ import UserAvatar from "../components/UserAvatar.vue";
 import { nhanVienService, taiKhoanService } from "../services/resources";
 import { errorMessage } from "../services/api";
 import { notify } from "../stores/toast";
-import { formatDate, normalizeText } from "../utils/format";
+import { formatDate, formatMoney, normalizeText } from "../utils/format";
 import { usePagination } from "../utils/usePagination";
 import { passwordError } from "../utils/validators";
 
@@ -41,11 +41,13 @@ async function reload() {
 }
 onMounted(reload);
 
+// Đã khóa: admin khóa tay, hoặc độc giả tự bị khóa vì có khoản phạt quá hạn nộp.
+const isLocked = a => !a.active || a.khoaDoNoPhat;
 const filtered = computed(() => {
   const q = normalizeText(search.value.trim());
   return accounts.value.filter(a =>
     (!filters.vaiTro || a.vaiTro === filters.vaiTro) &&
-    (!filters.trangThai || (filters.trangThai === "hoatDong") === a.active) &&
+    (!filters.trangThai || (filters.trangThai === "hoatDong") === !isLocked(a)) &&
     (!q || normalizeText(`${a.hoTen || ""} ${a.ma || ""} ${a.email || ""} ${a.soDienThoai || ""}`).includes(q))
   );
 });
@@ -54,7 +56,7 @@ const { page, pageCount, pageItems, total, from, to, resetPage } = usePagination
 watch(() => [search.value, filters.vaiTro, filters.trangThai], resetPage);
 const counts = computed(() => ({
   total: accounts.value.length,
-  locked: accounts.value.filter(a => !a.active).length
+  locked: accounts.value.filter(isLocked).length
 }));
 
 // Khóa / mở khóa
@@ -215,8 +217,12 @@ async function confirmRemove() {
                 </td>
                 <td><span :class="ROLES[a.vaiTro]?.cls">{{ ROLES[a.vaiTro]?.label }}</span></td>
                 <td>
-                  <span class="status-badge" :class="a.active ? 'badge-green' : 'badge-red'">
+                  <span v-if="!a.khoaDoNoPhat || !a.active" class="status-badge me-1" :class="a.active ? 'badge-green' : 'badge-red'">
                     <i class="bi me-1" :class="a.active ? 'bi-check-circle' : 'bi-lock'" aria-hidden="true"></i>{{ a.active ? "Hoạt động" : "Đã khóa" }}
+                  </span>
+                  <span v-if="a.khoaDoNoPhat" class="status-badge badge-red"
+                    :title="`Còn ${formatMoney(a.tienPhatQuaHan)} tiền phạt quá hạn nộp; tự mở khi nộp đủ`">
+                    <i class="bi bi-cash-coin me-1" aria-hidden="true"></i>Khóa do nợ phạt
                   </span>
                 </td>
                 <td class="small text-nowrap">{{ a.dangNhapGanNhat ? formatDate(a.dangNhapGanNhat) : "Chưa đăng nhập" }}</td>

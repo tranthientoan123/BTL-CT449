@@ -21,6 +21,7 @@ const generateBusinessCode = require("../utils/generateBusinessCode");
 const { refreshBookRating } = require("../utils/reviews");
 const { holdDeadline, NO_SHOW_FEE } = require("../utils/pickupHolds");
 const { LATE_FEE_PER_DAY } = require("../controllers/muonSachController");
+const { MAX_OPEN_BOOKS } = require("../utils/borrowRules");
 
 const DAY = 24 * 60 * 60 * 1000;
 const MONTHS_BACK = 6;
@@ -157,7 +158,13 @@ async function addDemo() {
     const openPairs = new Set();
     const realOpen = await ChiTietMuon.find({ ngayTra: null, trangThaiDuyet: { $in: ["choDuyet", "daDuyet"] } }).select("phieuMuonId sachId").lean();
     const realHeaders = new Map((await PhieuMuon.find({ _id: { $in: realOpen.map(d => d.phieuMuonId) } }).select("docGiaId").lean()).map(h => [String(h._id), h.docGiaId]));
-    for (const d of realOpen) openPairs.add(openKey(realHeaders.get(String(d.phieuMuonId)), d.sachId));
+    // Đếm số cuốn đang mở của từng độc giả để dữ liệu mẫu không vượt giới hạn MAX_OPEN_BOOKS.
+    const openCount = new Map();
+    for (const d of realOpen) {
+        const readerId = realHeaders.get(String(d.phieuMuonId));
+        openPairs.add(openKey(readerId, d.sachId));
+        openCount.set(String(readerId), (openCount.get(String(readerId)) || 0) + 1);
+    }
     // Số quyển còn trong kho có thể dùng cho phiếu đang mượn / giữ chỗ của dữ liệu mẫu.
     const stockLeft = new Map(books.map(b => [String(b._id), Math.max(0, (b.soQuyen || 0) - 2)]));
 
@@ -172,7 +179,9 @@ async function addDemo() {
             if (!open) return { reader, book };
             const key = openKey(reader._id, book._id);
             if (openPairs.has(key) || (stockLeft.get(String(book._id)) || 0) <= 0) continue;
+            if ((openCount.get(String(reader._id)) || 0) >= MAX_OPEN_BOOKS) continue;
             openPairs.add(key);
+            openCount.set(String(reader._id), (openCount.get(String(reader._id)) || 0) + 1);
             stockLeft.set(String(book._id), stockLeft.get(String(book._id)) - 1);
             return { reader, book };
         }

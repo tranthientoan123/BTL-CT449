@@ -159,3 +159,19 @@ test("saveAccountAndProfile trả tài khoản về giá trị cũ khi lưu hồ
     assert.equal(account.get("soDienThoai"), "0900000001");
     assert.deepEqual(account.saved.at(-1), { email: "cu@a.vn", soDienThoai: "0900000001" });
 });
+
+test("summarizeFines: hạn nộp 7 ngày theo ngày trả hoặc hạn giữ chỗ; chỉ khoản quá hạn mới khóa", () => {
+    const { summarizeFines, fineDeadline } = require("../utils/borrowRules");
+    const today = new Date(2026, 11, 20);
+    const status = summarizeFines([
+        { tongTienPhat: 20000, ngayTra: new Date(2026, 11, 12, 15, 30) },      // hạn hết ngày 19/12 -> quá hạn
+        { tongTienPhat: 5000, ngayTra: null, hanGiuCho: new Date(2026, 11, 13, 9) }, // không đến nhận, hạn 20/12 -> còn hạn
+        { tongTienPhat: 10000, ngayTra: new Date(2026, 11, 18) }               // hạn 25/12
+    ], today);
+    assert.equal(status.tongNo, 35000);
+    assert.equal(status.noQuaHan, 20000);
+    assert.equal(status.locked, true);
+    assert.equal(status.hanNopGanNhat.getTime(), new Date(2026, 11, 20).getTime());
+    assert.equal(summarizeFines([], today).locked, false);
+    assert.equal(fineDeadline({ trangThaiPhat: "daThanhToan", ngayTra: today }), null);
+});

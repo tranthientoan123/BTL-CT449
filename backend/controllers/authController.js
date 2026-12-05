@@ -18,6 +18,7 @@ const {
 const { createLoginLimiter } = require("../utils/rateLimit");
 const { validateReaderProfile, updateReaderProfile } = require("../utils/readerProfile");
 const { sessionCookieOptions } = require("../utils/crossOrigin");
+const { fineStatus, fineLockMessage } = require("../utils/borrowRules");
 
 const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 128;
@@ -186,6 +187,13 @@ async function login(req, res) {
         }
         if (!account.active) {
             return res.status(403).json({ message: "Tài khoản đã bị khóa. Vui lòng liên hệ thư viện." });
+        }
+        // Độc giả có khoản phạt quá hạn nộp bị khóa tự động; nộp đủ là đăng nhập lại được.
+        if (account.vaiTro === "docgia" && account.docGiaId) {
+            const fines = await fineStatus(account.docGiaId);
+            if (fines.locked) {
+                return res.status(403).json({ code: "FINE_LOCKED", message: fineLockMessage(fines) });
+            }
         }
         loginLimiter.reset(req.ip, identifier);
         await TaiKhoan.updateOne({ _id: account._id }, { $set: { dangNhapGanNhat: new Date() } });

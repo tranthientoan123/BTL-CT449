@@ -7,22 +7,23 @@ const NhanVien = require("../models/NhanVien");
 const YeuCauXoaTaiKhoan = require("../models/YeuCauXoaTaiKhoan");
 const { notifyAccounts } = require("../utils/notifications");
 const { deleteAccountRecord, deleteAccountWithProfile } = require("../utils/accountDeletion");
+const { fineStatus, fineStatusByReader } = require("../utils/borrowRules");
 
 const ROLES = ["admin", "nhanvien", "docgia"];
 
 // GET /api/tai-khoan: danh sách mọi tài khoản kèm tên/mã hồ sơ liên kết.
 // Tham số: vaiTro (admin|nhanvien|docgia), trangThai (hoatDong|khoa), q (email, số điện thoại, họ tên, mã).
+// "khoa" gồm cả tài khoản admin khóa tay và độc giả bị khóa tự động vì nợ phạt quá hạn nộp.
 async function list(req, res) {
     try {
         const filter = {};
         if (ROLES.includes(req.query.vaiTro)) filter.vaiTro = req.query.vaiTro;
-        if (req.query.trangThai === "hoatDong") filter.active = true;
-        if (req.query.trangThai === "khoa") filter.active = false;
 
         const accounts = await TaiKhoan.find(filter).sort({ createdAt: -1, _id: -1 }).lean();
-        const [readers, staff] = await Promise.all([
+        const [readers, staff, fines] = await Promise.all([
             DocGia.find({ _id: { $in: accounts.map(a => a.docGiaId).filter(Boolean) } }).select("maDocGia hoLot ten").lean(),
-            NhanVien.find({ _id: { $in: accounts.map(a => a.nhanVienId).filter(Boolean) } }).select("msnv hoTenNV").lean()
+            NhanVien.find({ _id: { $in: accounts.map(a => a.nhanVienId).filter(Boolean) } }).select("msnv hoTenNV").lean(),
+            fineStatusByReader()
         ]);
         const readerById = new Map(readers.map(r => [String(r._id), r]));
         const staffById = new Map(staff.map(s => [String(s._id), s]));
@@ -30,12 +31,15 @@ async function list(req, res) {
         let items = accounts.map(account => {
             const reader = account.docGiaId && readerById.get(String(account.docGiaId));
             const employee = account.nhanVienId && staffById.get(String(account.nhanVienId));
+            const fine = account.vaiTro === "docgia" && account.docGiaId && fines.get(String(account.docGiaId));
             return {
                 _id: account._id,
                 email: account.email || null,
                 soDienThoai: account.soDienThoai || null,
                 vaiTro: account.vaiTro,
                 active: account.active !== false,
+                khoaDoNoPhat: Boolean(fine && fine.locked),
+                tienPhatQuaHan: fine ? fine.noQuaHan : 0,
                 createdAt: account.createdAt || null,
                 dangNhapGanNhat: account.dangNhapGanNhat || null,
                 hoTen: reader ? `${reader.hoLot} ${reader.ten}`.trim() : employee ? employee.hoTenNV : null,
@@ -46,6 +50,9 @@ async function list(req, res) {
                 laToi: String(account._id) === String(req.account._id)
             };
         });
+
+        if (req.query.trangThai === "hoatDong") items = items.filter(item => item.active && !item.khoaDoNoPhat);
+        if (req.query.trangThai === "khoa") items = items.filter(item => !item.active || item.khoaDoNoPhat);
 
         const q = typeof req.query.q === "string" ? req.query.q.trim().toLowerCase() : "";
         if (q) {
@@ -89,8 +96,22 @@ async function setStatus(req, res) {
                 return res.status(409).json({ message: "Không thể khóa admin duy nhất đang hoạt động" });
             }
         }
+        // Khóa do nợ phạt không gỡ bằng tay được: tự mở khi thủ thư ghi nhận độc giả đã nộp đủ phần quá hạn.
+        const fineLocked = active && account.vaiTro === "docgia" && account.docGiaId &&
+            (await fineStatus(account.docGiaId)).locked;
+        if (fineLocked && account.active) {
+            return res.status(409).json({
+                message: "Tài khoản đang bị khóa do nợ phạt quá hạn nộp; tài khoản tự mở khi độc giả nộp đủ tiền phạt."
+            });
+        }
         account.active = active;
         await account.save();
+        if (fineLocked) {
+            return res.json({
+                message: "Đã gỡ khóa của admin, nhưng tài khoản vẫn bị khóa do nợ phạt quá hạn cho đến khi nộp đủ.",
+                active
+            });
+        }
         if (active) {
             await notifyAccounts([account._id], {
                 loai: "taiKhoan",

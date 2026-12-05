@@ -5,6 +5,7 @@ const ThongBao = require("../models/ThongBao");
 const TaiKhoan = require("../models/TaiKhoan");
 const { notifyReader, notifyStaff, readerIdOf } = require("./notifications");
 const { startOfDay, formatDateTime } = require("./format");
+const { fineDeadline, fineDeadlineNote } = require("./borrowRules");
 
 const HOLD_HOURS = 24;
 const NO_SHOW_FEE = 5000;
@@ -45,7 +46,7 @@ async function expireHold(detailId, now = new Date()) {
     await notifyReader(await readerIdOf(expired), {
         loai: "quaHanNhan",
         tieuDe: "Phiếu đặt trước đã bị hủy",
-        noiDung: `Bạn không đến nhận "${tenSach}" trước ${formatDateTime(expired.hanGiuCho)} nên phiếu đã tự hủy. Tiền phạt: ${fee} đ, vui lòng thanh toán tại thư viện.`,
+        noiDung: `Bạn không đến nhận "${tenSach}" trước ${formatDateTime(expired.hanGiuCho)} nên phiếu đã tự hủy. Tiền phạt: ${fee} đ, vui lòng thanh toán tại thư viện. ${fineDeadlineNote(fineDeadline(expired))}`,
         chiTietMuonId: expired._id
     });
     await notifyStaff({

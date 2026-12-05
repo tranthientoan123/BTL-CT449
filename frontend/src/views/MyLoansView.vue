@@ -14,6 +14,7 @@ import { notify } from "../stores/toast";
 import { formatDate, formatDateTime, formatMoney, startOfDay } from "../utils/format";
 import { usePagination } from "../utils/usePagination";
 import { STATUS, loanStatus } from "../utils/loanStatus";
+import { FINE_GRACE_DAYS } from "../config/library";
 
 // Phiếu mượn của tôi (độc giả): thẻ phiếu có các bước mượn trả, lọc theo trạng thái, gia hạn, hủy yêu cầu.
 const loans = ref([]);
@@ -47,6 +48,10 @@ watch(statusFilter, resetPage);
 const unpaid = computed(() => loans.value
   .filter(l => l.trangThaiPhat === "chuaThanhToan")
   .reduce((sum, l) => sum + (l.tongTienPhat || 0), 0));
+// Hạn nộp phạt gần nhất (quá hạn chưa nộp thì tài khoản bị khóa).
+const nearestFineDeadline = computed(() => loans.value
+  .map(l => l.hanNopPhat).filter(Boolean)
+  .sort((a, b) => new Date(a) - new Date(b))[0] || null);
 
 // Số ngày còn lại đến hạn trả (âm là đã quá hạn).
 const daysLeft = l => Math.round((startOfDay(l.ngayHenTra) - startOfDay()) / 86400000);
@@ -98,7 +103,8 @@ async function confirmCancel() {
     <PageHeader title="Phiếu mượn của tôi" subtitle="Theo dõi từng phiếu qua 4 bước: gửi yêu cầu, duyệt, nhận sách và trả sách."
       action-label="Mượn thêm sách" action-to="/tra-cuu" />
     <div v-if="unpaid" class="alert alert-warning">
-      <i class="bi bi-cash-coin me-1" aria-hidden="true"></i>Bạn còn <strong>{{ formatMoney(unpaid) }}</strong> tiền phạt chưa thanh toán. Vui lòng thanh toán tại quầy thư viện.
+      <i class="bi bi-cash-coin me-1" aria-hidden="true"></i>Bạn còn <strong>{{ formatMoney(unpaid) }}</strong> tiền phạt chưa thanh toán. Vui lòng thanh toán tại quầy thư viện<template v-if="nearestFineDeadline"> trước hết ngày <strong>{{ formatDate(nearestFineDeadline) }}</strong></template>;
+      quá {{ FINE_GRACE_DAYS }} ngày chưa nộp, tài khoản sẽ bị khóa đến khi nộp đủ.
     </div>
     <FilterChips v-model="statusFilter" :total="loans.length"
       :options="Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label, count: counts[value] }))" />
@@ -151,7 +157,7 @@ async function confirmCancel() {
               </div>
               <div v-if="l.tongTienPhat" class="loan-alert" :class="l.trangThaiPhat === 'daThanhToan' ? 'alert-success' : 'alert-danger'">
                 <i class="bi bi-cash-coin" aria-hidden="true"></i>
-                Tiền phạt {{ formatMoney(l.tongTienPhat) }} · {{ l.trangThaiPhat === "daThanhToan" ? "đã thanh toán" : "chưa thanh toán, vui lòng nộp tại quầy" }}
+                Tiền phạt {{ formatMoney(l.tongTienPhat) }} · {{ l.trangThaiPhat === "daThanhToan" ? "đã thanh toán" : "chưa thanh toán, vui lòng nộp tại quầy" }}<template v-if="l.hanNopPhat"> (hạn nộp: hết ngày {{ formatDate(l.hanNopPhat) }})</template>
               </div>
 
             <div v-if="canRenew(l) || canCancel(l)" class="loan-tile-actions mt-auto">
