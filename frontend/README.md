@@ -14,8 +14,11 @@ Yêu cầu: Node.js 20 trở lên; backend đang chạy ở `http://localhost:30
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
+npm run dev        # http://localhost:5173 (thủ thư / admin)
+npm run dev:docgia # http://localhost:5174 (độc giả)
 ```
+
+Hai cổng chạy song song được. Trình duyệt dùng chung cookie cho mọi cổng của localhost, nên proxy của mỗi cổng đổi tên cookie phiên (`qtlv-nhanvien.sid`, `qtlv-docgia.sid`); backend vẫn chỉ thấy `qtlv.sid`. Nhờ vậy đăng nhập ở cổng này không đè phiên ở cổng kia.
 
 Vite chuyển các request `/api` và `/uploads` sang `http://localhost:3000`, nên cookie đăng nhập dùng chung một địa chỉ và không cần cấu hình CORS. Muốn trỏ tới backend khác khi build, đặt biến `VITE_API_URL`.
 

@@ -22,8 +22,11 @@ npm run dev
 # 2. Frontend: http://localhost:5173 (chuyển /api sang backend)
 cd ../frontend
 npm install
-npm run dev
+npm run dev               # cổng thủ thư / admin
+npm run dev:docgia        # (tuỳ chọn) cổng độc giả: http://localhost:5174
 ```
+
+Hai cổng giữ phiên đăng nhập riêng, nên có thể đăng nhập admin ở 5173 và độc giả ở 5174 cùng lúc trên một trình duyệt.
 
 Khi triển khai: chạy `npm run build` trong `frontend/`, backend sẽ tự phục vụ `frontend/dist` tại cùng địa chỉ `http://localhost:3000`.
 
