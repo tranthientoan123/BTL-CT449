@@ -21,6 +21,7 @@ import { formatDate, formatDateTime, formatMoney, fullName, normalizeText, start
 import { usePagination } from "../utils/usePagination";
 import { STATUS, TINH_TRANG_SACH, isBeforePickupDate, loanStatus } from "../utils/loanStatus";
 
+// Phiếu mượn (thủ thư/admin): thẻ phiếu lọc theo trạng thái; duyệt/từ chối, giao sách, nhận trả, thu phạt.
 const route = useRoute();
 const router = useRouter();
 

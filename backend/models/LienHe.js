@@ -1,6 +1,6 @@
+// Tin nhắn "Liên hệ với chúng tôi" của độc giả; thủ thư/admin xem và phản hồi.
 const mongoose = require("mongoose");
 
-// Tin nhắn "Liên hệ với chúng tôi" của độc giả; thủ thư/admin xem và phản hồi.
 const lienHeSchema = new mongoose.Schema(
     {
         taiKhoanId: {

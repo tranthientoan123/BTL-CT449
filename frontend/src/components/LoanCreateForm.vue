@@ -10,6 +10,8 @@ import { addDays, fullName, normalizeText, toDateInput } from "../utils/format";
 import { availableCopies } from "../utils/loanStatus";
 import { MAX_PICKUP_DAYS_AHEAD } from "../config/library";
 
+// Form thủ thư lập phiếu mượn hộ độc giả: chọn độc giả, một hoặc nhiều sách, ngày hẹn nhận
+// (admin chọn thêm nhân viên phụ trách).
 const emit = defineEmits(["close", "created"]);
 
 const docGias = ref([]);

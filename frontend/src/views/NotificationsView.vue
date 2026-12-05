@@ -7,6 +7,7 @@ import { errorMessage } from "../services/api";
 import { notificationState } from "../stores/notifications";
 import { formatDateTime } from "../utils/format";
 
+// Thông báo: danh sách thông báo của tài khoản, đánh dấu đã đọc từng cái hoặc tất cả.
 const items = ref([]);
 const loading = ref(true);
 const loadError = ref("");

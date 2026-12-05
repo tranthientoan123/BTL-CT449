@@ -1,3 +1,4 @@
+// Nạp cấu hình từ backend/.env, cố định múi giờ và dựng chuỗi kết nối MongoDB.
 const path = require("path");
 
 const ENV_FILE = path.join(__dirname, "../.env");

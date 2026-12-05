@@ -9,6 +9,7 @@ import { auth } from "../stores/auth";
 import { CHU_DE_LIEN_HE, chuDeLabel, LIBRARY_INFO } from "../config/library";
 import { formatDateTime } from "../utils/format";
 
+// Liên hệ với chúng tôi (độc giả): thông tin thư viện, form gửi liên hệ và lịch sử liên hệ kèm phản hồi.
 const form = reactive({ chuDe: "hoiDap", tieuDe: "", noiDung: "" });
 const submitted = ref(false);
 const busy = ref(false);

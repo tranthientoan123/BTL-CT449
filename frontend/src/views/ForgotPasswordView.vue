@@ -5,6 +5,7 @@ import { authService } from "../services/resources";
 import { errorMessage } from "../services/api";
 import { isEmail } from "../utils/validators";
 
+// Quên mật khẩu: nhập email để nhận liên kết đặt lại mật khẩu.
 const email = ref("");
 const touched = ref(false);
 const busy = ref(false);

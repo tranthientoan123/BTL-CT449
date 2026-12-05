@@ -1,6 +1,8 @@
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 
+// Hộp thoại dùng chung: tiêu đề, nội dung qua slot mặc định, chân hộp thoại qua slot footer.
+// Bấm nền tối hoặc phím Esc phát sự kiện close (trừ khi closeDisabled, vd. đang gửi dữ liệu).
 const props = defineProps({
   title: { type: String, required: true },
   size: { type: String, default: "" }, // "lg", "sm"

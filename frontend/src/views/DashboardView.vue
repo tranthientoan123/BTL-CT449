@@ -15,6 +15,7 @@ import { notify } from "../stores/toast";
 import { formatDate, formatMoney, fullName, startOfDay, toDateInput } from "../utils/format";
 import { isBeforePickupDate, loanStatus } from "../utils/loanStatus";
 
+// Tổng quan (thủ thư/admin): số liệu tổng, việc cần xử lý, biểu đồ mượn trả theo tháng và theo thể loại.
 const RECENT_COUNT = 6;
 const stats = ref(null);
 const loans = ref([]);

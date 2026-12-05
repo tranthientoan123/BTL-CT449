@@ -1,3 +1,4 @@
+// Tủ sách cá nhân (My Shelf) của độc giả: danh sách sách muốn đọc, lưu trong hồ sơ DocGia.
 const mongoose = require("mongoose");
 const DocGia = require("../models/DocGia");
 const Sach = require("../models/Sach");
@@ -87,4 +88,4 @@ async function remove(req, res) {
     }
 }
 
-module.exports = { list, add, remove, MAX_TU_SACH };
+module.exports = { list, add, remove };

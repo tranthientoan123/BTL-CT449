@@ -1,3 +1,4 @@
+// Xác thực và tài khoản của chính người dùng: đăng ký, đăng nhập/đăng xuất, hồ sơ, mật khẩu, ảnh đại diện.
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 const DocGia = require("../models/DocGia");
@@ -71,7 +72,7 @@ function publicAccount(account, name) {
     };
 }
 
-// POST /api/auth/dang-ky: độc giả tự đăng ký, tạo hồ sơ độc giả và tài khoản rồi đăng nhập luôn.
+// POST /api/auth/register: độc giả tự đăng ký, tạo hồ sơ độc giả và tài khoản rồi đăng nhập luôn.
 async function register(req, res) {
     const email = normalizeEmail(req.body && req.body.email);
     const phoneInput = req.body && req.body.soDienThoai;
@@ -153,7 +154,7 @@ function recordLoginFailure(ip, identifier) {
     loginIpLimiter.recordFailure(ip, "");
 }
 
-// POST /api/auth/dang-nhap: đăng nhập bằng email hoặc số điện thoại, có giới hạn số lần nhập sai.
+// POST /api/auth/login: đăng nhập bằng email hoặc số điện thoại, có giới hạn số lần nhập sai.
 async function login(req, res) {
     const identifier = req.body && req.body.identifier;
     // Định danh rỗng: bộ đếm của loginIpLimiter chỉ tính theo IP.
@@ -227,7 +228,7 @@ async function me(req, res) {
     }
 }
 
-// POST /api/auth/dang-xuat: hủy phiên trên server và xóa cookie phiên.
+// POST /api/auth/logout: hủy phiên trên server và xóa cookie phiên.
 async function logout(req, res) {
     if (!req.session) return res.json({ message: "Đã đăng xuất" });
     req.session.destroy(error => {
@@ -240,7 +241,7 @@ async function logout(req, res) {
     });
 }
 
-// Hồ sơ của người đang đăng nhập: độc giả trả về DocGia, nhân viên trả về NhanVien.
+// GET /api/auth/ho-so: hồ sơ của người đang đăng nhập (độc giả trả về DocGia, nhân viên trả về NhanVien).
 async function getProfile(req, res) {
     try {
         if (req.account.docGiaId) {
@@ -368,7 +369,7 @@ async function changePassword(req, res) {
     }
 }
 
-// Quên mật khẩu: luôn trả cùng một thông báo để không lộ email nào đã đăng ký.
+// POST /api/auth/quen-mat-khau: gửi link đặt lại mật khẩu; luôn trả cùng một thông báo để không lộ email nào đã đăng ký.
 async function forgotPassword(req, res) {
     const email = normalizeEmail(req.body && req.body.email);
     if (!email || !isValidEmail(email)) {
@@ -418,7 +419,7 @@ async function findValidResetToken(token) {
     });
 }
 
-// GET /api/auth/dat-lai-mat-khau: kiểm tra liên kết đặt lại mật khẩu còn dùng được không.
+// GET /api/auth/dat-lai-mat-khau/kiem-tra: kiểm tra liên kết đặt lại mật khẩu còn dùng được không.
 async function checkResetToken(req, res) {
     try {
         const record = await findValidResetToken(req.query.token);
@@ -465,7 +466,7 @@ async function resetPassword(req, res) {
     }
 }
 
-// PUT /auth/anh-dai-dien (multipart, trường "anh"): đặt hoặc thay ảnh đại diện của chính mình.
+// PUT /api/auth/anh-dai-dien (multipart, trường "anh"): đặt hoặc thay ảnh đại diện của chính mình.
 async function setAvatar(req, res) {
     let savedPath = null;
     try {
@@ -489,7 +490,7 @@ async function setAvatar(req, res) {
     }
 }
 
-// DELETE /auth/anh-dai-dien: gỡ ảnh đại diện của chính mình.
+// DELETE /api/auth/anh-dai-dien: gỡ ảnh đại diện của chính mình.
 async function removeOwnAvatar(req, res) {
     try {
         const before = await TaiKhoan.findByIdAndUpdate(

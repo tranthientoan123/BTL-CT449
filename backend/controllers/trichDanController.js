@@ -1,3 +1,4 @@
+// Trích dẫn hay từ sách: trích dẫn của ngày cho trang chủ độc giả và trang quản lý trích dẫn.
 const mongoose = require("mongoose");
 const TrichDan = require("../models/TrichDan");
 const { escapeRegex } = require("../utils/sanitize");
@@ -129,4 +130,4 @@ async function remove(req, res) {
     }
 }
 
-module.exports = { list, today, create, update, remove, dayNumber };
+module.exports = { list, today, create, update, remove };

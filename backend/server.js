@@ -1,3 +1,4 @@
+// Điểm khởi động backend: nạp .env, kết nối MongoDB rồi mới mở cổng và chạy các tác vụ định kỳ.
 const { loadEnv, mongoUri } = require("./utils/env");
 loadEnv();
 

@@ -11,6 +11,7 @@ import { notify } from "../stores/toast";
 import { formatDate, formatDateTime, toDateInput } from "../utils/format";
 import { birthDateError, isEmail, isPhone, passwordError, passwordStrength } from "../utils/validators";
 
+// Tài khoản của tôi: sửa hồ sơ, ảnh đại diện, đổi mật khẩu và gửi/rút yêu cầu xóa tài khoản.
 const tab = ref("info");
 const loading = ref(true);
 const loadError = ref("");

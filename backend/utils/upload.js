@@ -1,3 +1,4 @@
+// Nhận, kiểm tra và lưu ảnh tải lên (ảnh sách, ảnh đại diện) vào thư mục uploads/.
 const crypto = require("crypto");
 const fs = require("fs/promises");
 const path = require("path");
@@ -74,6 +75,7 @@ async function removeImages(publicPaths, folder) {
 
 // Các hàm tiện ích cho từng loại ảnh: ảnh sách (books) và ảnh đại diện (avatars).
 const saveBookImage = file => saveImage(file, "books");
+// Hàm tiện dụng cho từng loại ảnh: ảnh sách nằm trong uploads/books, ảnh đại diện trong uploads/avatars.
 const isManagedBookImage = publicPath => isManagedImage(publicPath, "books");
 const removeBookImages = publicPaths => removeImages(publicPaths, "books");
 const saveAvatar = file => saveImage(file, "avatars");

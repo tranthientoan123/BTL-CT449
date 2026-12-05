@@ -7,6 +7,8 @@ import BookCover from "./BookCover.vue";
 import { docGiaService, muonSachService, sachService } from "../services/resources";
 import { fullName, normalizeText } from "../utils/format";
 
+// Ô tìm nhanh trên thanh trên cùng: độc giả tìm sách; thủ thư/admin tìm thêm độc giả và phiếu mượn,
+// chọn kết quả thì chuyển tới trang tương ứng đã lọc sẵn.
 // Tìm nhanh: thủ thư/admin tìm sách, độc giả, phiếu mượn; độc giả tìm sách.
 // Dữ liệu tải khi bấm vào ô lần đầu và được giữ 60 giây.
 // Khi đang ở trang danh sách (PageHeader có search), ô này lọc trực tiếp dữ liệu của trang đó.

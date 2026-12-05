@@ -7,6 +7,7 @@ import { authService } from "../services/resources";
 import { errorMessage } from "../services/api";
 import { passwordError, passwordStrength } from "../utils/validators";
 
+// Đặt lại mật khẩu từ liên kết trong email (?token=): kiểm tra liên kết rồi nhập mật khẩu mới.
 const route = useRoute();
 const router = useRouter();
 const token = typeof route.query.token === "string" ? route.query.token : "";

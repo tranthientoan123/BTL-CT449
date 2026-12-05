@@ -8,6 +8,7 @@ import { nhanVienFields } from "../config/fields";
 import { notify } from "../stores/toast";
 import { auth } from "../stores/auth";
 
+// Quản lý nhân viên (admin): hồ sơ và tài khoản; xóa nhân viên còn phụ trách phiếu thì chọn người nhận bàn giao.
 const page = ref(null);
 const columns = [
   { label: "Mã nhân viên", value: n => n.msnv, class: "text-nowrap" },

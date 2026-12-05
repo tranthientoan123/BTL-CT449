@@ -1,6 +1,8 @@
 import { createRouter, createWebHistory } from "vue-router";
 import { auth, homeRoute, loadSession } from "../stores/auth";
 
+// Định tuyến: trang công khai (đăng nhập, đăng ký...), trang thủ thư/admin và trang độc giả.
+// Chưa đăng nhập thì chuyển tới trang đăng nhập (kèm ?next=); vào trang không đúng vai trò thì về trang chủ của vai trò đó.
 const STAFF = ["admin", "nhanvien"];
 const ADMIN = ["admin"];
 const READER = ["docgia"];

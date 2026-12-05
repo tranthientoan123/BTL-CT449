@@ -12,6 +12,7 @@ import { formatDateTime, formatMoney } from "../utils/format";
 import { usePagination } from "../utils/usePagination";
 import { refreshUnread } from "../stores/notifications";
 
+// Yêu cầu xóa tài khoản (admin): xem tình trạng mượn/phạt của người gửi rồi duyệt hoặc từ chối.
 const STATUS = {
   choDuyet: { label: "Chờ duyệt", cls: "badge-purple" },
   daDuyet: { label: "Đã xóa tài khoản", cls: "badge-green" },

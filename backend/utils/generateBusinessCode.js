@@ -1,3 +1,4 @@
+// Cấp mã nghiệp vụ tăng dần cho sách, độc giả, nhân viên, nhà xuất bản, phiếu mượn.
 const Counter = require("../models/Counter");
 
 const STARTING_SEQUENCE = 710;

@@ -1,3 +1,4 @@
+// Thông báo trong ứng dụng gửi tới một tài khoản (duyệt phiếu, nhắc hạn, quá hạn, phản hồi liên hệ...).
 const mongoose = require("mongoose");
 
 const LOAI_THONG_BAO = [

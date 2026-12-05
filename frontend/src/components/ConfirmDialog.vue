@@ -1,6 +1,7 @@
 <script setup>
 import BaseModal from "./BaseModal.vue";
 
+// Hộp thoại xác nhận trước thao tác không hoàn tác được (xóa, hủy phiếu...).
 defineProps({
   title: { type: String, default: "Xác nhận" },
   message: { type: String, required: true },

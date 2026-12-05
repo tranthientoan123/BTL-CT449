@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { STATUS } from "../utils/loanStatus";
 
+// Nhãn trạng thái phiếu mượn (màu, biểu tượng, chữ) lấy từ utils/loanStatus.js.
 const props = defineProps({ status: { type: String, required: true } });
 const info = computed(() => STATUS[props.status] || { label: props.status, cls: "badge-gray" });
 </script>

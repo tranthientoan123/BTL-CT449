@@ -1,3 +1,4 @@
+// /api/tai-khoan: quản lý tài khoản đăng nhập (khóa/mở, đặt lại mật khẩu, xóa). Chỉ admin.
 const express = require("express");
 const taiKhoanController = require("../controllers/taiKhoanController");
 const { requireAuth, authorize } = require("../utils/auth");

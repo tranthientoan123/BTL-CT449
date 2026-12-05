@@ -1,3 +1,4 @@
+// Tài khoản đăng nhập (email hoặc số điện thoại + mật khẩu băm bcrypt) và vai trò admin / nhanvien / docgia.
 const mongoose = require("mongoose");
 
 const taiKhoanSchema = new mongoose.Schema({

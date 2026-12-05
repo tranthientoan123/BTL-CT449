@@ -6,6 +6,7 @@ import { nhaXuatBanService, sachService } from "../services/resources";
 import { sachFields } from "../config/fields";
 import { formatMoney } from "../utils/format";
 
+// Quản lý sách: dùng CatalogPage, kèm ảnh bìa, chọn nhà xuất bản/thể loại và số quyển còn có thể mượn.
 // Lựa chọn cho form: nhà xuất bản (giá trị là _id, gửi theo trường nhaXuatBanId) và danh sách thể loại.
 const options = ref({ nhaXuatBan: [], theLoai: [] });
 onMounted(async () => {

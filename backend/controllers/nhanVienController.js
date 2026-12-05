@@ -1,3 +1,4 @@
+// Quản lý nhân viên (chỉ admin): hồ sơ nhân viên đi kèm tài khoản đăng nhập.
 const NhanVien = require("../models/NhanVien");
 const ChiTietMuon = require("../models/ChiTietMuon");
 const TaiKhoan = require("../models/TaiKhoan");

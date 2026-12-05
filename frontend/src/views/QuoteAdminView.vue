@@ -4,6 +4,7 @@ import { trichDanService } from "../services/resources";
 import { trichDanFields } from "../config/fields";
 import { formatDate } from "../utils/format";
 
+// Quản lý trích dẫn (thủ thư/admin): dùng CatalogPage, có ẩn/hiện trích dẫn.
 // Quản lý trích dẫn: thủ thư/admin thêm, sửa, ẩn/hiện; nút xóa chỉ hiện với admin (CatalogPage tự xử lý).
 const columns = [
   { label: "Nội dung", value: q => (q.noiDung.length > 120 ? `${q.noiDung.slice(0, 120)}…` : q.noiDung) },

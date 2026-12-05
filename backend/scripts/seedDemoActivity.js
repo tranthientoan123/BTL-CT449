@@ -1,6 +1,3 @@
-const { loadEnv, mongoUri } = require("../utils/env");
-loadEnv();
-
 // Tạo dữ liệu hoạt động mẫu trải đều 6 tháng gần nhất để các biểu đồ và danh sách có số liệu (chụp ảnh báo cáo):
 // độc giả mẫu, phiếu mượn ở đủ trạng thái (đã trả, đang mượn, quá hạn, chờ duyệt, chờ nhận, từ chối, quá hạn nhận),
 // tiền phạt và đánh giá sách. Dùng sách, độc giả, nhân viên có sẵn trong database.
@@ -8,6 +5,9 @@ loadEnv();
 //   npm run seed:demo:xoa    gỡ toàn bộ dữ liệu mẫu, trả lại số sách trong kho
 // Mọi bản ghi tạo ra đều có trường demo: true để gỡ được mà không đụng tới dữ liệu thật.
 // Nên chạy npm run db:backup trước.
+const { loadEnv, mongoUri } = require("../utils/env");
+loadEnv();
+
 const mongoose = require("mongoose");
 const Sach = require("../models/Sach");
 const DocGia = require("../models/DocGia");
@@ -57,7 +57,6 @@ const skipSunday = date => (date.getDay() === 0 ? addDays(date, 1) : date);
 const dayDiff = (a, b) => Math.round((startOfDay(b) - startOfDay(a)) / DAY);
 
 const HO = ["Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Huỳnh", "Võ", "Đặng", "Bùi", "Đỗ", "Ngô", "Dương", "Lý", "Trương"];
-const LOT = ["Văn", "Thị", "Minh", "Ngọc", "Thanh", "Quốc", "Gia", "Hoài", "Bảo", "Khánh", "Thu", "Đức", "Phương", "Hải"];
 const TEN_NAM = ["An", "Bình", "Cường", "Dũng", "Huy", "Khoa", "Long", "Nam", "Phúc", "Quang", "Sơn", "Tài", "Thịnh", "Vinh"];
 const TEN_NU = ["Anh", "Châu", "Diệp", "Hà", "Hân", "Lan", "Linh", "My", "Ngân", "Nhi", "Quyên", "Thảo", "Trang", "Vy"];
 const DIA_CHI = ["Ninh Kiều, Cần Thơ", "Cái Răng, Cần Thơ", "Bình Thủy, Cần Thơ", "Ô Môn, Cần Thơ", "Long Xuyên, An Giang", "Vĩnh Long", "Sóc Trăng", "Hậu Giang"];
@@ -132,6 +131,7 @@ async function createReaders(count, from, now) {
     return readers;
 }
 
+// Thêm toàn bộ dữ liệu mẫu: độc giả mẫu, phiếu mượn theo từng ngày trong 6 tháng, tiền phạt và đánh giá.
 async function addDemo() {
     if (await ChiTietMuon.collection.countDocuments({ demo: true })) {
         throw new Error("Database đã có dữ liệu mẫu. Chạy npm run seed:demo:xoa trước nếu muốn tạo lại.");

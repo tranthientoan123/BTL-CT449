@@ -3,6 +3,7 @@ import CatalogPage from "../components/CatalogPage.vue";
 import { nhaXuatBanService } from "../services/resources";
 import { nhaXuatBanFields } from "../config/fields";
 
+// Quản lý nhà xuất bản: dùng CatalogPage.
 const columns = [
   { label: "Mã NXB", value: n => n.maNXB, class: "text-nowrap" },
   { label: "Tên nhà xuất bản", value: n => n.tenNXB },

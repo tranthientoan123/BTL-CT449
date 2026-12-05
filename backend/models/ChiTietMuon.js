@@ -1,3 +1,5 @@
+// Chi tiết mượn: mỗi cuốn sách trong một phiếu mượn, mang toàn bộ vòng đời mượn trả
+// (duyệt, giữ chỗ, nhận sách, hạn trả, gia hạn, trả sách, tiền phạt).
 const mongoose = require("mongoose");
 
 const chiTietMuonSchema = new mongoose.Schema(

@@ -1,3 +1,4 @@
+// Sách (đầu sách): thông tin mô tả, số quyển trong kho, ảnh bìa/ảnh phụ và điểm đánh giá trung bình.
 const mongoose = require("mongoose");
 
 const HINH_THUC = ["Bìa mềm", "Bìa cứng", "Ebook", "Khác"];

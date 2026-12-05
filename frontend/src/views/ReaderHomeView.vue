@@ -13,6 +13,7 @@ import { formatDate, formatMoney, startOfDay } from "../utils/format";
 import { loanStatus } from "../utils/loanStatus";
 import { LIBRARY_INFO } from "../config/library";
 
+// Trang chủ độc giả: ô tìm kiếm, sách sắp đến hạn trả, trích dẫn hôm nay và các kệ sách (mới về, thể loại hay đọc, đánh giá cao).
 const SHELF_SIZE = 12;
 const router = useRouter();
 const loans = ref([]);

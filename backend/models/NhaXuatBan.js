@@ -1,3 +1,4 @@
+// Nhà xuất bản của sách.
 const mongoose = require("mongoose");
 
 const nhaXuatBanSchema = new mongoose.Schema({

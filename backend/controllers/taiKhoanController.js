@@ -1,3 +1,4 @@
+// Quản lý tài khoản đăng nhập (chỉ admin): tìm kiếm, khóa/mở khóa, đặt lại mật khẩu, xóa.
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const TaiKhoan = require("../models/TaiKhoan");
@@ -9,7 +10,7 @@ const { deleteAccountRecord, deleteAccountWithProfile } = require("../utils/acco
 
 const ROLES = ["admin", "nhanvien", "docgia"];
 
-// Danh sách mọi tài khoản kèm tên/mã hồ sơ liên kết.
+// GET /api/tai-khoan: danh sách mọi tài khoản kèm tên/mã hồ sơ liên kết.
 // Tham số: vaiTro (admin|nhanvien|docgia), trangThai (hoatDong|khoa), q (email, số điện thoại, họ tên, mã).
 async function list(req, res) {
     try {
@@ -70,7 +71,7 @@ async function findAccount(req, res) {
     return account;
 }
 
-// Khóa / mở khóa: không tự khóa mình, không khóa admin cuối cùng đang hoạt động.
+// PUT /api/tai-khoan/:id/trang-thai: khóa / mở khóa; không tự khóa mình, không khóa admin cuối cùng đang hoạt động.
 async function setStatus(req, res) {
     const active = req.body && req.body.active;
     if (typeof active !== "boolean") {
@@ -103,7 +104,7 @@ async function setStatus(req, res) {
     }
 }
 
-// Admin đặt mật khẩu mới cho tài khoản (ví dụ người dùng chỉ có số điện thoại, không tự đặt lại qua email được).
+// PUT /api/tai-khoan/:id/mat-khau: admin đặt mật khẩu mới (ví dụ người dùng chỉ có số điện thoại, không tự đặt lại qua email được).
 async function resetPassword(req, res) {
     const matKhauMoi = req.body && req.body.matKhauMoi;
     if (typeof matKhauMoi !== "string" || matKhauMoi.length < 8 || matKhauMoi.length > 128) {
@@ -129,7 +130,7 @@ async function resetPassword(req, res) {
     }
 }
 
-// Admin xóa trực tiếp một tài khoản (kèm hồ sơ theo ràng buộc nghiệp vụ).
+// DELETE /api/tai-khoan/:id: admin xóa trực tiếp một tài khoản (kèm hồ sơ theo ràng buộc nghiệp vụ).
 // Nhân viên còn phụ trách phiếu cần body.replacementNhanVienId.
 async function remove(req, res) {
     try {

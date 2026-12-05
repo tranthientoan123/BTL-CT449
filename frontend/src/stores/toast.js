@@ -1,5 +1,6 @@
 import { reactive } from "vue";
 
+// Thông báo nổi (toast) góc màn hình: notify(nội dung, kiểu) rồi tự ẩn sau vài giây.
 export const toasts = reactive([]);
 let nextId = 1;
 

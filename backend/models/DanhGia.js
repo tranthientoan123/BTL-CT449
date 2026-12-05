@@ -1,7 +1,7 @@
-const mongoose = require("mongoose");
-
 // Đánh giá (review) của độc giả về một đầu sách: số sao và bình luận.
 // Mỗi độc giả chỉ có một đánh giá cho mỗi sách (gửi lại là sửa đánh giá cũ).
+const mongoose = require("mongoose");
+
 const danhGiaSchema = new mongoose.Schema(
     {
         sachId: {

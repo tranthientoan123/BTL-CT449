@@ -594,14 +594,12 @@ a.stat-tile:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(28
 /* ---------------- Độc giả ---------------- */
 .book-card { overflow: hidden; }
 .book-cover-btn { display: grid; place-items: center; width: 100%; height: 240px; padding: 1rem 0; border: 0; background: var(--tv-cover-bg); }
-.book-cover-btn .book-cover, .home-book-cover .book-cover { height: 100%; width: auto; transition: transform .2s; }
-.book-cover-btn:hover .book-cover, .home-book-cover:hover .book-cover { transform: translateY(-3px); }
+.book-cover-btn .book-cover { height: 100%; width: auto; transition: transform .2s; }
+.book-cover-btn:hover .book-cover { transform: translateY(-3px); }
 .thumb-btn { width: 56px; height: 72px; padding: 0; border: 2px solid var(--tv-border); border-radius: .35rem; overflow: hidden; background: var(--tv-surface); }
 .thumb-btn.active { border-color: var(--tv-primary); }
 .thumb-btn img { width: 100%; height: 100%; object-fit: cover; }
 .notification-unread { background: var(--tv-primary-soft); }
-.home-hero { background: radial-gradient(circle at 90% 10%, rgba(31, 209, 198, .45), transparent 45%), linear-gradient(135deg, var(--tv-side-1), #5a3fd0); border-radius: 18px; }
-.home-book-cover { height: 190px; padding: .75rem 0; border-radius: 12px; display: grid; place-items: center; background: var(--tv-cover-bg); }
 .reply-box { background: var(--tv-primary-soft); border-left: 3px solid var(--tv-primary); border-radius: .5rem; padding: .6rem .8rem; }
 
 /* Trang chủ độc giả: ô tìm kiếm giữa banner và kệ sách cuộn ngang */

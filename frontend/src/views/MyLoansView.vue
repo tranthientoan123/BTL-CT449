@@ -15,6 +15,7 @@ import { formatDate, formatDateTime, formatMoney, startOfDay } from "../utils/fo
 import { usePagination } from "../utils/usePagination";
 import { STATUS, loanStatus } from "../utils/loanStatus";
 
+// Phiếu mượn của tôi (độc giả): thẻ phiếu có các bước mượn trả, lọc theo trạng thái, gia hạn, hủy yêu cầu.
 const loans = ref([]);
 const loading = ref(true);
 const loadError = ref("");

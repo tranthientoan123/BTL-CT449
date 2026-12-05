@@ -1,3 +1,4 @@
+// /api/thong-bao: thông báo của người đang đăng nhập; thủ thư/admin gửi thông báo chung.
 const express = require("express");
 const thongBaoController = require("../controllers/thongBaoController");
 const { requireAuth, authorize } = require("../utils/auth");

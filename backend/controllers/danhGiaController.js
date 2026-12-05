@@ -1,3 +1,4 @@
+// Đánh giá sách: độc giả đã mượn sách thì chấm sao/bình luận; thủ thư ẩn/hiện, admin xóa.
 const mongoose = require("mongoose");
 const DanhGia = require("../models/DanhGia");
 const Sach = require("../models/Sach");
@@ -229,4 +230,4 @@ async function remove(req, res) {
     }
 }
 
-module.exports = { forBook, saveMine, removeMine, list, setHidden, remove, validateReview };
+module.exports = { forBook, saveMine, removeMine, list, setHidden, remove };

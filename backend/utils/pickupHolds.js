@@ -57,9 +57,10 @@ async function expireHold(detailId, now = new Date()) {
     return expired;
 }
 
+const STALE_REQUEST_REASON = "Đã qua ngày hẹn nhận nhưng yêu cầu chưa được duyệt; vui lòng gửi yêu cầu mới";
+
 // Yêu cầu chờ duyệt đã qua hết ngày hẹn nhận mà thư viện chưa duyệt thì tự từ chối (không phạt),
 // để không nằm mãi trong danh sách chờ duyệt. Trả về số yêu cầu đã từ chối.
-const STALE_REQUEST_REASON = "Đã qua ngày hẹn nhận nhưng yêu cầu chưa được duyệt; vui lòng gửi yêu cầu mới";
 async function rejectStaleRequests(now) {
     const stale = await ChiTietMuon.find({
         trangThaiDuyet: "choDuyet",

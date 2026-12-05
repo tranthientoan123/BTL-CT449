@@ -14,6 +14,7 @@ import { formatDate, normalizeText } from "../utils/format";
 import { usePagination } from "../utils/usePagination";
 import { passwordError } from "../utils/validators";
 
+// Quản lý tài khoản (admin): lọc theo vai trò/trạng thái, khóa/mở khóa, đặt lại mật khẩu, xóa tài khoản.
 const ROLES = {
   admin: { label: "Quản trị viên", cls: "status-badge badge-purple" },
   nhanvien: { label: "Nhân viên", cls: "status-badge badge-cyan" },

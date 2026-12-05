@@ -1,3 +1,4 @@
+// Nghiệp vụ mượn trả: lập phiếu, duyệt/từ chối, giao sách, gia hạn, trả sách, tính và thu tiền phạt.
 const mongoose = require("mongoose");
 const ChiTietMuon = require("../models/ChiTietMuon");
 const PhieuMuon = require("../models/PhieuMuon");
@@ -417,7 +418,7 @@ async function create(req, res) {
     }
 }
 
-// PUT /api/muon-sach/:id/nhan-sach: nhân viên giao sách cho độc giả.
+// PUT /api/muon-sach/:id/nhan: nhân viên giao sách cho độc giả.
 // Ghi ngày nhận, hạn trả (tối đa 14 ngày) và trừ một quyển trong kho.
 async function confirmPickup(req, res) {
     if (!mongoose.isValidObjectId(req.params.id)) {
@@ -767,7 +768,7 @@ async function renew(req, res) {
     }
 }
 
-// PUT /api/muon-sach/:id/tra-sach: ghi nhận trả sách, tính tiền phạt và nhập sách lại kho.
+// PUT /api/muon-sach/:id/tra: ghi nhận trả sách, tính tiền phạt và nhập sách lại kho.
 async function returnBook(req, res) {
     if (!mongoose.isValidObjectId(req.params.id)) {
         return res.status(404).json({ message: "Không tìm thấy phiếu mượn" });
@@ -952,7 +953,7 @@ async function remove(req, res) {
     }
 }
 
-// Nhân viên ghi nhận độc giả đã nộp tiền phạt của một chi tiết mượn.
+// PUT /api/muon-sach/:id/thanh-toan-phat: nhân viên ghi nhận độc giả đã nộp tiền phạt của một chi tiết mượn.
 async function payFine(req, res) {
     if (!mongoose.isValidObjectId(req.params.id)) {
         return res.status(404).json({ message: "Không tìm thấy phiếu mượn" });
@@ -1007,5 +1008,4 @@ module.exports = {
     getRenewalDate,
     getLoanStatus,
     LATE_FEE_PER_DAY,
-    MAX_PICKUP_DAYS_AHEAD
 };

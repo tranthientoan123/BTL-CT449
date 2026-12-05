@@ -1,3 +1,4 @@
+// Kiểm tra và cập nhật hồ sơ độc giả, dùng chung cho trang Tài khoản của độc giả và trang quản lý độc giả.
 const TaiKhoan = require("../models/TaiKhoan");
 const { normalizeEmail, normalizePhone, isValidEmail, saveAccountAndProfile } = require("./auth");
 

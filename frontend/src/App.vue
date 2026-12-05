@@ -16,6 +16,8 @@ import ReaderSideDecor from "./components/ReaderSideDecor.vue";
 import ThemeToggle from "./components/ThemeToggle.vue";
 import { adminMenu, readerMenu, staffMenuGroups } from "./config/menu";
 
+// Khung ứng dụng: độc giả dùng menu ngang + thanh tab dưới (mobile); thủ thư/admin dùng sidebar chia nhóm.
+// Trang đăng nhập/đăng ký (meta.public) hiển thị không có khung.
 const route = useRoute();
 const router = useRouter();
 const sidebarOpen = ref(false);

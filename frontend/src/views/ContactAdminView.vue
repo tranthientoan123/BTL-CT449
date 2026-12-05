@@ -14,6 +14,7 @@ import { formatDateTime, normalizeText } from "../utils/format";
 import { usePagination } from "../utils/usePagination";
 import { chuDeLabel } from "../config/library";
 
+// Liên hệ từ độc giả (thủ thư/admin): xem, lọc theo trạng thái, phản hồi; admin được xóa.
 const items = ref([]);
 const loading = ref(true);
 const loadError = ref("");

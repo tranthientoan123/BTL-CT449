@@ -34,7 +34,7 @@ function apply() {
 }
 
 // Đổi chế độ và lưu lại.
-export function setTheme(mode) {
+function setTheme(mode) {
   theme.mode = MODES.includes(mode) ? mode : "auto";
   try {
     localStorage.setItem(STORAGE_KEY, theme.mode);

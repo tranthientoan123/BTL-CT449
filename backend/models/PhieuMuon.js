@@ -1,3 +1,4 @@
+// Phiếu mượn: phần đầu phiếu (mã phiếu, độc giả). Từng cuốn sách và trạng thái mượn trả nằm ở ChiTietMuon.
 const mongoose = require("mongoose");
 
 const phieuMuonSchema = new mongoose.Schema(

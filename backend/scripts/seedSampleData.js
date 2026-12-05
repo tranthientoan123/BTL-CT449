@@ -1,10 +1,10 @@
-const { loadEnv, mongoUri } = require("../utils/env");
-loadEnv();
-
 // Nạp dữ liệu mẫu từ thư mục seed-data vào database theo mô hình hiện tại.
 //   npm run seed              -> chỉ nạp khi database chưa có dữ liệu nghiệp vụ
 //   npm run seed -- --reset   -> xóa dữ liệu nghiệp vụ cũ (giữ tài khoản admin) rồi nạp lại
 // Biến SEED_DEMO_PASSWORD (tùy chọn): mật khẩu chung để tạo tài khoản demo cho độc giả/nhân viên mẫu.
+const { loadEnv, mongoUri } = require("../utils/env");
+loadEnv();
+
 const fs = require("fs");
 const path = require("path");
 const mongoose = require("mongoose");

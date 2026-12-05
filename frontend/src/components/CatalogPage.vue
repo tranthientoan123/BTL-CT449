@@ -13,6 +13,8 @@ import { notify } from "../stores/toast";
 import { normalizeText } from "../utils/format";
 import { auth } from "../stores/auth";
 
+// Trang danh mục dùng chung cho Sách, Độc giả, Nhà xuất bản, Trích dẫn: bảng có tìm kiếm, phân trang
+// và form thêm/sửa sinh từ danh sách trường (config/fields.js).
 // Màn hình danh mục dùng chung: bảng + tìm kiếm + thêm/sửa/xem/xóa.
 const props = defineProps({
   title: { type: String, required: true },

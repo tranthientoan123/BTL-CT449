@@ -1,21 +1,15 @@
+// /api/doc-gia: quản lý hồ sơ độc giả. Thủ thư/admin xem, thêm, sửa; chỉ admin được xóa.
 const express = require("express");
-const router = express.Router();
-
 const docGiaController = require("../controllers/docGiaController");
 const { requireAuth, authorize } = require("../utils/auth");
 
+const router = express.Router();
+
 router.use(requireAuth, authorize("admin", "nhanvien"));
 router.get("/", docGiaController.getAll);
-
 router.get("/:id", docGiaController.getById);
-
 router.post("/", docGiaController.create);
-
 router.put("/:id", docGiaController.update);
-
-// Khóa / mở khóa tài khoản là việc quản lý tài khoản: chỉ admin.
-
-// Chỉ admin được xóa độc giả.
 router.delete("/:id", authorize("admin"), docGiaController.remove);
 
 module.exports = router;

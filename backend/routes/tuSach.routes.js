@@ -1,13 +1,13 @@
+// /api/tu-sach: tủ sách cá nhân (My Shelf). Chỉ độc giả, mỗi người thao tác trên tủ sách của mình.
 const express = require("express");
-const router = express.Router();
-
-const controller = require("../controllers/tuSachController");
+const tuSachController = require("../controllers/tuSachController");
 const { requireAuth, authorize } = require("../utils/auth");
 
-// Tủ sách cá nhân (My Shelf): chỉ độc giả, mỗi người thao tác trên tủ sách của mình.
+const router = express.Router();
+
 router.use(requireAuth, authorize("docgia"));
-router.get("/", controller.list);
-router.post("/:sachId", controller.add);
-router.delete("/:sachId", controller.remove);
+router.get("/", tuSachController.list);
+router.post("/:sachId", tuSachController.add);
+router.delete("/:sachId", tuSachController.remove);
 
 module.exports = router;

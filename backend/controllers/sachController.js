@@ -1,3 +1,4 @@
+// Quản lý sách: danh mục có lọc/phân trang, thêm/sửa/xóa, ảnh bìa và ảnh phụ.
 const Sach = require("../models/Sach");
 const NhaXuatBan = require("../models/NhaXuatBan");
 const mongoose = require("mongoose");
@@ -156,7 +157,7 @@ async function getById(req, res) {
     }
 }
 
-// POST / (multipart): thông tin sách + ảnh bìa bắt buộc (trường "anh").
+// POST /api/sach (multipart): thông tin sách + ảnh bìa bắt buộc (trường "anh").
 // Kiểm tra dữ liệu trước rồi mới lưu ảnh và cấp mã, để dữ liệu sai không để lại file rác hay làm nhảy mã sách.
 async function create(req, res) {
     let savedPath = null;
@@ -281,7 +282,7 @@ async function remove(req, res) {
     }
 }
 
-// Danh sách thể loại của thư viện (dùng cho ô chọn khi thêm/sửa sách).
+// GET /api/sach/the-loai: danh sách thể loại của thư viện (dùng cho ô chọn khi thêm/sửa sách).
 // ?coSach=true: chỉ các thể loại đang có sách (dùng cho bộ lọc), giữ thứ tự của danh sách.
 async function getCategories(req, res) {
     try {
@@ -304,7 +305,7 @@ async function findBookOr404(req, res) {
     return sach;
 }
 
-// PUT /:id/anh-bia (multipart, trường "anh"): đặt hoặc thay ảnh bìa, xóa file ảnh cũ.
+// PUT /api/sach/:id/anh-bia (multipart, trường "anh"): đặt hoặc thay ảnh bìa, xóa file ảnh cũ.
 async function setCover(req, res) {
     let savedPath = null;
     try {
@@ -332,7 +333,7 @@ async function setCover(req, res) {
     }
 }
 
-// POST /:id/anh-phu (multipart, trường "anh", nhiều tệp): thêm ảnh phụ, tối đa MAX_ANH_PHU ảnh.
+// POST /api/sach/:id/anh-phu (multipart, trường "anh", nhiều tệp): thêm ảnh phụ, tối đa MAX_ANH_PHU ảnh.
 async function addExtraImages(req, res) {
     const savedPaths = [];
     try {
@@ -371,7 +372,7 @@ async function addExtraImages(req, res) {
     }
 }
 
-// DELETE /:id/anh-phu/:tenTep: xóa một ảnh phụ theo tên tệp.
+// DELETE /api/sach/:id/anh-phu/:tenTep: xóa một ảnh phụ theo tên tệp.
 async function removeExtraImage(req, res) {
     try {
         const publicPath = `/uploads/books/${req.params.tenTep}`;

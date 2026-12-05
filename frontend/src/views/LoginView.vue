@@ -7,6 +7,7 @@ import { homeRoute, login } from "../stores/auth";
 import { errorMessage } from "../services/api";
 import { isEmail, isPhone } from "../utils/validators";
 
+// Đăng nhập bằng email hoặc số điện thoại; xong thì về trang trước đó (?next=) hoặc trang chủ theo vai trò.
 const REMEMBER_KEY = "tvx.lastIdentifier";
 const route = useRoute();
 const router = useRouter();

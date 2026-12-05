@@ -17,6 +17,7 @@ import { addDays, formatMoney, normalizeText, toDateInput } from "../utils/forma
 import { availableCopies } from "../utils/loanStatus";
 import { MAX_PICKUP_DAYS_AHEAD } from "../config/library";
 
+// Tra cứu sách (độc giả): lọc theo tên/thể loại/còn sách, xem chi tiết, đánh giá, thêm vào tủ sách, gửi yêu cầu mượn.
 const router = useRouter();
 const route = useRoute();
 const books = ref([]);

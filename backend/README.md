@@ -89,8 +89,8 @@ Collection chỉ sửa và xóa dữ liệu do chính nó tạo ra, nên chạy 
 Luồng mượn: **gửi yêu cầu → duyệt / từ chối → nhận sách trong 24 giờ (quá hạn thì tự hủy, phạt) → (gia hạn) → trả sách → thanh toán phạt**.
 
 - **Gửi yêu cầu:** độc giả chọn một hoặc nhiều sách, ngày hẹn nhận (từ hôm nay đến tối đa 7 ngày sau) và hạn trả dự kiến (tối đa 14 ngày sau ngày hẹn nhận). Bị từ chối nếu sách đã hết hoặc độc giả đang có yêu cầu/đang mượn chính cuốn đó.
-- **Tồn kho:** `soQuyen` là số quyển đang ở trong kho; giảm khi giao sách, tăng khi trả (trừ sách bị rách). Phiếu đã duyệt nhưng chưa nhận sách được tính là _đặt trước_. Số có thể mượn bằng `soQuyen` trừ số đặt trước.
-- **Duyệt:** chỉ duyệt được khi còn quyển chưa bị đặt trước; nếu không, nhân viên phải từ chối kèm lý do. Yêu cầu đã qua hết ngày hẹn nhận mà chưa được duyệt thì tác vụ nền tự từ chối (không phạt) và báo cho độc giả.
+- **Tồn kho:** `soQuyen` là số quyển đang ở trong kho; giảm khi giao sách, tăng khi trả (trừ sách bị rách). Phiếu đã duyệt nhưng chưa nhận sách được tính là _đặt trước_. Số có thể mượn bằng `soQuyen` trừ số đặt trước. Khi sửa sách, `soQuyen` không được nhỏ hơn số đang đặt trước.
+- **Duyệt:** chỉ duyệt được khi còn quyển chưa bị đặt trước; nếu không, nhân viên phải từ chối kèm lý do. Hai nhân viên duyệt cùng lúc cuốn cuối cùng thì chỉ phiếu duyệt trước được giữ chỗ, phiếu kia trở lại chờ duyệt (409 `OUT_OF_STOCK`). Yêu cầu đã qua hết ngày hẹn nhận mà chưa được duyệt thì tác vụ nền tự từ chối (không phạt) và báo cho độc giả.
 - **Giữ chỗ 24 giờ:** phiếu đã duyệt được giữ sách 24 giờ, tính từ 0 giờ ngày hẹn nhận (hoặc từ lúc duyệt nếu duyệt muộn hơn). Còn dưới 6 giờ thì độc giả được nhắc. Quá hạn không đến nhận: phiếu tự hủy (trạng thái _Quá hạn nhận_), quyển sách được nhả cho người khác và độc giả bị phạt 5.000 đ. Tác vụ nền kiểm tra mỗi 15 phút; nhân viên bấm giao sách cho phiếu đã quá hạn cũng bị chặn và phiếu bị hủy ngay.
 - **Nhận sách:** chỉ từ ngày hẹn trở đi; hạn trả mặc định giữ đúng số ngày độc giả đã chọn, nhân viên sửa được, tối đa 14 ngày.
 - **Gia hạn:** độc giả gia hạn 1 lần, thêm 14 ngày, khi sách chưa quá hạn và không có độc giả khác đang chờ cuốn đó vượt quá số quyển trong kho.
@@ -184,7 +184,7 @@ Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `m
 | `trichdans`                  | Trích dẫn / danh ngôn                                                                                          |
 | `phieumuons`, `chitietmuons` | Phiếu mượn (đầu phiếu theo độc giả) và từng sách trong phiếu (trạng thái, ngày, tiền phạt)                     |
 | `thongbaos`                  | Thông báo theo tài khoản                                                                                       |
-| `counters`                   | Bộ đếm sinh mã `DG…`, `NV…`, `S…`, `NXB…`                                                                      |
+| `counters`                   | Bộ đếm sinh mã `DG…`, `NV…`, `S…`, `NXB…`, `PM…`                                                                    |
 | `sessions`                   | Phiên đăng nhập                                                                                                |
 
 `npm run db:indexes` tạo đủ index cho mọi collection; an toàn khi chạy lại.
@@ -193,12 +193,12 @@ Tất cả nằm dưới `/api`, nhận và trả JSON (trừ API ảnh dùng `m
 
 ```
 app.js            Tạo Express app (middleware, route)
-server.js         Kết nối MongoDB, khởi động server và các tác vụ nền (nhắc hạn trả, giữ chỗ 24 giờ)
+server.js         Kết nối MongoDB rồi mới mở cổng và chạy các tác vụ nền (nhắc hạn trả, giữ chỗ 24 giờ)
 controllers/      Xử lý nghiệp vụ cho từng nhóm API
 models/           Schema Mongoose
 routes/           Khai báo route và phân quyền
 utils/            Xác thực, thông báo, nhắc hạn, upload ảnh, giới hạn đăng nhập...
-scripts/          Seed dữ liệu, tạo admin, tạo index, sinh Postman collection
+scripts/          Seed dữ liệu, dữ liệu hoạt động mẫu, sao lưu, tạo admin, tạo index, sinh Postman collection
 seed-data/        Dữ liệu mẫu
 tests/            Kiểm thử (node:test)
 ```
@@ -206,4 +206,5 @@ tests/            Kiểm thử (node:test)
 ## Giới hạn đã biết
 
 - Bộ đếm đăng nhập sai và bộ đếm giới hạn request lưu trong bộ nhớ tiến trình, nên bị xóa khi khởi động lại; chạy nhiều instance cần chuyển sang store dùng chung.
-- Hai nhân viên duyệt cùng lúc yêu cầu cho cuốn sách cuối cùng có thể cùng được duyệt. Bước giao sách vẫn chặn nên số quyển không bao giờ âm; khi đó nhân viên từ chối phiếu còn lại.
+- MongoDB chạy đơn lẻ (không replica set) nên không dùng transaction; các thao tác nhiều bước dùng cập nhật có điều kiện và hoàn tác thủ công khi bước sau lỗi.
+- Tìm kiếm phân biệt dấu tiếng Việt ở phía server (tìm "sach" không ra "sách"); ô lọc trên giao diện thì bỏ dấu khi so khớp.

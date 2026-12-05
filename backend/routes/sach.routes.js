@@ -1,6 +1,6 @@
+// /api/sach: danh mục sách, ảnh sách và đánh giá theo từng sách.
+// Ai cũng xem được; thủ thư/admin thêm, sửa, đổi ảnh; chỉ admin được xóa.
 const express = require("express");
-const router = express.Router();
-
 const sachController = require("../controllers/sachController");
 const danhGiaController = require("../controllers/danhGiaController");
 const { requireAuth, optionalAuth, authorize } = require("../utils/auth");
@@ -8,8 +8,8 @@ const { imageUpload, handleUpload } = require("../utils/upload");
 const { stripMongoOperators } = require("../utils/sanitize");
 const { MAX_ANH_PHU } = require("../models/Sach");
 
+const router = express.Router();
 const staffOnly = [requireAuth, authorize("admin", "nhanvien")];
-// Thao tác xóa chỉ dành cho admin.
 const adminOnly = [requireAuth, authorize("admin")];
 
 router.get("/", sachController.getAll);

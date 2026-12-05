@@ -52,4 +52,4 @@ async function withAvailability(books) {
     });
 }
 
-module.exports = { countReservations, countActiveLoans, withAvailability };
+module.exports = { countReservations, withAvailability };

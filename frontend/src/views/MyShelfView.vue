@@ -10,6 +10,7 @@ import { notify } from "../stores/toast";
 import { normalizeText } from "../utils/format";
 import { availableCopies } from "../utils/loanStatus";
 
+// Tủ sách của tôi (độc giả): các sách đã lưu để đọc sau, bỏ khỏi tủ hoặc mở ở trang Tra cứu để mượn.
 // Tủ sách cá nhân (My Shelf): các sách độc giả đã lưu để đọc / mượn sau.
 const books = ref([]);
 const loading = ref(true);

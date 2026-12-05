@@ -1,6 +1,6 @@
+// Yêu cầu đặt lại mật khẩu qua email. Chỉ lưu mã băm SHA-256 của token, không lưu token gốc.
 const mongoose = require("mongoose");
 
-// Yêu cầu đặt lại mật khẩu qua email. Chỉ lưu mã băm SHA-256 của token, không lưu token gốc.
 const datLaiMatKhauSchema = new mongoose.Schema(
     {
         taiKhoanId: {

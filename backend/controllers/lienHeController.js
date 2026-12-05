@@ -1,3 +1,4 @@
+// Liên hệ/góp ý của độc giả gửi thư viện và phản hồi của thủ thư.
 const mongoose = require("mongoose");
 const LienHe = require("../models/LienHe");
 const DocGia = require("../models/DocGia");
@@ -6,7 +7,7 @@ const { notifyAccounts, notifyStaff } = require("../utils/notifications");
 const CHU_DE = ["gopY", "hoiDap", "muonTra", "taiKhoan", "khac"];
 const MAX_PER_HOUR = 5;
 
-// Độc giả gửi liên hệ. Họ tên / email / điện thoại lấy từ hồ sơ để thư viện liên lạc lại.
+// POST /api/lien-he: độc giả gửi liên hệ. Họ tên / email / điện thoại lấy từ hồ sơ để thư viện liên lạc lại.
 async function create(req, res) {
     const body = req.body || {};
     const tieuDe = typeof body.tieuDe === "string" ? body.tieuDe.trim() : "";
@@ -61,7 +62,7 @@ async function mine(req, res) {
     }
 }
 
-// Thủ thư / admin: danh sách liên hệ, lọc trangThai=moi|daPhanHoi.
+// GET /api/lien-he (thủ thư/admin): danh sách liên hệ, lọc trangThai=moi|daPhanHoi.
 async function list(req, res) {
     try {
         const filter = {};
@@ -100,7 +101,7 @@ async function reply(req, res) {
     }
 }
 
-// Chỉ admin được xóa.
+// DELETE /api/lien-he/:id: chỉ admin được xóa.
 async function remove(req, res) {
     if (!mongoose.isValidObjectId(req.params.id)) {
         return res.status(404).json({ message: "Không tìm thấy liên hệ" });

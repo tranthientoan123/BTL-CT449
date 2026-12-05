@@ -1,3 +1,4 @@
+// Hồ sơ nhân viên thư viện (thủ thư hoặc admin). Tài khoản đăng nhập trỏ tới hồ sơ qua nhanVienId.
 const mongoose = require("mongoose");
 
 const nhanVienSchema = new mongoose.Schema({

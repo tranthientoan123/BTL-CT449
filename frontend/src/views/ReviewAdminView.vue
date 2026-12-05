@@ -15,6 +15,7 @@ import { auth } from "../stores/auth";
 import { formatDateTime, fullName, normalizeText } from "../utils/format";
 import { usePagination } from "../utils/usePagination";
 
+// Quản lý đánh giá sách (thủ thư/admin): lọc, ẩn đánh giá vi phạm kèm lý do, hiện lại; admin được xóa.
 // Quản lý đánh giá: thủ thư/admin ẩn đánh giá vi phạm (kèm lý do) hoặc hiện lại; chỉ admin được xóa.
 const items = ref([]);
 const loading = ref(true);

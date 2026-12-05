@@ -9,6 +9,7 @@ import { notify } from "../stores/toast";
 import { toDateInput } from "../utils/format";
 import { birthDateError, isEmail, isPhone, passwordError, passwordStrength } from "../utils/validators";
 
+// Đăng ký tài khoản độc giả: hồ sơ + thông tin đăng nhập; đăng ký xong được đăng nhập luôn.
 const router = useRouter();
 const form = reactive({
   hoLot: "", ten: "", email: "", soDienThoai: "", ngaySinh: "", phai: "", diaChi: "",

@@ -6,6 +6,7 @@ import PaginationBar from "../components/PaginationBar.vue";
 import { trichDanService } from "../services/resources";
 import { errorMessage } from "../services/api";
 
+// Trích dẫn (độc giả): trích dẫn nổi bật và danh sách trích dẫn có tìm kiếm.
 // Trang Trích dẫn cho độc giả: trích dẫn hôm nay (đổi được câu ngẫu nhiên) và danh sách trích dẫn
 // tìm theo nội dung / tác giả, phân trang ở server.
 const PAGE_SIZE = 12;

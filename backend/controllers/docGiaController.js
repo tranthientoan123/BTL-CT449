@@ -1,3 +1,4 @@
+// Quản lý hồ sơ độc giả (thủ thư/admin), kèm tóm tắt tình trạng mượn và tiền phạt.
 const DocGia = require("../models/DocGia");
 const mongoose = require("mongoose");
 const PhieuMuon = require("../models/PhieuMuon");

@@ -1,3 +1,4 @@
+// Bộ đếm tăng dần theo tên (sach, docGia, phieuMuon...) dùng để cấp mã nghiệp vụ như S711, PM712.
 const mongoose = require("mongoose");
 
 const counterSchema = new mongoose.Schema({

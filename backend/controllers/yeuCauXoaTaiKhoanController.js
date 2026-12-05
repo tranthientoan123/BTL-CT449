@@ -1,3 +1,4 @@
+// Yêu cầu xóa tài khoản: độc giả/nhân viên gửi, admin duyệt (xóa tài khoản và hồ sơ) hoặc từ chối.
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const YeuCauXoaTaiKhoan = require("../models/YeuCauXoaTaiKhoan");
@@ -22,7 +23,7 @@ async function profileSnapshot(account) {
     return { hoTen: null, ma: null };
 }
 
-// Độc giả / nhân viên gửi yêu cầu xóa tài khoản của chính mình (xác nhận bằng mật khẩu).
+// POST /api/yeu-cau-xoa-tai-khoan: độc giả / nhân viên gửi yêu cầu xóa tài khoản của chính mình (xác nhận bằng mật khẩu).
 async function create(req, res) {
     const { matKhau } = req.body || {};
     const lyDo = typeof req.body?.lyDo === "string" ? req.body.lyDo.trim() : "";
@@ -73,7 +74,7 @@ async function create(req, res) {
     }
 }
 
-// Yêu cầu gần nhất của chính mình (null nếu chưa có).
+// GET /api/yeu-cau-xoa-tai-khoan/cua-toi: yêu cầu gần nhất của chính mình (null nếu chưa có).
 async function mine(req, res) {
     try {
         const yeuCau = await YeuCauXoaTaiKhoan.findOne({ taiKhoanId: req.account._id })
@@ -84,7 +85,7 @@ async function mine(req, res) {
     }
 }
 
-// Người gửi rút lại yêu cầu đang chờ duyệt.
+// DELETE /api/yeu-cau-xoa-tai-khoan/cua-toi: người gửi rút lại yêu cầu đang chờ duyệt.
 async function cancelMine(req, res) {
     try {
         const yeuCau = await YeuCauXoaTaiKhoan.findOneAndUpdate(
@@ -99,7 +100,7 @@ async function cancelMine(req, res) {
     }
 }
 
-// Admin: danh sách yêu cầu (lọc trangThai), kèm tình trạng hiện tại để quyết định.
+// GET /api/yeu-cau-xoa-tai-khoan (admin): danh sách yêu cầu (lọc trangThai), kèm tình trạng hiện tại để quyết định.
 async function list(req, res) {
     try {
         const filter = {};
@@ -149,7 +150,7 @@ async function findPending(req, res) {
     return yeuCau;
 }
 
-// Admin duyệt: xóa tài khoản (và hồ sơ nếu được). Nhân viên còn phụ trách phiếu cần replacementNhanVienId.
+// PUT /api/yeu-cau-xoa-tai-khoan/:id/duyet: admin duyệt, xóa tài khoản (và hồ sơ nếu được). Nhân viên còn phụ trách phiếu cần replacementNhanVienId.
 async function approve(req, res) {
     try {
         const yeuCau = await findPending(req, res);

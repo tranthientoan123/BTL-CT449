@@ -1,3 +1,4 @@
+// Hồ sơ độc giả. Tài khoản đăng nhập (TaiKhoan) trỏ tới hồ sơ qua docGiaId; tủ sách cá nhân lưu ngay trong hồ sơ.
 const mongoose = require("mongoose");
 
 const docGiaSchema = new mongoose.Schema({

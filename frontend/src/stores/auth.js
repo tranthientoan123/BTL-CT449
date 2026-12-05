@@ -1,6 +1,7 @@
 import { reactive } from "vue";
 import { authService } from "../services/resources";
 
+// Trạng thái đăng nhập dùng chung: tài khoản hiện tại, đăng nhập/đăng ký/đăng xuất, trang chủ theo vai trò.
 const STAFF_ROLES = ["admin", "nhanvien"];
 
 // Trạng thái đăng nhập dùng chung cho toàn ứng dụng (thủ thư, quản trị viên và độc giả).

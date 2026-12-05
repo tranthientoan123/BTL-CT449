@@ -8,6 +8,7 @@ import ThemeToggle from "./ThemeToggle.vue";
 import { auth } from "../stores/auth";
 import { notificationState } from "../stores/notifications";
 
+// Thanh điều hướng ngang của độc giả: logo, menu, chuông thông báo, đổi giao diện sáng/tối, tài khoản.
 // Thanh điều hướng ngang của độc giả: hàng trên màu tím đậm (logo, menu, thông báo, tài khoản),
 // hàng dưới là ô tìm kiếm chung. Trên điện thoại menu ẩn đi (đã có thanh tab dưới đáy).
 defineProps({

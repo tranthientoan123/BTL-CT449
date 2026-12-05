@@ -1,3 +1,4 @@
+// Thống kê cho trang Tổng quan: số liệu tổng, biểu đồ theo tháng, theo thể loại, theo dõi tiền phạt.
 const Sach = require("../models/Sach");
 const DocGia = require("../models/DocGia");
 const NhanVien = require("../models/NhanVien");
@@ -74,7 +75,7 @@ async function statsByCategory() {
     return [...rows.values()].sort((a, b) => b.luotMuon - a.luotMuon || b.soDauSach - a.soDauSach || a.theLoai.localeCompare(b.theLoai, "vi"));
 }
 
-// Số liệu tổng hợp cho dashboard quản trị.
+// GET /api/thong-ke: số liệu tổng hợp cho trang Tổng quan của thủ thư/admin.
 async function getOverview(req, res) {
     try {
         const today = startOfDay();

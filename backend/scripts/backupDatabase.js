@@ -1,10 +1,10 @@
-const { loadEnv, mongoUri } = require("../utils/env");
-loadEnv();
-
 // Sao lưu toàn bộ database ra thư mục backups/<tên database>-<thời điểm>/, mỗi collection một file JSON
 // (định dạng Extended JSON của MongoDB nên giữ đúng ObjectId, ngày tháng). Dùng khi không có mongodump:
 //   npm run db:backup
 // Khôi phục một collection: đọc file bằng EJSON.parse rồi insertMany vào collection rỗng.
+const { loadEnv, mongoUri } = require("../utils/env");
+loadEnv();
+
 const fs = require("fs");
 const path = require("path");
 const mongoose = require("mongoose");
@@ -18,6 +18,7 @@ function stamp(date = new Date()) {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}_${pad(date.getHours())}-${pad(date.getMinutes())}-${pad(date.getSeconds())}`;
 }
 
+// Đọc lần lượt từng collection và ghi ra <tên collection>.json trong thư mục sao lưu mới.
 async function backup() {
     await mongoose.connect(mongoUri());
     const db = mongoose.connection.db;

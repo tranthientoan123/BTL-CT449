@@ -1,3 +1,5 @@
+// Tạo tài khoản admin đầu tiên khi database chưa có admin:
+//   npm run bootstrap:admin   (đọc ADMIN_EMAIL / ADMIN_PHONE / ADMIN_PASSWORD trong .env)
 const { loadEnv, mongoUri } = require("../utils/env");
 loadEnv();
 

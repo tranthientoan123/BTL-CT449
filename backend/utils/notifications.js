@@ -1,3 +1,4 @@
+// Gửi thông báo trong ứng dụng tới một tài khoản, một độc giả hoặc cả nhóm (nhân viên, admin, mọi người).
 const ThongBao = require("../models/ThongBao");
 const TaiKhoan = require("../models/TaiKhoan");
 const PhieuMuon = require("../models/PhieuMuon");

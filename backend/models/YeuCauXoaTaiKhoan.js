@@ -1,7 +1,7 @@
-const mongoose = require("mongoose");
-
 // Yêu cầu xóa tài khoản do độc giả hoặc nhân viên tự gửi; chỉ admin được duyệt.
 // Lưu sẵn thông tin người gửi để vẫn tra cứu được sau khi tài khoản đã bị xóa.
+const mongoose = require("mongoose");
+
 const yeuCauXoaTaiKhoanSchema = new mongoose.Schema(
     {
         taiKhoanId: {

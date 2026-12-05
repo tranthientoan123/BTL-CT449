@@ -1,3 +1,4 @@
+// Quản lý nhà xuất bản.
 const mongoose = require("mongoose");
 const NhaXuatBan = require("../models/NhaXuatBan");
 const Sach = require("../models/Sach");

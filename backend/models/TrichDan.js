@@ -1,7 +1,7 @@
-const mongoose = require("mongoose");
-
 // Câu trích dẫn / danh ngôn hiển thị cho độc giả (trích dẫn hôm nay ở trang chủ, trang Trích dẫn).
 // Thủ thư/admin thêm, sửa, ẩn; chỉ admin được xóa.
+const mongoose = require("mongoose");
+
 const trichDanSchema = new mongoose.Schema(
     {
         noiDung: {

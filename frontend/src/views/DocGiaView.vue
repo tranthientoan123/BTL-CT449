@@ -4,6 +4,7 @@ import { docGiaService } from "../services/resources";
 import { docGiaFields } from "../config/fields";
 import { formatDate, formatMoney, fullName, toDateInput } from "../utils/format";
 
+// Quản lý độc giả: dùng CatalogPage kèm số sách đang mượn của từng độc giả.
 const columns = [
   { label: "Mã độc giả", value: d => d.maDocGia, class: "text-nowrap" },
   { label: "Họ tên", value: d => fullName(d) },
