@@ -201,7 +201,9 @@ async function addDemo() {
         if (offset > totalDays - 7) count = Math.max(count, 2); // tuần gần nhất luôn có lượt mượn (biểu đồ tuần)
         for (let k = 0; k < count; k++) {
             const span = pick([7, 10, 14, 14, 14]);
-            const ngayNhan = atHour(day, randInt(8, 18));
+            // Ngày nhận lưu lúc 0 giờ giống khi thủ thư giao sách trên giao diện; giờ giao thật chỉ ghi vào updatedAt.
+            const pickedAt = atHour(day, randInt(8, 18));
+            const ngayNhan = startOfDay(day);
             const ngayHenTra = addDays(startOfDay(day), span);
             // Ngày trả: phần lớn trả đúng hoặc sớm, khoảng 18% trả trễ 1–9 ngày.
             const late = random() < 0.18;
@@ -227,13 +229,17 @@ async function addDemo() {
                 detail.soLanGiaHan = 1;
                 detail.ngayGiaHanGanNhat = addDays(startOfDay(day), randInt(2, 5));
             }
+            let updatedAt = pickedAt;
             if (returned) {
                 const daysLate = Math.max(0, dayDiff(ngayHenTra, returnDay));
                 const damaged = random() < 0.05;
                 const tienPhatTre = daysLate * LATE_FEE_PER_DAY;
                 const tienPhatHuHai = damaged ? REPAIRABLE_DAMAGE_FEE : 0;
                 const tong = tienPhatTre + tienPhatHuHai;
-                const ngayTra = atHour(returnDay, randInt(8, 19));
+                // Ngày trả cũng lưu lúc 0 giờ (giao diện gửi ngày dạng yyyy-mm-dd); giờ trả thật chỉ ghi vào updatedAt.
+                const returnedAt = new Date(Math.min(now.getTime(), atHour(returnDay, randInt(8, 19)).getTime()));
+                const ngayTra = startOfDay(returnDay);
+                updatedAt = returnedAt;
                 Object.assign(detail, {
                     ngayTra,
                     tinhTrangSach: damaged ? "huHaiNhe" : "tot",
@@ -247,9 +253,9 @@ async function addDemo() {
                     detail.ngayThanhToanPhat = atHour(payDay > today ? returnDay : payDay, randInt(8, 19));
                     detail.nguoiThuPhatId = admin ? admin._id : null;
                 }
-                reviewCandidates.push({ readerId: reader._id, sachId: book._id, after: ngayTra });
+                reviewCandidates.push({ readerId: reader._id, sachId: book._id, after: returnedAt });
             }
-            detail.updatedAt = detail.ngayTra || detail.ngayNhan;
+            detail.updatedAt = updatedAt;
             pushLoan(reader, requestAt, detail);
         }
     }
@@ -264,7 +270,7 @@ async function addDemo() {
         pushLoan(choice.reader, requestAt, {
             sachId: choice.book._id, nhanVienId: pick(staff)._id, ngayMuon: startOfDay(day), hanTraDuKien: addDays(startOfDay(day), span),
             trangThaiDuyet: "daDuyet", hanGiuCho: holdDeadline(startOfDay(day), requestAt),
-            ngayNhan: atHour(day, randInt(8, 18)), ngayHenTra: addDays(startOfDay(day), span), updatedAt: atHour(day, 18)
+            ngayNhan: startOfDay(day), ngayHenTra: addDays(startOfDay(day), span), updatedAt: atHour(day, randInt(8, 18))
         });
     }
 

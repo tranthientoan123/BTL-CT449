@@ -504,6 +504,27 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
         assert.equal((await admin.del(`/api/trich-dan/${shown.data._id}`)).status, 404);
     });
 
+    await t.test("trả sách ngay trong ngày nhận, kể cả khi ngày nhận được lưu kèm giờ phút", async () => {
+        const request = await reader2.post("/api/muon-sach", { sachIds: [bookA._id], ngayMuon: dateOnly() });
+        assert.equal(request.status, 201);
+        const id = request.data._id;
+        assert.equal((await admin.put(`/api/muon-sach/${id}/duyet`)).status, 200);
+        assert.equal((await admin.put(`/api/muon-sach/${id}/nhan`, { nhanVienId: staffId })).status, 200);
+        // Giả lập ngày nhận có giờ phút (10:30 hôm nay) như dữ liệu nhập từ nơi khác.
+        const pickedAt = localMidnight(0);
+        pickedAt.setHours(10, 30);
+        await ChiTietMuon.updateOne({ _id: id }, { $set: { ngayNhan: pickedAt } });
+        const returned = await admin.put(`/api/muon-sach/${id}/tra`, { ngayTra: dateOnly(), tinhTrangSach: "tot" });
+        assert.equal(returned.status, 200);
+        assert.equal(returned.data.tongTienPhat, 0);
+        // Ngày trả trước ngày nhận vẫn bị từ chối.
+        const again = await reader2.post("/api/muon-sach", { sachIds: [bookA._id], ngayMuon: dateOnly() });
+        assert.equal((await admin.put(`/api/muon-sach/${again.data._id}/duyet`)).status, 200);
+        assert.equal((await admin.put(`/api/muon-sach/${again.data._id}/nhan`, { nhanVienId: staffId })).status, 200);
+        assert.equal((await admin.put(`/api/muon-sach/${again.data._id}/tra`, { ngayTra: dateOnly(-1), tinhTrangSach: "tot" })).status, 400);
+        assert.equal((await admin.put(`/api/muon-sach/${again.data._id}/tra`, { ngayTra: dateOnly(), tinhTrangSach: "tot" })).status, 200);
+    });
+
     await t.test("tủ sách cá nhân: thêm, bỏ, giữ thứ tự, dọn khi sách bị xóa", async () => {
         const guest = createClient(baseUrl);
         assert.equal((await guest.get("/api/tu-sach")).status, 401);

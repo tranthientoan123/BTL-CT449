@@ -766,7 +766,9 @@ async function returnBook(req, res) {
         }
 
         const ngayTra = parseDateOnly(req.body && req.body.ngayTra);
-        if (!ngayTra || ngayTra < detail.ngayNhan || ngayTra > startOfDay()) {
+        // So theo ngày (bỏ giờ phút của ngày nhận): trả ngay trong ngày nhận luôn hợp lệ,
+        // kể cả khi ngày nhận được lưu kèm giờ (dữ liệu nhập từ nơi khác, dữ liệu mẫu).
+        if (!ngayTra || ngayTra < startOfDay(detail.ngayNhan) || ngayTra > startOfDay()) {
             return res.status(400).json({
                 message: "Ngày trả phải hợp lệ, không trước ngày nhận và không ở tương lai"
             });
