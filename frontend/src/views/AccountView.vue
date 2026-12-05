@@ -1,4 +1,5 @@
 <script setup>
+import PageHeader from "../components/PageHeader.vue";
 import { computed, onMounted, reactive, ref } from "vue";
 import LoadState from "../components/LoadState.vue";
 import PasswordInput from "../components/PasswordInput.vue";
@@ -234,7 +235,7 @@ async function changePassword() {
 
 <template>
   <div>
-    <h1 class="h3 mb-3">Tài khoản của tôi</h1>
+    <PageHeader title="Tài khoản của tôi" subtitle="Hồ sơ cá nhân, ảnh đại diện, mật khẩu và yêu cầu xóa tài khoản." />
     <div class="row g-3">
       <div class="col-lg-4">
         <div class="card h-100">

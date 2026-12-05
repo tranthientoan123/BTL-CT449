@@ -184,7 +184,7 @@ async function confirmRemove() {
       Đặt lại mật khẩu sẽ đăng xuất người dùng khỏi mọi thiết bị.
     </p>
     <div class="card">
-      <LoadState :loading="loading" :error="loadError" :empty="!filtered.length" empty-text="Không có tài khoản phù hợp" @retry="reload">
+      <LoadState empty-icon="bi-people" :loading="loading" :error="loadError" :empty="!filtered.length" empty-text="Không có tài khoản phù hợp" @retry="reload">
         <div class="table-responsive">
           <table class="table table-hover mb-0">
             <thead>

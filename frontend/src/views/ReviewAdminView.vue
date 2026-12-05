@@ -1,4 +1,5 @@
 <script setup>
+import FilterChips from "../components/FilterChips.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import PageHeader from "../components/PageHeader.vue";
 import LoadState from "../components/LoadState.vue";
@@ -118,16 +119,10 @@ async function confirmDelete() {
 <template>
   <div>
     <PageHeader v-model:search="search" title="Đánh giá sách" search-placeholder="Tìm theo sách, độc giả, nội dung" />
-    <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Lọc theo trạng thái">
-      <button type="button" class="btn btn-sm" :class="!statusFilter ? 'btn-primary' : 'btn-outline-secondary'"
-        :aria-pressed="!statusFilter" @click="statusFilter = ''">Tất cả ({{ items.length }})</button>
-      <button type="button" class="btn btn-sm" :class="statusFilter === 'hienThi' ? 'btn-primary' : 'btn-outline-secondary'"
-        :aria-pressed="statusFilter === 'hienThi'" @click="statusFilter = 'hienThi'">Đang hiển thị ({{ counts.hienThi }})</button>
-      <button type="button" class="btn btn-sm" :class="statusFilter === 'an' ? 'btn-primary' : 'btn-outline-secondary'"
-        :aria-pressed="statusFilter === 'an'" @click="statusFilter = 'an'">Đã ẩn ({{ counts.an }})</button>
-    </div>
+    <FilterChips v-model="statusFilter" :total="items.length"
+      :options="[{ value: 'hienThi', label: 'Đang hiển thị', count: counts.hienThi }, { value: 'an', label: 'Đã ẩn', count: counts.an }]" />
     <div class="card">
-      <LoadState :loading="loading" :error="loadError" :empty="!filtered.length" empty-text="Không có đánh giá nào" @retry="load">
+      <LoadState empty-icon="bi-star" :loading="loading" :error="loadError" :empty="!filtered.length" empty-text="Không có đánh giá nào" @retry="load">
         <ul class="list-group list-group-flush">
           <li v-for="r in pageItems" :key="r._id" class="list-group-item d-flex gap-3">
             <div class="review-cover"><BookCover :src="r.sachId?.anhBia" :title="r.sachId?.tenSach || ''" /></div>

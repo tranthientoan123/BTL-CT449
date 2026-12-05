@@ -1,4 +1,5 @@
 <script setup>
+import FilterChips from "../components/FilterChips.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import PageHeader from "../components/PageHeader.vue";
 import LoadState from "../components/LoadState.vue";
@@ -102,16 +103,10 @@ async function confirmDelete() {
 <template>
   <div>
     <PageHeader v-model:search="search" title="Liên hệ từ độc giả" search-placeholder="Tìm theo tên, tiêu đề, nội dung" />
-    <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Lọc theo trạng thái">
-      <button type="button" class="btn btn-sm" :class="statusFilter === 'moi' ? 'btn-primary' : 'btn-outline-secondary'"
-        :aria-pressed="statusFilter === 'moi'" @click="statusFilter = 'moi'">Chưa phản hồi ({{ counts.moi }})</button>
-      <button type="button" class="btn btn-sm" :class="statusFilter === 'daPhanHoi' ? 'btn-primary' : 'btn-outline-secondary'"
-        :aria-pressed="statusFilter === 'daPhanHoi'" @click="statusFilter = 'daPhanHoi'">Đã phản hồi ({{ counts.daPhanHoi }})</button>
-      <button type="button" class="btn btn-sm" :class="!statusFilter ? 'btn-primary' : 'btn-outline-secondary'"
-        :aria-pressed="!statusFilter" @click="statusFilter = ''">Tất cả ({{ items.length }})</button>
-    </div>
+    <FilterChips v-model="statusFilter" :total="items.length"
+      :options="[{ value: 'moi', label: 'Chưa phản hồi', count: counts.moi }, { value: 'daPhanHoi', label: 'Đã phản hồi', count: counts.daPhanHoi }]" />
     <div class="card">
-      <LoadState :loading="loading" :error="loadError" :empty="!filtered.length" empty-text="Không có liên hệ nào" @retry="load">
+      <LoadState empty-icon="bi-chat-left-dots" :loading="loading" :error="loadError" :empty="!filtered.length" empty-text="Không có liên hệ nào" @retry="load">
         <ul class="list-group list-group-flush">
           <li v-for="m in pageItems" :key="m._id" class="list-group-item">
             <div class="d-flex flex-wrap gap-2 align-items-center">

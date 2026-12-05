@@ -77,7 +77,7 @@ onMounted(() => loadFeatured());
       </div>
     </section>
 
-    <LoadState :loading="loading" :error="loadError" :empty="!result.items.length"
+    <LoadState empty-icon="bi-quote" :loading="loading" :error="loadError" :empty="!result.items.length"
       :empty-text="search ? 'Không tìm thấy trích dẫn phù hợp' : 'Chưa có trích dẫn nào'" @retry="load">
       <div class="row g-3">
         <div v-for="q in result.items" :key="q._id" class="col-12 col-md-6 col-xl-4">

@@ -1,5 +1,7 @@
 <script setup>
+import FilterChips from "../components/FilterChips.vue";
 import { computed, onMounted, reactive, ref, watch } from "vue";
+import PageHeader from "../components/PageHeader.vue";
 import LoadState from "../components/LoadState.vue";
 import PaginationBar from "../components/PaginationBar.vue";
 import BookCover from "../components/BookCover.vue";
@@ -92,42 +94,43 @@ async function confirmCancel() {
 
 <template>
   <div>
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-      <h1 class="h3 mb-0 me-auto">Phiếu mượn của tôi</h1>
-      <router-link to="/tra-cuu" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Mượn thêm sách</router-link>
-    </div>
+    <PageHeader title="Phiếu mượn của tôi" subtitle="Theo dõi từng phiếu qua 4 bước: gửi yêu cầu, duyệt, nhận sách và trả sách."
+      action-label="Mượn thêm sách" action-to="/tra-cuu" />
     <div v-if="unpaid" class="alert alert-warning">
       <i class="bi bi-cash-coin me-1" aria-hidden="true"></i>Bạn còn <strong>{{ formatMoney(unpaid) }}</strong> tiền phạt chưa thanh toán. Vui lòng thanh toán tại quầy thư viện.
     </div>
-    <div class="d-flex flex-wrap gap-2 mb-3 filter-scroll" role="group" aria-label="Lọc theo trạng thái">
-      <button type="button" class="btn btn-sm" :class="!statusFilter ? 'btn-primary' : 'btn-outline-secondary'"
-        :aria-pressed="!statusFilter" @click="statusFilter = ''">Tất cả ({{ loans.length }})</button>
-      <button v-for="(s, key) in STATUS" :key="key" type="button" class="btn btn-sm"
-        :class="statusFilter === key ? 'btn-primary' : 'btn-outline-secondary'" :aria-pressed="statusFilter === key"
-        @click="statusFilter = key">{{ s.label }} ({{ counts[key] || 0 }})</button>
-    </div>
-    <LoadState :loading="loading" :error="loadError" :empty="!filtered.length"
+    <FilterChips v-model="statusFilter" :total="loans.length"
+      :options="Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label, count: counts[value] }))" />
+    <LoadState empty-icon="bi-journal-bookmark" :loading="loading" :error="loadError" :empty="!filtered.length"
       :empty-text="statusFilter ? 'Không có phiếu ở trạng thái này' : 'Bạn chưa mượn sách nào'" @retry="load">
-      <div class="d-grid gap-3">
-        <article v-for="l in pageItems" :key="l._id" class="card loan-card" :class="`loan-${loanStatus(l)}`">
-          <div class="card-body d-flex gap-3">
-            <!-- Điện thoại: bỏ ảnh bìa để thanh 4 bước đủ chỗ -->
-            <div class="loan-cover d-none d-sm-block"><BookCover :src="l.sachId?.anhBia" :title="l.sachId?.tenSach || ''" /></div>
-            <div class="flex-grow-1 min-w-0">
-              <div class="d-flex flex-wrap align-items-start gap-2">
-                <div class="me-auto min-w-0">
-                  <h2 class="h6 fw-bold mb-0">{{ l.sachId?.tenSach || "Sách đã bị xóa" }}</h2>
-                  <div class="small text-muted">
-                    Phiếu {{ l.maPhieu || "—" }}
-                    <template v-if="l.ngayHenTra"> · Hạn trả {{ formatDate(l.ngayHenTra) }}</template>
-                    <template v-else-if="l.hanTraDuKien"> · Dự kiến trả {{ formatDate(l.hanTraDuKien) }}</template>
-                    <template v-if="l.soLanGiaHan"> · Đã gia hạn {{ l.soLanGiaHan }} lần</template>
-                  </div>
+      <template #empty-action>
+        <router-link v-if="!statusFilter" to="/tra-cuu" class="btn btn-sm btn-primary">Tìm sách để mượn</router-link>
+      </template>
+      <!-- Cùng cấu trúc thẻ với trang Phiếu mượn của thủ thư (lớp loan-tile): đầu thẻ mã phiếu + trạng thái,
+           thân thẻ ảnh bìa + tên sách + thông tin, thanh 4 bước, nhắc việc, chân thẻ là các nút thao tác -->
+      <div class="row g-3">
+        <div v-for="l in pageItems" :key="l._id" class="col-12 col-lg-6">
+        <article class="card loan-card loan-tile h-100" :class="`loan-${loanStatus(l)}`">
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex align-items-center gap-2 mb-3">
+              <span class="loan-code me-auto"><i class="bi bi-receipt me-1 text-muted" aria-hidden="true"></i>{{ l.maPhieu || "—" }}</span>
+              <StatusBadge :status="loanStatus(l)" />
+            </div>
+            <div class="d-flex gap-3">
+              <div class="loan-tile-cover"><BookCover :src="l.sachId?.anhBia" :title="l.sachId?.tenSach || ''" /></div>
+              <div class="min-w-0 flex-grow-1">
+                <h2 class="loan-tile-title" :title="l.sachId?.tenSach">{{ l.sachId?.tenSach || "Sách đã bị xóa" }}</h2>
+                <div class="small text-muted mb-2">{{ l.sachId?.maSach }}</div>
+                <div class="loan-tile-meta"><i class="bi bi-calendar-event" aria-hidden="true"></i>
+                  <span v-if="l.ngayHenTra">Hạn trả {{ formatDate(l.ngayHenTra) }}</span>
+                  <span v-else-if="l.hanTraDuKien" class="text-muted">Dự kiến trả {{ formatDate(l.hanTraDuKien) }}</span>
+                  <span v-else class="text-muted">Chưa có hạn trả</span>
                 </div>
-                <StatusBadge :status="loanStatus(l)" />
+                <div v-if="l.soLanGiaHan" class="loan-tile-meta"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>Đã gia hạn {{ l.soLanGiaHan }} lần</div>
               </div>
+            </div>
 
-              <LoanSteps :loan="l" class="mt-3" />
+            <LoanSteps :loan="l" class="mt-3" />
 
               <!-- Nhắc việc cần làm theo trạng thái phiếu -->
               <div v-if="loanStatus(l) === 'choNhanSach' && l.hanGiuCho" class="loan-alert alert-warning">
@@ -150,19 +153,19 @@ async function confirmCancel() {
                 Tiền phạt {{ formatMoney(l.tongTienPhat) }} · {{ l.trangThaiPhat === "daThanhToan" ? "đã thanh toán" : "chưa thanh toán, vui lòng nộp tại quầy" }}
               </div>
 
-              <div v-if="canRenew(l) || canCancel(l)" class="d-flex flex-wrap gap-2 mt-3">
-                <button v-if="canRenew(l)" type="button" class="btn btn-sm btn-primary" :disabled="busy[l._id]" @click="renew(l)">
-                  <span v-if="busy[l._id]" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-                  <i v-else class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Gia hạn thêm 14 ngày
-                </button>
-                <button v-if="canCancel(l)" type="button" class="btn btn-sm btn-outline-danger" @click="cancelling = l; cancelError = ''">
-                  <i class="bi bi-x-lg me-1" aria-hidden="true"></i>Hủy yêu cầu
-                </button>
-              </div>
-              <div v-if="rowError[l._id]" class="text-danger small mt-2" role="alert">{{ rowError[l._id] }}</div>
+            <div v-if="canRenew(l) || canCancel(l)" class="loan-tile-actions mt-auto">
+              <button v-if="canRenew(l)" type="button" class="btn btn-sm btn-primary" :disabled="busy[l._id]" @click="renew(l)">
+                <span v-if="busy[l._id]" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                <i v-else class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Gia hạn thêm 14 ngày
+              </button>
+              <button v-if="canCancel(l)" type="button" class="btn btn-sm btn-outline-danger" @click="cancelling = l; cancelError = ''">
+                <i class="bi bi-x-lg me-1" aria-hidden="true"></i>Hủy yêu cầu
+              </button>
             </div>
+            <div v-if="rowError[l._id]" class="inline-error text-danger mt-2" role="alert">{{ rowError[l._id] }}</div>
           </div>
         </article>
+        </div>
       </div>
     </LoadState>
     <PaginationBar v-if="!loading && !loadError" v-model:page="page" :page-count="pageCount" :total="total" :from="from" :to="to" item-name="phiếu" />

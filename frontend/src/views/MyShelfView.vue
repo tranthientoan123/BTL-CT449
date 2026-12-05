@@ -57,8 +57,11 @@ async function remove(b) {
     <PageHeader v-model:search="search" title="Tủ sách của tôi" search-placeholder="Tìm trong tủ sách" />
     <p class="text-muted small">Lưu sách bạn muốn đọc bằng nút <i class="bi bi-heart" aria-hidden="true"></i> ở trang Tra cứu sách, rồi mượn khi sẵn sàng.</p>
 
-    <LoadState :loading="loading" :error="loadError" :empty="!filtered.length"
+    <LoadState empty-icon="bi-heart" :loading="loading" :error="loadError" :empty="!filtered.length"
       :empty-text="search ? 'Không có sách phù hợp trong tủ sách' : 'Tủ sách đang trống'" @retry="load">
+      <template #empty-action>
+        <router-link v-if="!search" to="/tra-cuu" class="btn btn-sm btn-primary">Tra cứu sách</router-link>
+      </template>
       <div class="row g-3">
         <div v-for="b in filtered" :key="b._id" class="col-12 col-sm-6 col-lg-4 col-xxl-3">
           <article class="card h-100 book-card">

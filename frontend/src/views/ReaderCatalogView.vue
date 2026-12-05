@@ -188,7 +188,7 @@ const gallery = computed(() => viewing.value ? [viewing.value.anhBia, ...(viewin
       </div>
     </div>
 
-    <LoadState :loading="loading" :error="loadError" :empty="!filtered.length" empty-text="Không tìm thấy sách phù hợp" @retry="load">
+    <LoadState empty-icon="bi-search" :loading="loading" :error="loadError" :empty="!filtered.length" empty-text="Không tìm thấy sách phù hợp" @retry="load">
       <div class="row g-3">
         <div v-for="b in pageItems" :key="b._id" class="col-12 col-sm-6 col-lg-4 col-xxl-3">
           <article class="card h-100 book-card position-relative">

@@ -1,4 +1,6 @@
 <script setup>
+import FilterChips from "../components/FilterChips.vue";
+import PageHeader from "../components/PageHeader.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import LoadState from "../components/LoadState.vue";
 import PaginationBar from "../components/PaginationBar.vue";
@@ -114,21 +116,17 @@ async function confirmReject() {
 
 <template>
   <div>
-    <h1 class="h3 mb-2">Yêu cầu xóa tài khoản</h1>
-    <p class="text-muted small">
-      Độc giả và nhân viên không tự xóa được tài khoản; họ gửi yêu cầu (xác nhận bằng mật khẩu) để quản trị viên duyệt.
-      Độc giả phải trả hết sách và thanh toán phạt; hồ sơ có lịch sử mượn được giữ lại để đối chiếu.
-      Nhân viên đang phụ trách phiếu cần được bàn giao cho người khác.
-    </p>
-    <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Lọc theo trạng thái">
-      <button v-for="(s, key) in STATUS" :key="key" type="button" class="btn btn-sm"
-        :class="statusFilter === key ? 'btn-primary' : 'btn-outline-secondary'" :aria-pressed="statusFilter === key"
-        @click="statusFilter = key">{{ s.label }} ({{ counts[key] || 0 }})</button>
-      <button type="button" class="btn btn-sm" :class="!statusFilter ? 'btn-primary' : 'btn-outline-secondary'"
-        :aria-pressed="!statusFilter" @click="statusFilter = ''">Tất cả ({{ items.length }})</button>
-    </div>
+    <PageHeader title="Yêu cầu xóa tài khoản">
+      <template #subtitle>
+        Độc giả và nhân viên không tự xóa được tài khoản; họ gửi yêu cầu (xác nhận bằng mật khẩu) để quản trị viên duyệt.
+        Độc giả phải trả hết sách và thanh toán phạt; hồ sơ có lịch sử mượn được giữ lại để đối chiếu.
+        Nhân viên đang phụ trách phiếu cần được bàn giao cho người khác.
+      </template>
+    </PageHeader>
+    <FilterChips v-model="statusFilter" :total="items.length"
+      :options="Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label, count: counts[value] }))" />
     <div class="card">
-      <LoadState :loading="loading" :error="loadError" :empty="!filtered.length" empty-text="Không có yêu cầu nào" @retry="load">
+      <LoadState empty-icon="bi-person-x" :loading="loading" :error="loadError" :empty="!filtered.length" empty-text="Không có yêu cầu nào" @retry="load">
         <div class="table-responsive">
           <table class="table table-hover mb-0">
             <thead>

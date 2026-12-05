@@ -1,4 +1,5 @@
 <script setup>
+import PageHeader from "../components/PageHeader.vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import LoadState from "../components/LoadState.vue";
 import BookCover from "../components/BookCover.vue";
@@ -163,15 +164,7 @@ onBeforeUnmount(() => document.removeEventListener("click", closeMenu));
 
 <template>
   <div>
-    <div class="d-flex flex-wrap align-items-start gap-3 mb-4">
-      <div class="me-auto">
-        <h1 class="page-title">Tổng quan</h1>
-        <div class="page-subtitle">{{ today }}</div>
-      </div>
-      <router-link to="/phieu-muon?lap=1" class="btn btn-primary btn-lg px-4">
-        <i class="bi bi-plus-lg me-2" aria-hidden="true"></i>Lập phiếu mượn
-      </router-link>
-    </div>
+    <PageHeader title="Tổng quan" :subtitle="today" action-label="Lập phiếu mượn" action-to="/phieu-muon?lap=1" />
 
     <LoadState :loading="loading" :error="error" @retry="load">
       <div class="row g-3 mb-4">

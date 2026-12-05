@@ -1,4 +1,5 @@
 <script setup>
+import FilterChips from "../components/FilterChips.vue";
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import PageHeader from "../components/PageHeader.vue";
@@ -195,15 +196,10 @@ const phatLabel = { khongCo: "Không có", chuaThanhToan: "Chưa thanh toán", d
     <PageHeader v-model:search="search" title="Phiếu mượn" search-placeholder="Tìm độc giả, mã hoặc tên sách"
       action-label="Lập phiếu mượn" @action="showCreate = true" />
 
-    <div class="d-flex flex-wrap gap-2 mb-3 filter-scroll" role="group" aria-label="Lọc theo trạng thái">
-      <button type="button" class="btn btn-sm" :class="!statusFilter ? 'btn-primary' : 'btn-outline-secondary'"
-        :aria-pressed="!statusFilter" @click="statusFilter = ''">Tất cả ({{ loans.length }})</button>
-      <button v-for="(s, key) in STATUS" :key="key" type="button" class="btn btn-sm"
-        :class="statusFilter === key ? 'btn-primary' : 'btn-outline-secondary'" :aria-pressed="statusFilter === key"
-        @click="statusFilter = key">{{ s.label }} ({{ counts[key] || 0 }})</button>
-    </div>
+    <FilterChips v-model="statusFilter" :total="loans.length"
+      :options="Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label, count: counts[value] }))" />
 
-    <LoadState :loading="loading" :error="loadError" :empty="!filtered.length"
+    <LoadState empty-icon="bi-file-earmark-text" :loading="loading" :error="loadError" :empty="!filtered.length"
       :empty-text="search || statusFilter ? 'Không có phiếu phù hợp' : 'Chưa có phiếu mượn nào'" @retry="reload">
       <!-- Lưới thẻ: mỗi phiếu một ô, cuộn dọc. Viền trái theo màu trạng thái (dùng chung lớp loan-* với trang độc giả). -->
       <div class="row g-3">

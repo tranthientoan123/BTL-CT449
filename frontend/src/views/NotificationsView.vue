@@ -1,4 +1,5 @@
 <script setup>
+import PageHeader from "../components/PageHeader.vue";
 import { onMounted, ref } from "vue";
 import LoadState from "../components/LoadState.vue";
 import { thongBaoService } from "../services/resources";
@@ -52,8 +53,8 @@ async function markAll() {
 
 <template>
   <div>
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-      <h1 class="h3 mb-0 me-auto">Thông báo</h1>
+    <PageHeader title="Thông báo">
+      <template #extra>
       <div class="form-check me-2">
         <input id="only-unread" v-model="onlyUnread" class="form-check-input" type="checkbox" @change="load" />
         <label for="only-unread" class="form-check-label">Chỉ chưa đọc</label>
@@ -61,9 +62,10 @@ async function markAll() {
       <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="!notificationState.unread" @click="markAll">
         <i class="bi bi-check2-all me-1" aria-hidden="true"></i>Đánh dấu tất cả đã đọc
       </button>
-    </div>
+      </template>
+    </PageHeader>
     <div class="card">
-      <LoadState :loading="loading" :error="loadError" :empty="!items.length" empty-text="Không có thông báo" @retry="load">
+      <LoadState empty-icon="bi-bell" :loading="loading" :error="loadError" :empty="!items.length" empty-text="Không có thông báo" @retry="load">
         <ul class="list-group list-group-flush">
           <li v-for="n in items" :key="n._id" class="list-group-item d-flex gap-3" :class="{ 'notification-unread': !n.daDoc }">
             <i class="bi fs-4 text-primary" :class="icons[n.loai] || 'bi-bell'" aria-hidden="true"></i>

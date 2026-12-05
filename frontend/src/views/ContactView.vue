@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from "vue";
+import PageHeader from "../components/PageHeader.vue";
 import LoadState from "../components/LoadState.vue";
 import { lienHeService } from "../services/resources";
 import { errorMessage } from "../services/api";
@@ -58,7 +59,7 @@ async function onSubmit() {
 
 <template>
   <div>
-    <h1 class="h3 mb-3">Liên hệ với chúng tôi</h1>
+    <PageHeader title="Liên hệ với chúng tôi" subtitle="Gửi câu hỏi hoặc góp ý; thư viện phản hồi qua mục Thông báo." />
     <div class="row g-3">
       <div class="col-lg-4">
         <div class="card h-100">
@@ -123,7 +124,7 @@ async function onSubmit() {
 
         <div class="card">
           <div class="card-header bg-white"><h2 class="h6 mb-0">Liên hệ đã gửi</h2></div>
-          <LoadState :loading="loading" :error="loadError" :empty="!messages.length" empty-text="Bạn chưa gửi liên hệ nào" @retry="loadMine">
+          <LoadState empty-icon="bi-chat-dots" :loading="loading" :error="loadError" :empty="!messages.length" empty-text="Bạn chưa gửi liên hệ nào" @retry="loadMine">
             <ul class="list-group list-group-flush">
               <li v-for="m in messages" :key="m._id" class="list-group-item">
                 <div class="d-flex flex-wrap gap-2 align-items-center">

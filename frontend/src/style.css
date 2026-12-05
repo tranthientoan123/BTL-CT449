@@ -454,7 +454,9 @@ a:focus-visible, .nav-link:focus-visible { outline: 3px solid rgba(31, 209, 198,
 .card-header { background: transparent; border-bottom-color: var(--tv-border); }
 .card-header:first-child { border-radius: var(--tv-radius) var(--tv-radius) 0 0; }
 .page-title { font-size: 2rem; font-weight: 800; margin-bottom: .15rem; }
-.page-subtitle { color: var(--tv-muted); }
+.page-subtitle { color: var(--tv-muted); margin-top: .2rem; max-width: 760px; }
+/* Đầu trang dùng chung (PageHeader): tiêu đề + mô tả bên trái, điều khiển phụ và nút chính bên phải */
+.page-header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: 1.25rem; }
 .section-title { font-size: 1.2rem; font-weight: 700; margin: 0; }
 .table { --bs-table-color: var(--tv-ink); margin-bottom: 0; }
 .table thead th { background: var(--tv-head-bg); color: var(--tv-muted); font-weight: 500; white-space: nowrap; border-bottom-color: var(--tv-border); padding: .8rem 1rem; }
@@ -650,6 +652,10 @@ a.stat-tile:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(28
 .due-stat { display: flex; align-items: center; gap: .55rem; }
 .due-stat > .bi { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--tv-purple-soft); color: var(--tv-purple-ink); font-size: 1.1rem; }
 .due-stat b { font-size: 1.15rem; line-height: 1; }
+/* Trạng thái đang tải / lỗi / trống (LoadState) dùng chung một bố cục ở mọi trang */
+.state-box { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: .45rem; padding: 2.75rem 1rem; }
+.state-icon { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 1.8rem; background: var(--tv-purple-soft); color: var(--tv-purple-ink); margin-bottom: .2rem; }
+.state-icon-error { background: var(--tv-red-soft); color: var(--tv-red-ink); }
 .due-empty-icon { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 1.8rem; background: var(--tv-purple-soft); color: var(--tv-purple-ink); }
 
 /* Trang Phiếu mượn (thủ thư/admin): lưới thẻ, mỗi phiếu một ô */
@@ -664,9 +670,6 @@ a.stat-tile:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(28
 .loan-tile .loan-alert { padding: .4rem .65rem; font-size: .84rem; }
 
 /* Phiếu mượn của tôi: thẻ phiếu và thanh tiến trình 4 bước */
-/* Ảnh bìa có độ rộng cố định và không co lại khi nội dung bên cạnh dài */
-.loan-cover { width: 76px; flex-shrink: 0; align-self: flex-start; }
-.loan-cover .book-cover { border-radius: 8px; box-shadow: 0 4px 12px rgba(28, 23, 69, .15); overflow: hidden; }
 .loan-card { border-left: 4px solid var(--tv-border); }
 .loan-card.loan-choDuyet { border-left-color: var(--tv-purple); }
 .loan-card.loan-choNhanSach { border-left-color: var(--tv-lime); }
