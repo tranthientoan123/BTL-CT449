@@ -14,7 +14,7 @@ import ReaderTabBar from "./components/ReaderTabBar.vue";
 import ReaderFooter from "./components/ReaderFooter.vue";
 import ReaderSideDecor from "./components/ReaderSideDecor.vue";
 import ThemeToggle from "./components/ThemeToggle.vue";
-import { adminMenu, readerMenu, staffMenu } from "./config/menu";
+import { adminMenu, readerMenu, staffMenuGroups } from "./config/menu";
 
 const route = useRoute();
 const router = useRouter();
@@ -23,7 +23,7 @@ const isPublic = computed(() => route.meta.public);
 
 // Sidebar chỉ dùng cho thủ thư/admin; độc giả dùng menu ngang (ReaderTopNav) và thanh tab dưới đáy (ReaderTabBar).
 const menuGroups = computed(() => [
-  { label: null, items: staffMenu },
+  ...staffMenuGroups,
   ...(auth.isAdmin ? [{ label: "Quản trị", items: adminMenu }] : [])
 ]);
 const roleLabel = computed(() => ({ admin: "Quản trị viên", nhanvien: "Thủ thư", docgia: "Độc giả" })[auth.account?.vaiTro] || "");
@@ -62,25 +62,32 @@ onBeforeUnmount(() => window.removeEventListener("auth:expired", onExpired));
   </div>
   <div v-else-if="auth.account" class="app-shell">
     <div v-if="sidebarOpen" class="sidebar-backdrop d-lg-none" @click="sidebarOpen = false"></div>
-    <aside class="app-sidebar" :class="{ open: sidebarOpen, compact: auth.isAdmin }" aria-label="Điều hướng chính">
+    <aside class="app-sidebar" :class="{ open: sidebarOpen }" aria-label="Thanh bên">
       <SidebarDecor />
+      <!-- Đầu sidebar: logo nằm ngang, cao bằng thanh trên cùng, đường kẻ dưới nối liền với đường viền thanh trên -->
       <router-link :to="homeRoute()" class="sidebar-brand" aria-label="Về trang chủ">
-        <LogoMark :size="96" />
-        <span class="brand-name">THƯ VIỆN</span>
+        <LogoMark :size="46" />
+        <span class="min-w-0">
+          <span class="brand-name">THƯ VIỆN</span>
+          <span class="brand-sub">{{ auth.isAdmin ? "Trang quản trị" : "Trang thủ thư" }}</span>
+        </span>
       </router-link>
-      <nav class="sidebar-nav">
-        <template v-for="group in menuGroups" :key="group.label || 'main'">
-          <div v-if="group.label" class="nav-group">{{ group.label }}</div>
-          <router-link v-for="m in group.items" :key="m.to" :to="m.to" class="nav-link"
-            :exact-active-class="m.exact ? 'active' : ''" :active-class="m.exact ? '' : 'active'">
-            <i class="bi" :class="m.icon" aria-hidden="true"></i>{{ m.label }}
-          </router-link>
-        </template>
+      <!-- Menu chia nhóm theo công việc, đặt chung trong một khung kính mờ -->
+      <nav class="sidebar-nav" aria-label="Điều hướng chính">
+        <div class="sidebar-panel">
+          <section v-for="group in menuGroups" :key="group.label" class="nav-section" :aria-label="group.label">
+            <div class="nav-group">{{ group.label }}</div>
+            <router-link v-for="m in group.items" :key="m.to" :to="m.to" class="nav-link"
+              :exact-active-class="m.exact ? 'active' : ''" :active-class="m.exact ? '' : 'active'">
+              <i class="bi" :class="m.icon" aria-hidden="true"></i>{{ m.label }}
+            </router-link>
+          </section>
+        </div>
       </nav>
       <div class="sidebar-art"><SidebarArt /></div>
       <div class="sidebar-user">
         <router-link to="/tai-khoan" class="user-link" title="Tài khoản của tôi">
-          <UserAvatar :src="auth.account.anhDaiDien" :name="displayName" :size="50" />
+          <UserAvatar :src="auth.account.anhDaiDien" :name="displayName" :size="42" />
           <span class="min-w-0">
             <span class="d-block user-role">{{ roleLabel }}</span>
             <span class="d-block user-name">{{ displayName }}</span>

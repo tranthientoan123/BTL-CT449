@@ -68,6 +68,7 @@ html { font-size: 106.25%; }
   --tv-gray-soft: #ebe9f5;
 
   --tv-radius: 14px;
+  --tv-topbar-h: 76px;  /* chiều cao thanh trên cùng = chiều cao đầu sidebar */
   /* Bóng đổ rõ hơn để thẻ trắng tách khỏi nền tím oải hương */
   --tv-shadow: 0 4px 16px rgba(60, 40, 160, 0.08);
 
@@ -208,40 +209,64 @@ a:focus-visible, .nav-link:focus-visible { outline: 3px solid rgba(31, 209, 198,
 }
 .app-sidebar > * { position: relative; z-index: 1; }
 .app-sidebar > .sidebar-decor { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
-.sidebar-brand { display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: 1.4rem 1rem 1.1rem; color: #fff; text-decoration: none; }
-.sidebar-brand svg { filter: drop-shadow(0 4px 10px rgba(31, 209, 198, .25)); }
-.sidebar-brand .brand-name { font-weight: 800; font-size: 1.6rem; letter-spacing: .03em; line-height: 1.1; text-shadow: 0 2px 8px rgba(0,0,0,.25); }
-.sidebar-nav { flex: 1 1 auto; overflow-y: auto; padding: .25rem 0 .5rem; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }
-.sidebar-nav .nav-group { font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: rgba(255,255,255,.45); padding: 1rem 1.6rem .35rem; }
-.sidebar-nav .nav-link {
-  color: rgba(255,255,255,.92); border-radius: 10px; padding: .8rem 1.1rem; margin: .3rem .75rem;
-  display: flex; align-items: center; gap: 1rem; font-weight: 500; font-size: 1.14rem; line-height: 1.25;
-  transition: background-color .15s, color .15s, transform .15s;
+/* Đầu sidebar: logo nằm ngang, cao đúng bằng thanh trên cùng (--tv-topbar-h); đường kẻ dưới nối liền với đường viền thanh trên */
+.sidebar-brand {
+  display: flex; align-items: center; gap: .7rem; min-height: var(--tv-topbar-h); padding: 0 1.1rem; color: #fff; text-decoration: none;
+  border-bottom: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .03);
 }
-.sidebar-nav .nav-link .bi { font-size: 1.45rem; width: 1.6rem; text-align: center; flex-shrink: 0; color: rgba(255,255,255,.85); }
-.sidebar-nav .nav-link:hover { background: rgba(255,255,255,.09); color: #fff; transform: translateX(2px); }
-.sidebar-nav .nav-link.active { background: linear-gradient(90deg, #22d8cc, #1fd1c6); color: var(--tv-on-primary); font-weight: 600; box-shadow: 0 8px 22px rgba(31, 209, 198, .35); transform: none; }
-.sidebar-nav .nav-link.active .bi { color: var(--tv-on-primary); }
+.sidebar-brand svg { flex-shrink: 0; filter: drop-shadow(0 4px 10px rgba(31, 209, 198, .3)); }
+.sidebar-brand .brand-name { display: block; font-weight: 800; font-size: 1.3rem; letter-spacing: .04em; line-height: 1.1; text-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.sidebar-brand .brand-sub { display: block; font-size: .74rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--tv-primary); margin-top: .15rem; }
+/* Vùng menu cuộn được; các nhóm menu đặt chung trong một khung kính mờ để thành một khối liền */
+.sidebar-nav { flex: 1 1 auto; overflow-y: auto; padding: .75rem .75rem .6rem; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }
+.sidebar-panel {
+  border-radius: 16px; padding: .35rem .4rem .5rem;
+  background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+}
+.nav-section + .nav-section { margin-top: .2rem; padding-top: .2rem; border-top: 1px dashed rgba(255, 255, 255, .1); }
+.sidebar-nav .nav-group { display: flex; align-items: center; gap: .5rem; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: rgba(255,255,255,.5); padding: .45rem .7rem .2rem; }
+/* Chấm màu nhỏ trước tiêu đề nhóm, cùng màu vệt trang trí */
+.sidebar-nav .nav-group::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--tv-chartreuse); box-shadow: 0 0 0 3px rgba(212, 240, 74, .18); }
+.sidebar-nav .nav-link {
+  position: relative; color: rgba(255,255,255,.9); border-radius: 10px; padding: .42rem .7rem; margin: .08rem 0;
+  display: flex; align-items: center; gap: .75rem; font-weight: 500; font-size: .98rem; line-height: 1.25;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; /* mỗi mục một dòng để menu không dài ra */
+  transition: background-color .15s, color .15s;
+}
+.sidebar-nav .nav-link .bi { font-size: 1.2rem; width: 1.9rem; height: 1.9rem; display: inline-grid; place-items: center; border-radius: 8px; flex-shrink: 0; color: rgba(255,255,255,.85); background: rgba(255,255,255,.06); }
+.sidebar-nav .nav-link:hover { background: rgba(255,255,255,.08); color: #fff; }
+.sidebar-nav .nav-link:hover .bi { background: rgba(255,255,255,.12); }
+.sidebar-nav .nav-link.active { background: linear-gradient(90deg, #22d8cc, #1fd1c6); color: var(--tv-on-primary); font-weight: 600; box-shadow: 0 6px 18px rgba(31, 209, 198, .32); }
+.sidebar-nav .nav-link.active .bi { color: var(--tv-on-primary); background: rgba(255, 255, 255, .35); }
+/* Vạch sáng ở mép trái khung cho mục đang mở */
+.sidebar-nav .nav-link.active::before { content: ""; position: absolute; left: -.4rem; top: 22%; bottom: 22%; width: 3px; border-radius: 0 3px 3px 0; background: var(--tv-chartreuse); }
 .sidebar-nav .nav-link .badge { font-size: .7rem; }
 /* Hình minh họa là lớp ảnh chìm phía sau menu: mờ, nhạt dần lên trên, không chiếm chỗ và không chặn thao tác */
 .app-sidebar > .sidebar-art {
-  position: absolute; left: 0; right: 0; bottom: 3.5rem; z-index: 0; pointer-events: none; opacity: .32;
+  position: absolute; left: 0; right: 0; bottom: 4.5rem; z-index: 0; pointer-events: none; opacity: .26;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 45%); mask-image: linear-gradient(to bottom, transparent 0%, #000 45%);
 }
 .sidebar-art svg { display: block; width: 100%; height: auto; }
+/* Ô người dùng: cùng kiểu khung kính với khung menu */
 .sidebar-user {
-  flex-shrink: 0; display: flex; align-items: center; gap: .75rem; padding: .85rem 1rem 1.15rem 1.25rem;
-  background: rgba(20, 11, 60, .35); backdrop-filter: blur(2px);
+  flex-shrink: 0; display: flex; align-items: center; gap: .6rem; margin: 0 .75rem .85rem; padding: .6rem .6rem .6rem .7rem;
+  border-radius: 16px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .1);
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
 }
-.sidebar-user .user-link { display: flex; align-items: center; gap: .8rem; color: #fff; text-decoration: none; min-width: 0; flex: 1; }
+.sidebar-user .user-link { display: flex; align-items: center; gap: .7rem; color: #fff; text-decoration: none; min-width: 0; flex: 1; }
 .sidebar-user .user-link:hover .user-name { text-decoration: underline; }
-.sidebar-user .user-role { font-weight: 600; font-size: 1.08rem; }
-.sidebar-user .user-name { font-size: .84rem; color: rgba(255,255,255,.78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sidebar-user .btn-logout { color: rgba(255,255,255,.85); border: 0; background: transparent; font-size: 1.45rem; padding: .25rem .45rem; border-radius: 8px; }
-.sidebar-user .btn-logout:hover { color: #fff; background: rgba(255,255,255,.1); }
-/* Menu admin dài hơn: thu gọn khoảng cách */
-.app-sidebar.compact .sidebar-brand { padding: 1rem 1rem .6rem; }
-.app-sidebar.compact .sidebar-nav .nav-link { padding: .62rem 1.1rem; margin: .15rem .75rem; font-size: 1.05rem; }
+.sidebar-user .user-role { font-weight: 600; font-size: .98rem; }
+.sidebar-user .user-name { font-size: .8rem; color: rgba(255,255,255,.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sidebar-user .btn-logout { color: rgba(255,255,255,.85); border: 0; background: rgba(255,255,255,.08); font-size: 1.2rem; width: 2.3rem; height: 2.3rem; display: grid; place-items: center; border-radius: 10px; flex-shrink: 0; }
+.sidebar-user .btn-logout:hover { color: #fff; background: rgba(239, 68, 68, .35); }
+/* Màn hình thấp: thu nhỏ khoảng cách để cả menu admin vẫn vừa mà không phải cuộn */
+@media (max-height: 820px) {
+  .sidebar-nav { padding-top: .5rem; padding-bottom: .3rem; }
+  .sidebar-nav .nav-link { padding: .32rem .7rem; }
+  .sidebar-nav .nav-link .bi { width: 1.7rem; height: 1.7rem; }
+  .sidebar-nav .nav-group { padding-top: .3rem; }
+}
 
 .app-main {
   flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; isolation: isolate;
@@ -264,10 +289,10 @@ a:focus-visible, .nav-link:focus-visible { outline: 3px solid rgba(31, 209, 198,
 }
 .app-topbar {
   background: var(--tv-glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  padding: 1rem 1.75rem .5rem; display: flex; align-items: center; gap: .75rem;
+  min-height: var(--tv-topbar-h); padding: 0 1.75rem; display: flex; align-items: center; gap: .75rem;
   position: sticky; top: 0; z-index: 1020;
   border-bottom: 1px solid transparent;
-  border-image: linear-gradient(90deg, transparent, rgba(124, 92, 255, .35), rgba(0, 201, 183, .35), rgba(200, 235, 40, .4)) 1;
+  border-image: linear-gradient(90deg, rgba(124, 92, 255, .45), rgba(124, 92, 255, .35), rgba(0, 201, 183, .35), rgba(200, 235, 40, .4)) 1;
 }
 .page-content { padding: .75rem 1.75rem 2rem; }
 .btn-icon { width: 44px; height: 44px; display: inline-grid; place-items: center; border-radius: 12px; background: var(--tv-surface); border: 1px solid var(--tv-border); color: var(--tv-ink); font-size: 1.25rem; position: relative; }
@@ -293,7 +318,7 @@ a:focus-visible, .nav-link:focus-visible { outline: 3px solid rgba(31, 209, 198,
   .app-sidebar { position: fixed; left: 0; z-index: 1045; transform: translateX(-100%); transition: transform .2s; }
   .app-sidebar.open { transform: translateX(0); }
   .sidebar-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 1040; }
-  .app-topbar { padding: .75rem 1rem .5rem; }
+  .app-topbar { padding: 0 1rem; }
   .app-main::before { width: 220px; height: 260px; }
   .app-main::after { width: 180px; height: 160px; }
   .page-content { padding: .5rem 1rem 1.5rem; }
