@@ -534,6 +534,18 @@ async function confirmPickup(req, res) {
     }
 }
 
+// Phiếu vừa duyệt có còn nằm trong số quyển trong kho không: xếp các phiếu đang giữ chỗ cùng sách theo
+// thời điểm duyệt (phiếu cũ chưa có ngayDuyet xếp trước), phiếu đứng thứ n chỉ giữ được chỗ khi n ≤ soQuyen.
+async function keepsReservation(detail) {
+    const [sach, holders] = await Promise.all([
+        Sach.findById(detail.sachId).select("soQuyen").lean(),
+        ChiTietMuon.find({ sachId: detail.sachId, trangThaiDuyet: "daDuyet", ngayNhan: null, ngayTra: null })
+            .select("_id ngayDuyet").sort({ ngayDuyet: 1, _id: 1 }).lean()
+    ]);
+    const position = holders.findIndex(holder => String(holder._id) === String(detail._id));
+    return position >= 0 && position < ((sach && sach.soQuyen) || 0);
+}
+
 // PUT /api/muon-sach/:id/duyet: duyệt yêu cầu mượn nếu sách còn quyển để giữ chỗ, rồi báo cho độc giả.
 async function approve(req, res) {
     if (!mongoose.isValidObjectId(req.params.id)) {
@@ -570,12 +582,26 @@ async function approve(req, res) {
 
         const detail = await ChiTietMuon.findOneAndUpdate(
             { _id: req.params.id, trangThaiDuyet: "choDuyet" },
-            { $set: { trangThaiDuyet: "daDuyet", lyDoTuChoi: null, hanGiuCho: holdDeadline(pending.ngayMuon) } },
+            { $set: { trangThaiDuyet: "daDuyet", lyDoTuChoi: null, ngayDuyet: new Date(), hanGiuCho: holdDeadline(pending.ngayMuon) } },
             { returnDocument: "after", runValidators: true }
         );
         if (!detail) {
             return res.status(409).json({
                 message: "Yêu cầu không tồn tại hoặc đã được xử lý"
+            });
+        }
+
+        // Kiểm tra lại sau khi ghi (không có transaction): hai nhân viên duyệt cùng lúc quyển cuối cùng
+        // thì cả hai đều qua bước kiểm tra phía trên. Xếp các phiếu đang giữ chỗ sách này theo thời điểm duyệt;
+        // phiếu nằm ngoài số quyển trong kho bị trả về "chờ duyệt" ngay, để không có phiếu đã duyệt mà không có sách.
+        if (!await keepsReservation(detail)) {
+            await ChiTietMuon.updateOne(
+                { _id: detail._id, trangThaiDuyet: "daDuyet", ngayNhan: null },
+                { $set: { trangThaiDuyet: "choDuyet", ngayDuyet: null, hanGiuCho: null } }
+            );
+            return res.status(409).json({
+                code: "OUT_OF_STOCK",
+                message: `"${sach.tenSach}" vừa được duyệt cho độc giả khác và không còn quyển; hãy từ chối kèm lý do hoặc chờ sách được trả`
             });
         }
 

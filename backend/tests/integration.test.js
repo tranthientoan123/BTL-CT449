@@ -525,6 +525,42 @@ test("luồng nghiệp vụ mượn – trả đầy đủ", { timeout: 60000 },
         assert.equal((await admin.put(`/api/muon-sach/${again.data._id}/tra`, { ngayTra: dateOnly(), tinhTrangSach: "tot" })).status, 200);
     });
 
+    await t.test("duyệt đồng thời quyển cuối cùng chỉ một phiếu thành công; không giảm kho dưới số đang giữ chỗ", async () => {
+        const created = await admin.upload("POST", "/api/sach", [SAMPLE_COVER], {
+            tenSach: "Sách còn một quyển", donGia: 20000, soQuyen: 1, nhaXuatBanId: bookA.nhaXuatBanId
+        });
+        assert.equal(created.status, 201);
+        const lastCopy = created.data;
+        const first = await reader1.post("/api/muon-sach", { sachIds: [lastCopy._id], ngayMuon: dateOnly() });
+        const second = await reader2.post("/api/muon-sach", { sachIds: [lastCopy._id], ngayMuon: dateOnly() });
+        assert.equal(first.status, 201);
+        assert.equal(second.status, 201);
+
+        // Hai nhân viên bấm duyệt cùng lúc: đúng một phiếu được giữ chỗ, phiếu kia trở lại "chờ duyệt".
+        const results = await Promise.all([
+            admin.put(`/api/muon-sach/${first.data._id}/duyet`),
+            admin.put(`/api/muon-sach/${second.data._id}/duyet`)
+        ]);
+        assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
+        const loser = results[0].status === 409 ? first : second;
+        assert.equal(results.find(r => r.status === 409).data.code, "OUT_OF_STOCK");
+        assert.equal((await admin.get(`/api/muon-sach/${loser.data._id}`)).data.trangThai, "choDuyet");
+        assert.equal((await admin.get(`/api/sach/${lastCopy._id}`)).data.soDatTruoc, 1);
+
+        // Đang có 1 phiếu giữ chỗ: không giảm số quyển trong kho xuống 0, giữ nguyên hoặc tăng thì được.
+        const shrink = await admin.put(`/api/sach/${lastCopy._id}`, { soQuyen: 0 });
+        assert.equal(shrink.status, 409);
+        assert.match(shrink.data.message, /không được nhỏ hơn 1/);
+        assert.equal((await admin.put(`/api/sach/${lastCopy._id}`, { soQuyen: 2 })).status, 200);
+        // Thêm quyển rồi thì phiếu còn lại duyệt được.
+        assert.equal((await admin.put(`/api/muon-sach/${loser.data._id}/duyet`)).status, 200);
+
+        // Dọn: hủy hai yêu cầu (độc giả tự hủy phiếu chưa nhận sách) rồi xóa sách thử.
+        assert.equal((await reader1.del(`/api/muon-sach/${first.data._id}`)).status, 200);
+        assert.equal((await reader2.del(`/api/muon-sach/${second.data._id}`)).status, 200);
+        assert.equal((await admin.del(`/api/sach/${lastCopy._id}`)).status, 200);
+    });
+
     await t.test("tủ sách cá nhân: thêm, bỏ, giữ thứ tự, dọn khi sách bị xóa", async () => {
         const guest = createClient(baseUrl);
         assert.equal((await guest.get("/api/tu-sach")).status, 401);

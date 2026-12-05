@@ -35,6 +35,11 @@ const chiTietMuonSchema = new mongoose.Schema(
             type: Date,
             default: null
         },
+        // Thời điểm duyệt: xếp thứ tự các phiếu cùng giữ chỗ một sách (phiếu duyệt trước được ưu tiên khi duyệt đồng thời).
+        ngayDuyet: {
+            type: Date,
+            default: null
+        },
         // Hạn chót đến nhận sách (giữ chỗ 24 giờ), ghi lúc duyệt; quá hạn thì phiếu tự hủy.
         hanGiuCho: {
             type: Date,

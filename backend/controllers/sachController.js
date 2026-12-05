@@ -203,6 +203,17 @@ async function update(req, res) {
             return res.status(404).json({ message: "Không tìm thấy sách" });
         }
 
+        // soQuyen là số quyển đang nằm trong kho; các phiếu đã duyệt chưa nhận sách đang giữ chỗ trên số này.
+        // Không cho giảm xuống dưới số đang giữ chỗ, nếu không độc giả đã được duyệt sẽ không còn sách để nhận.
+        if ("soQuyen" in req.body && Number.isFinite(Number(req.body.soQuyen))) {
+            const reserved = (await countReservations([req.params.id])).get(String(req.params.id)) || 0;
+            if (Number(req.body.soQuyen) < reserved) {
+                return res.status(409).json({
+                    message: `Số quyển trong kho không được nhỏ hơn ${reserved} (số phiếu đã duyệt đang chờ độc giả đến nhận)`
+                });
+            }
+        }
+
         // Chỉ cập nhật các trường có gửi lên; ảnh bìa/ảnh phụ đổi qua API ảnh riêng.
         const sach = await Sach.findByIdAndUpdate(
             req.params.id,

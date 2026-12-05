@@ -13,24 +13,28 @@ const app = createApp({
     sessionSecret: process.env.SESSION_SECRET
 });
 
-mongoose.connect(MONGODB_URI)
+const PORT = process.env.PORT || 3000;
+
+// Chỉ mở cổng sau khi đã kết nối MongoDB: nếu database chưa sẵn sàng thì dừng hẳn kèm thông báo rõ ràng,
+// thay vì nhận request rồi trả lỗi 500 cho mọi thao tác.
+mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: 10000 })
     .then(() => {
         console.log("Đã kết nối MongoDB");
-        startLoanReminderScheduler();
-        startPickupHoldScheduler();
+        // Express 5 gọi callback cả khi lỗi (vd. cổng đã bị chiếm), nên phải kiểm tra error trước khi báo chạy.
+        app.listen(PORT, error => {
+            if (error) {
+                console.error(error.code === "EADDRINUSE"
+                    ? `Cổng ${PORT} đang được chương trình khác dùng. Tắt chương trình đó hoặc đổi PORT trong .env.`
+                    : `Không thể khởi động server: ${error.message}`);
+                process.exit(1);
+            }
+            console.log(`Server đang chạy tại http://localhost:${PORT}`);
+            startLoanReminderScheduler();
+            startPickupHoldScheduler();
+        });
     })
-    .catch((error) => {
-        console.log("Lỗi kết nối MongoDB:", error);
-    });
-
-const PORT = process.env.PORT || 3000;
-// Express 5 gọi callback cả khi lỗi (vd. cổng đã bị chiếm), nên phải kiểm tra error trước khi báo chạy.
-app.listen(PORT, error => {
-    if (error) {
-        console.error(error.code === "EADDRINUSE"
-            ? `Cổng ${PORT} đang được chương trình khác dùng. Tắt chương trình đó hoặc đổi PORT trong .env.`
-            : `Không thể khởi động server: ${error.message}`);
+    .catch(error => {
+        console.error(`Không kết nối được MongoDB (${MONGODB_URI}): ${error.message}`);
+        console.error("Hãy bật MongoDB hoặc kiểm tra MONGODB_URI trong .env rồi chạy lại.");
         process.exit(1);
-    }
-    console.log(`Server đang chạy tại http://localhost:${PORT}`);
-});
+    });
